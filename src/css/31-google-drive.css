@@ -1,0 +1,22 @@
+/* Google Drive: estado em linguagem simples e nuvem no topo */
+.gd-st,.gd-hero{display:flex;gap:14px;align-items:flex-start}
+.gd-st p,.gd-hero p{margin:4px 0 0}
+.gd-st b,.gd-hero b{font-family:var(--f-display);font-size:17px}
+.gd-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.gd-ic svg{width:26px;height:26px}
+.gd-st.ok{border-left:4px solid var(--ok)} .gd-st.ok .gd-ic{background:var(--ok-soft);color:var(--ok)}
+.gd-st.busy .gd-ic svg{animation:gdsobe 1.2s ease-in-out infinite}
+.gd-st.exp,.gd-st.erro{border-left:4px solid var(--warn)} .gd-st.exp .gd-ic,.gd-st.erro .gd-ic{background:var(--warn-soft);color:var(--warn)}
+.gd-acts{margin:10px 0 6px}
+.btn.big{min-height:52px;font-size:17px;padding:0 24px;flex:1}
+.gd-mais{margin-top:4px}
+.gd-outras{margin-top:26px;border-top:1px solid var(--line);padding-top:10px}
+.gd-outras > summary{cursor:pointer;font-weight:600;color:var(--muted);padding:8px 0}
+.gd-outras[open] > summary{margin-bottom:6px}
+.nuvem-b svg{width:24px;height:24px}
+.nuvem-b.ok{color:var(--ok)}
+.nuvem-b.busy{color:var(--accent)} .nuvem-b.busy svg{animation:gdsobe 1.2s ease-in-out infinite}
+.nuvem-b.exp,.nuvem-b.erro{color:var(--warn)}
+.top-in .nuvem-b{margin-left:auto} .top-in .nuvem-b + .pesq-b{margin-left:0}
+@keyframes gdsobe{50%{transform:translateY(-2px);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.gd-st.busy .gd-ic svg,.nuvem-b.busy svg{animation:none}}

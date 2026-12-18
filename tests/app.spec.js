@@ -7,6 +7,8 @@ const XLSX_FILE = fileURLToPath(new URL('../node_modules/xlsx/dist/xlsx.full.min
 let errs;
 test.beforeEach(async ({page}) => {
   errs = [];
+  // Relógio fixo num dia de aulas (quarta-feira do 1.º período): os testes não podem depender do dia em que correm (férias, fim de semana).
+  await page.clock.install({time: new Date('2026-11-25T10:00:00')});
   page.on('pageerror', e => errs.push(e.message));
   // Sem internet nos testes: a biblioteca do Excel vem do node_modules e os tipos de letra não são carregados.
   await page.route(/cdnjs\.cloudflare\.com.*xlsx/, r => r.fulfill({path: XLSX_FILE, contentType: 'application/javascript'}));
@@ -419,7 +421,7 @@ test('sincronizar: receber junta a versão mais recente de cada registo', async 
   });
   expect(res2).toEqual([true, 'Mudado no outro aparelho, campo a campo.']);
   await page.click('#top .gear'); await page.click('[data-a="dsec"][data-k="sync"]');
-  await expect(page.locator('.sync-st')).toBeVisible();
+  await page.click('.gd-outras > summary'); await expect(page.locator('.sync-st')).toBeVisible();
 });
 
 test('FITescola: ombros e senta e alcança com lado direito e esquerdo; conta o lado mais fraco', async ({page}) => {
@@ -542,6 +544,7 @@ test('OneDrive: ligar (início de sessão simulado), guardar sozinho, recuperar 
   });
   await demo(page);
   await page.click('#top .gear'); await page.click('[data-a="dsec"][data-k="sync"]');
+  await page.click('.gd-outras > summary');
   await page.fill('#od-cid', '11111111-2222-3333-4444-555555555555');
   await page.click('[data-a="od-entrar"]');
   await page.waitForURL(u => !u.search.includes('code='));
@@ -557,6 +560,7 @@ test('OneDrive: ligar (início de sessão simulado), guardar sozinho, recuperar 
   await expect.poll(() => page.evaluate(() => Object.values(S.aulas).some(a => a.sumario === 'Vindo do OneDrive'))).toBe(true);
   // cópias diárias no aparelho
   await page.evaluate(() => snapFazer());
+  if (!(await page.locator('[data-a="snap-ver"]').isVisible())) await page.click('.gd-outras > summary');
   await page.click('[data-a="snap-ver"]'); await expect(page.locator('[data-a="snap-rest"]')).toHaveCount(1);
 });
 
@@ -598,7 +602,9 @@ test('Google Drive: ligar (início de sessão simulado), guardar sozinho, juntar
   expect(nomes).toContain('caderno-ef.json'); expect(nomes.some(x => /^caderno-ef-[^.]+\.json$/.test(x))).toBe(true);
   expect(Object.values(F).filter(f => f.name === 'Caderno EF')).toHaveLength(1);   // só uma pasta
   await page.click('[data-a="dsec"][data-k="sync"]');
-  await expect(page.locator('#main')).toContainText('Ligado · professor@exemplo.pt');
+  await expect(page.locator('.gd-st.ok')).toContainText('Tudo guardado no Google Drive');
+  await expect(page.locator('.gd-st.ok')).toContainText('professor@exemplo.pt');
+  await expect(page.locator('#top .nuvem-b.ok')).toBeVisible();   // nuvem no topo
   // outro aparelho deixou o seu ficheiro na pasta: o sumário de uma aula mudou lá, mais recentemente
   const pasta = Object.values(F).find(f => f.name === 'Caderno EF').id;
   const outro = await page.evaluate(() => { const d = JSON.parse(JSON.stringify(syncData())), a = Object.values(d.aulas)[0]; a.sumario = 'Vindo do Google Drive'; a._u = Date.now() + 5000;
@@ -609,6 +615,7 @@ test('Google Drive: ligar (início de sessão simulado), guardar sozinho, juntar
   expect(await page.evaluate(() => gdPuxar())).toBe(0);   // já visto: não volta a ler
   // guardar agora e recuperar
   await page.click('[data-a="gd-agora"]'); await expect(page.locator('#toast, .toast').last()).toContainText('Google Drive');
+  await page.click('.gd-mais > summary');
   await page.click('[data-a="gd-rec"]'); await page.click('[data-a="gd-rec"]');
   await expect(page.locator('#toast, .toast').last()).toContainText(/Google Drive|já tinha/);
   // sessão expirada: aparece "Voltar a ligar" e não tenta enviar
@@ -621,8 +628,11 @@ test('Google Drive: ligar (início de sessão simulado), guardar sozinho, juntar
   await page.route(/www\.googleapis\.com\/drive\/v3\/files/, r => r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: {code: 403, message: 'Request had insufficient authentication scopes.', status: 'PERMISSION_DENIED', details: [{reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT'}]}})}));
   await page.click('[data-a="gd-agora"]'); await expect(page.locator('#toast')).toContainText('marcar a caixa');
   // desligar
+  if (!(await page.locator('[data-a="gd-sair"]').isVisible())) await page.click('.gd-mais > summary');
   await page.click('[data-a="gd-sair"]'); await page.click('[data-a="gd-sair"]');
-  await expect(page.locator('#gd-cid')).toBeVisible();
+  await expect(page.locator('#top .nuvem-b')).toHaveCount(0);
+  // o ID já está guardado: para voltar a ligar basta um botão, sem campos
+  await expect(page.locator('.gd-acts [data-a="gd-entrar"]')).toHaveText('Ligar ao Google Drive'); await expect(page.locator('#gd-cid')).toHaveCount(0);
 });
 
 test('o nível sobe à medida que se assinalam as competências motoras e táticas', async ({page}) => {
