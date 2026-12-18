@@ -218,7 +218,7 @@ function vGrelha(t) {
   let h = '';
   if (FOCUS && S.aulas[FOCUS]) { const a = S.aulas[FOCUS]; h += `<div class="note">A avaliar a aula de <b>${esc(fmtDate(a.data))}</b>${(a.materias || []).length ? ': ' + esc(a.materias.join(', ')) : ' (sem matérias marcadas)'}. Registe também +/− de participação. <button class="link" data-a="g-unfocus">Ver o período todo</button></div>`; }
   h += gToolbar(!FOCUS);
-  if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar o valor. Toque no título de uma coluna para preencher a turma toda, ordenar, ver descritivos ou criar indicadores.</p>`;
+  if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar. O título da coluna tem mais opções.</p>`;
   const lay = gLayout();
   if (!als.length) return h + `<div class="card empty">${ART}<h3>${UI.todo ? 'Tudo avaliado' : 'Sem alunos'}</h3><p>${UI.todo ? 'Não há alunos com avaliações em falta nas colunas já começadas.' : 'Adicione alunos à turma.'}</p></div>`;
   return h + (lay === 'coluna' ? vColuna(c, cols, als) : lay === 'cartoes' ? vCartoes(c, cols, als) : vTabela(c, cols, als));
@@ -353,7 +353,7 @@ function sheetCol(k) {
     b += descHtml(t.ciclo, col.m, !col.ind);
     if (!col.ind) {
       const inds = (c.v.ind || {})[col.m] || [], prev = UI.p > 1 ? ((avalOf(t.id, UI.p - 1).ind || {})[col.m] || []) : [];
-      b += `<div class="field"><span class="lbl">Indicadores de desempenho</span><p class="hint">Divida a matéria em indicadores (ex.: passe, manchete, jogo 2x2). Cada um ganha uma coluna; o nível da matéria passa a ser a média, a não ser que o escolha à mão.</p>
+      b += `<div class="field"><span class="lbl">Indicadores de desempenho</span><p class="hint">Cada indicador (ex.: passe, manchete) ganha uma coluna; o nível da matéria é a média.</p>
         ${inds.length ? `<div class="list">${inds.map(i => `<div class="li"><span class="who nm">${esc(i.n)}</span><button class="btn danger" data-a="ind-del" data-m="${esc(col.m)}" data-id="${esc(i.id)}">Remover</button></div>`).join('')}</div>` : ''}
         <div style="display:flex;gap:8px"><input type="text" id="ind-new" placeholder="Novo indicador" aria-label="Novo indicador"><button class="btn" data-a="ind-add" data-m="${esc(col.m)}">Adicionar</button></div>
         ${!inds.length && prev.length ? `<button class="link" style="align-self:flex-start" data-a="ind-copy" data-m="${esc(col.m)}">Usar os indicadores do ${perLabel(UI.p - 1, true)} (${prev.map(i => esc(i.n)).join(', ')})</button>` : ''}</div>`;
@@ -384,7 +384,7 @@ function vPauta(t) {
     h += `<tr class="click" data-a="aluno-edit" data-id="${esc(al.id)}"><td>${esc(al.num ?? '')}</td><td class="l nm">${esc(al.nome)}</td>${r.afOn ? cell(r.AF) : '<td class="muted">n/a</td>'}${r.apfOn ? cell(r.APF) : '<td class="muted">n/a</td>'}${cell(r.CON)}${cell(r.AV)}<td class="fin ${r.FIN != null && r.FIN < 10 ? 'low' : ''}">${r.FIN ?? '—'}</td>${t.ciclo !== 'S' ? `<td><b>${esc(nivel(t, r.FIN) ?? '—')}</b></td>` : ''}<td><span class="pill ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : 'inc'}">${r.EST}</span></td>${(ae => ae ? `<td class="aecell" title="${esc('Atividades físicas: ' + aeLbl(ae, ae.af) + ' · Aptidão física: ' + aeLbl(ae, ae.apf) + ' · Conhecimentos: ' + aeLbl(ae, ae.con))}">${[ae.af, ae.apf, ae.con].map(x => `<span class="${aeCls(x)} pill">${aeShort(ae, x)}</span>`).join(' ')}</td>` : '')(aeOf(t, al, UI.p))}<td>${r.c.F || ''}</td></tr>`;
   });
   h += `</tbody></table></div>`;
-  h += `<p class="hint">Regra da grelha: se algum domínio aplicável ficar abaixo de 10, a nota final fica limitada a 9 (Não apto). Toque num aluno para ver o detalhe.</p>`;
+  h += `<p class="hint">Um domínio abaixo de 10 limita a nota final a 9.</p>`;
   h += `<button class="btn primary block" data-a="xlsx">Exportar pauta, sumários e presenças (Excel)</button></div>`;
   return h;
 }
@@ -408,8 +408,8 @@ function vMais(t) {
     <div class="tbl-wrap"><table class="ref"><thead><tr><th>Idade</th><th>Rapazes ZS</th><th>Rapazes ZA</th><th>Raparigas ZS</th><th>Raparigas ZA</th></tr></thead><tbody>
     ${[0,1,2,3,4,5,6,7,8].map(i => `<tr><td><b>${i === 8 ? '18+' : 10 + i}</b></td>${['M','F'].map(sx => ['zs','za'].map(z => `<td><input type="text" inputmode="decimal" data-in="fitref" data-k="${f.k}" data-sx="${sx}" data-z="${z}" data-i="${i}" value="${esc(ref[sx][z][i] ?? '')}" aria-label="${sx === 'M' ? 'Rapazes' : 'Raparigas'} ${z.toUpperCase()} ${10 + i} anos"></td>`).join('')).join('')}</tr>`).join('')}
     </tbody></table></div>
-    <p class="note warn">Confirme estes valores com a tabela oficial do FITescola (DGE). Vaivém, abdominais e senta e alcança vêm da tabela FITescola; as flexões são provisórias; velocidade, agilidade e impulsão estão por preencher. Sem valor, a zona escolhe-se à mão. Abaixo dos 10 anos não há referência.</p></div>`;
-  h += `<div class="sec-h"><h2>Todas as turmas</h2></div><div class="card form"><p class="hint" style="margin:0">Médias, aptos, aptidão física e faltas de todas as turmas lado a lado, com gráficos: útil para o grupo de Educação Física e o conselho pedagógico.</p><button class="btn" data-a="grupo">Painel de todas as turmas · ${perLabel(UI.p)}</button></div>`;
+    <p class="note warn">Confirme com a tabela oficial do FITescola. Flexões provisórias; velocidade, agilidade e impulsão por preencher.</p></div>`;
+  h += `<div class="sec-h"><h2>Todas as turmas</h2></div><div class="card form"><p class="hint" style="margin:0">Todas as turmas lado a lado: médias, aptos, aptidão física e faltas.</p><button class="btn" data-a="grupo">Painel de todas as turmas · ${perLabel(UI.p)}</button></div>`;
   h += `<div class="sec-h"><h2>Horário semanal</h2></div><div class="card form">${vHorarioSemana()}<p class="hint" style="margin:0">Com o horário definido, o ecrã das aulas mostra as turmas do dia e abre a aula certa com um toque.</p></div>`;
   const nv = CFG.niv || [4, 10, 14, 18];
   h += `<div class="sec-h"><h2>Escola e relatórios</h2></div><div class="card form">

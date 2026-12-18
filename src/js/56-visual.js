@@ -8,7 +8,7 @@ const _applyLook = applyLook;
 applyLook = function () { _applyLook(); document.body.classList.toggle('pav', !!UI.pav); if (UI.pav) document.documentElement.dataset.contrast = 'high'; };
 const _vAparencia = vAparencia;
 vAparencia = function () {
-  return `<div class="sec-h"><h2>Modo pavilhão</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ativar o modo pavilhão</b><br><span class="hint">Contraste alto, letra maior e botões grandes, para usar ao sol, com luvas ou com pressa. Também se liga no modo aula.</span></span></label></div>` + _vAparencia();
+  return `<div class="sec-h"><h2>Modo pavilhão</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ativar o modo pavilhão</b><br><span class="hint">Letra e botões maiores, para o pavilhão.</span></span></label></div>` + _vAparencia();
 };
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'pav') { UI.pav = el.checked; render(); } });
 
@@ -61,7 +61,7 @@ function vMapa(c, als) {
       <tr><th class="l"></th>${grupos.flatMap(g => g.xs).map(x => `<th class="mc" title="${esc(x.id + ' · ' + x.txt)}">${esc(x.n)}</th>`).join('')}</tr></thead><tbody>
       ${lista.map(al => { const l = (lvOf(v, al.id, m) || {}).l; return `<tr><td class="l"><button class="link" data-a="mapa-al" data-id="${esc(al.id)}">${esc(nome2(al.nome))}</button>${l ? ` <span class="lvpill ${GLV[l]}">${l}</span>` : ''}</td>${grupos.flatMap(g => g.xs).map(x => { const s = estadoComp(v, al.id, m, x); return `<td class="hm ${s ? 's-' + s : ''}" data-a="mapa-al" data-id="${esc(al.id)}" title="${esc(nome2(al.nome) + ' · ' + x.id + ': ' + (s ? EVN[s] : 'sem registo'))}"></td>`; }).join('')}</tr>`; }).join('')}
       <tr class="hm-tot"><td class="l small">Turma domina</td>${grupos.flatMap(g => g.xs).map(x => { const p = pct(x); return `<td class="small num-t" style="--p:${p}%">${p}</td>`; }).join('')}</tr></tbody></table></div>
-    <p class="hint">Toque num aluno ou numa célula para abrir as competências desse aluno. As colunas mais vermelhas são as que a turma precisa de trabalhar.</p>`;
+    <p class="hint">Colunas mais vermelhas: o que a turma precisa de trabalhar.</p>`;
 }
 const _vGrelha = vGrelha;
 vGrelha = function (t) { if (gLayout() !== 'mapa') return _vGrelha(t); const c = gCtx(t); return gToolbar(!FOCUS) + vMapa(c, gOrder(c, gCols(t, c.v), alunosOf(t))); };
@@ -144,7 +144,7 @@ function vEvolucao(t, al) {
   });
   svg += '</svg>';
   const pp = aulasOf(t.id).filter(a => (a.papeis || []).some(([x]) => x === al.id));
-  return `<div class="card">${svg}<p class="hint" style="margin:6px 0 0">Linha: nível ao longo do ano (NI em baixo, A em cima). Pontos: observações nas aulas (verde conseguiu, vermelho ainda não).</p></div>
+  return `<div class="card">${svg}<p class="hint" style="margin:6px 0 0">Linha: nível. Pontos: observações (verde conseguiu).</p></div>
     ${marcos.length || pp.length ? `<div class="card"><b>Marcos</b><ul class="marcos">${marcos.map(x => `<li><span class="num-t">${esc(fmtDate(x.d, {day:'numeric', month:'short'}))}</span> ${esc(x.txt.charAt(0).toUpperCase() + x.txt.slice(1))}</li>`).join('')}${pp.map(a => `<li><span class="num-t">${esc(fmtDate(a.data, {day:'numeric', month:'short'}))}</span> ${esc(a.papeis.filter(([x]) => x === al.id).map(([, p]) => p).join(', '))}</li>`).join('')}</ul></div>` : ''}`;
 }
 const _vAlunoPage = vAlunoPage;

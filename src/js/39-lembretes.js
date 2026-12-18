@@ -50,7 +50,7 @@ function vLembretes() {
     <label class="cli"><input type="checkbox" data-in="lemb" data-k="per"${L.per ? ' checked' : ''}> <span>Fim do período com alunos por avaliar (nos últimos 10 dias)</span></label>
     <label class="cli"><input type="checkbox" data-in="lemb" data-k="ai"${L.ai ? ' checked' : ''}> <span>Prazo da avaliação inicial (nas duas semanas antes)</span></label>
     <p class="note ${perm === 'granted' ? 'ok' : 'warn'}">${perm === 'granted' ? 'Notificações autorizadas neste aparelho.' : perm === 'denied' ? 'As notificações estão bloqueadas neste navegador. Autorize-as nas definições do site; até lá, os lembretes aparecem dentro da app.' : perm === 'unsupported' ? 'Este navegador não mostra notificações: os lembretes aparecem dentro da app.' : 'Ao ativar, o navegador pede autorização para mostrar notificações.'}</p>
-    <p class="hint">Os lembretes saem enquanto o caderno estiver aberto ou em segundo plano. No telemóvel, instale a app no ecrã principal e deixe-a aberta em segundo plano durante o dia. O horário de cada turma define as aulas.</p>
+    <p class="hint">Funcionam com o caderno aberto ou em segundo plano.</p>
     <button class="btn" data-a="lemb-test">Enviar um lembrete de teste</button></div>
     <div class="sec-h"><h2>Hoje</h2></div>${ls.length ? `<div class="card">${ls.map(x => `<div class="li lemb"><span class="num-t lemb-h">${mh(x.when)}</span><span class="who"><b>${esc(x.title)}</b><span class="small muted">${esc(x.body)}</span></span>${lembSent(x.k) ? '<span class="pill ok">enviado</span>' : ''}</div>`).join('')}</div>` : '<p class="hint">Sem lembretes para hoje. Defina o horário de cada turma para receber os avisos das aulas.</p>'}`;
 }

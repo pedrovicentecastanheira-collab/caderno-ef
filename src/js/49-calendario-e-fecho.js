@@ -40,7 +40,7 @@ semanasDe = function (t, p) {
 function vCalEsc() {
   const L = CFG.semAulas || [], F = CFG.fimAno || {}, anos = [...new Set(Object.values(S.turmas).map(anoOf).filter(Boolean))].sort((x, y) => x - y);
   return `<div class="sec-h"><h2>Calendário escolar</h2></div><div class="card form">
-    <p class="small" style="margin:0">Dias sem aulas (feriados, interrupções, visitas de estudo, dias da escola): contam para as aulas reais de cada período, para o plano e para a rotação dos espaços. Tudo é editável: altere as datas e os nomes diretamente.</p>
+    <p class="small" style="margin:0">Dias sem aulas. Toque para alterar.</p>
     <button class="btn${CFG.cal2627 ? '' : ' primary'}" data-a="cal-ofi">${CFG.cal2627 ? 'Repor as datas oficiais de 2026/27' : 'Preencher com o calendário oficial de 2026/27 (continente)'}</button>
     ${L.length ? `<div class="cal-l">${L.map((x, i) => `<div class="cal-r"><input type="text" data-in="cal-e" data-i="${i}" data-j="2" value="${esc(x[2])}" aria-label="Nome"><input type="date" data-in="cal-e" data-i="${i}" data-j="0" value="${esc(x[0])}" aria-label="Início"><input type="date" data-in="cal-e" data-i="${i}" data-j="1" value="${esc(x[1])}" aria-label="Fim"><button class="icon-btn" data-a="cal-rm" data-i="${i}" aria-label="Apagar">×</button></div>`).join('')}</div>` : ''}
     <div class="cal-r novo"><input type="text" id="cal-n" placeholder="Novo: ex. feriado municipal" aria-label="Nome"><input type="date" id="cal-i" aria-label="Início"><input type="date" id="cal-f" aria-label="Fim (opcional)"><button class="btn sm" data-a="cal-add">Juntar</button></div>

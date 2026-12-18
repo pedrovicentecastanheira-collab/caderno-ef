@@ -70,14 +70,14 @@ function obsRender(open) {
     if (al) { const l = (lvOf(v, al.id, O.m) || {}).l;
       b += `<div class="obs-nav"><button class="icon-btn" data-a="obs-al" data-d="-1" aria-label="Aluno anterior"${i <= 0 ? ' disabled' : ''}>‹</button>${avatar(al, 'sm')}<select data-in="obs-al" aria-label="Aluno">${als.map(x => `<option value="${esc(x.id)}"${x.id === al.id ? ' selected' : ''}>${esc(x.num ?? '')} · ${esc(x.nome)}</option>`).join('')}</select>${l ? `<span class="lvpill ${GLV[l]}">${l}</span>` : ''}<button class="icon-btn" data-a="obs-al" data-d="1" aria-label="Aluno seguinte"${i >= als.length - 1 ? ' disabled' : ''}>›</button></div>
         ${(() => { const so = semObs(t, p, O.m).filter(x => x.al.id !== al.id).slice(0, 4); return so.length ? `<div class="obs-falta"><span class="small muted">Há mais tempo sem observação:</span>${so.map(x => `<button class="chip" data-a="obs-ir" data-id="${esc(x.al.id)}">${esc(nome2(x.al.nome))} · ${x.n} aulas</button>`).join('')}</div>` : ''; })()}
-        <p class="hint" style="margin:0">Marque as competências que ${esc(al.nome.split(' ')[0])} já domina: o nível sobe à medida que marca (metade de um nível dá PI, PE ou PA; todas dão I, E ou A). Contam as competências motoras e táticas; as de cooperação, regras e conhecimento ficam registadas mas não travam o nível.</p>
+        <p class="hint" style="margin:0">Marque as competências que ${esc(al.nome.split(' ')[0])} já domina: o nível sobe à medida que marca (metade de um nível dá PI, PE ou PA; todas dão I, E ou A). </p>
         <div class="cl obs-cl">${checkList(t.ciclo, O.m, tksOf(v, al.id, O.m), evMap(v, al.id, O.m), 'obs-tk', 'obs-all')}</div>`; }
   } else {
     if (!O.k) O.k = nivelTurma(t, O.m); let xs = cs.filter(c => c.k === O.k); if (!xs.length) { O.k = 'I'; xs = cs.filter(c => c.k === 'I'); }
     O.cids = (O.cids || []).filter(id => cs.some(c => c.id === id)); if (!O.cids.length) O.cids = xs.filter(c => !geralC(c)).slice(0, 3).map(c => c.id);
     const sel = O.cids.map(id => cs.find(c => c.id === id));
     b += `<div class="seg block">${['I', 'E', 'A'].filter(k => cs.some(c => c.k === k)).map(k => `<button data-a="obs-k" data-k="${k}" class="${O.k === k ? 'on' : ''}">${LVN[k]}</button>`).join('')}</div>
-      <p class="hint" style="margin:0">Escolha até 4 competências e toque nas células: ✓ conseguiu, ✗ ainda não, vazio. Duas observações positivas (a última positiva) assinalam a competência.</p>
+      <p class="hint" style="margin:0">Até 4 competências. Toque: ✓ → ✗ → vazio.</p>
       <div class="ki-f">${xs.map(c => `<button class="chip ${O.cids.includes(c.id) ? 'on' : ''}" data-a="obs-c" data-id="${c.id}" title="${esc(c.txt)}">${c.of ? c.id + ' · ' : ''}${esc(encurta(cAluno(t.ciclo, O.m, c), 70))}</button>`).join('')}</div>
       <div class="tbl-wrap"><table class="obs-t"><thead><tr><th class="l">Aluno</th>${sel.map((c, j) => `<th title="${esc(c.txt)}">${j + 1}<span>${esc(c.id)}</span></th>`).join('')}</tr></thead><tbody>${als.map(al => { const ev = evMap(v, al.id, O.m), tk = tksOf(v, al.id, O.m) || {};
         return `<tr><td class="l nm">${esc(nome2(al.nome))}</td>${sel.map(c => { const h = (ev[c.id] || []).find(x => x[0] === O.d), st = h ? (h[1] ? 'ok' : 'no') : '';
@@ -129,7 +129,7 @@ function desafioHtml(t, p, al, m, edit) {
 function sheetDes(aid, m) {
   const t = turma(), v = avalOf(t.id, UI.p), al = alunosOf(t).find(x => x.id === aid), d = desafioDe(t, UI.p, al, m) || {txt:''};
   UI.draft = {aid, m};
-  openSheet('Próximo desafio · ' + m, `<div class="form"><p class="hint">Uma frase curta, observável, dirigida ao aluno. Deixe em branco para voltar à sugestão automática (a primeira competência que falta).</p><textarea id="des-txt" rows="4">${esc(((v.des || {})[aid] || {})[m] || d.txt)}</textarea></div>`, `<button class="btn primary" data-a="des-save">Guardar</button>`);
+  openSheet('Próximo desafio · ' + m, `<div class="form"><p class="hint">Uma frase curta para o aluno. Em branco: sugestão automática.</p><textarea id="des-txt" rows="4">${esc(((v.des || {})[aid] || {})[m] || d.txt)}</textarea></div>`, `<button class="btn primary" data-a="des-save">Guardar</button>`);
 }
 // Cartões de desafio para entregar aos alunos (um por aluno, com as matérias do período).
 function cartoesHtml(t, p) {

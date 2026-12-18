@@ -106,7 +106,7 @@ function confRotulo(p) {
 const confValor = v => v === undefined || v === null ? '(vazio)' : typeof v === 'string' ? v : Array.isArray(v) ? v.length + ' registos' : typeof v === 'object' ? '(vários)' : String(v);
 function vConflitos() {
   if (!FS.on || !FS.conf.length) return '';
-  return `<div class="sec-h"><h2>Conflitos de sincronização (${FS.conf.length})</h2><button class="link" data-a="conf-ok-all">Aceitar todos</button></div><div class="card"><p class="hint" style="margin:0 0 6px">Estes campos foram alterados nos dois aparelhos antes de se juntarem. Ficou a alteração mais recente; pode repor a outra.</p>
+  return `<div class="sec-h"><h2>Conflitos de sincronização (${FS.conf.length})</h2><button class="link" data-a="conf-ok-all">Aceitar todos</button></div><div class="card"><p class="hint" style="margin:0 0 6px">Alterados nos dois aparelhos. Ficou o mais recente.</p>
     ${FS.conf.slice(-30).reverse().map((c, i) => { const j = FS.conf.length - 1 - i; return `<div class="conf"><b>${esc(confRotulo(c.p))}</b><span class="small">Ficou: <b>${esc(confValor(c.ficou))}</b> · outro valor: ${esc(confValor(c.outro))}</span><span class="btn-row"><button class="btn sm" data-a="conf-ok" data-i="${j}">Manter</button><button class="btn sm ghost" data-a="conf-troca" data-i="${j}">Repor o outro</button></span></div>`; }).join('')}</div>`;
 }
 Object.assign(A, {

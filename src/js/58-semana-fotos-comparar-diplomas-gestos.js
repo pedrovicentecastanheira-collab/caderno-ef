@@ -157,7 +157,7 @@ document.addEventListener('pointercancel', () => { clearTimeout(CALMV.tm); CALMV
 /* N. Gestos: deslizar um aluno na lista de presenças */
 const _openSheet58 = openSheet;
 openSheet = function (title, body, foot) {
-  if (typeof body === 'string' && body.includes('data-a="d-pres"')) body = body.replace('<div class="list"><div class="pr">', '<p class="hint swipe-h">Deslize um aluno para a esquerda para marcar falta, para a direita para atraso. Volte a deslizar para o pôr presente.</p><div class="list"><div class="pr">');
+  if (typeof body === 'string' && body.includes('data-a="d-pres"')) body = body.replace('<div class="list"><div class="pr">', '<p class="hint swipe-h">Deslize: esquerda falta, direita atraso.</p><div class="list"><div class="pr">');
   return _openSheet58(title, body, foot);
 };
 let SWP = null;

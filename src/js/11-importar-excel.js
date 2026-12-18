@@ -106,7 +106,7 @@ function sheetImport(update) {
     ${I.dest !== '__split' && I.cols.turma >= 0 && ts.length > 1 ? `<div class="field"><label for="imp-filter">Linhas a importar</label><select id="imp-filter" data-in="imp-filter">${opt('', 'Todas as turmas do ficheiro', !I.filter)}${ts.map(x => opt(x, 'Só a turma ' + x, I.filter === x)).join('')}</select></div>` : ''}
     <div class="note ${tot ? '' : 'warn'}">${tot ? `<b>${tot} alunos</b>: ${nNew} novos${nUpd ? `, ${nUpd} já existem e são atualizados` : ''}${plan.length > 1 ? `, em ${plan.length} turmas (${plan.map(g => esc(g.nome) + (g.t ? '' : ' nova')).join(', ')})` : ''}.` : 'Não encontrei alunos. Escolha a coluna do nome.'}</div>
     ${prev.length ? `<div class="tbl-wrap"><table><thead><tr><th>N.º</th><th class="l">Nome</th><th>Sexo</th><th>Idade a 31/12</th>${plan.length > 1 ? '<th>Turma</th>' : ''}</tr></thead><tbody>${prev.map(({x, g}) => `<tr><td>${esc(x.num ?? '')}</td><td class="l nm">${esc(x.nome)}</td><td>${esc(x.sexo || '—')}</td><td>${esc(idadeDe(x) ?? '—')}</td>${plan.length > 1 ? `<td>${esc(g.nome)}</td>` : ''}</tr>`).join('')}</tbody></table></div>${tot > prev.length ? `<p class="hint">… e mais ${tot - prev.length}.</p>` : ''}` : ''}
-    <p class="hint">Um aluno que já esteja na turma (mesmo n.º de processo ou mesmo nome) é atualizado, não duplicado. O regime, as observações, as presenças e as avaliações mantêm-se.</p>
+    <p class="hint">Alunos que já estão na turma são atualizados, sem perder registos.</p>
   </div>`;
   const foot = `<button class="btn" data-a="sh-close">Cancelar</button><button class="btn primary" data-a="imp-go"${tot ? '' : ' disabled'}>Importar ${tot || ''} alunos</button>`;
   if (update) updSheet(body, foot); else openSheet('Importar alunos', body, foot);

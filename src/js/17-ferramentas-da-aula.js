@@ -26,7 +26,7 @@ function sheetVai() {
   const als = alunosOf(t).filter(al => (REG[regAt(al)] || REG.Normal).apf > 0);
   openSheet('Vaivém', `<div class="tool"><div class="tbig"><span id="tv-l">Nível 1</span><b id="tv-t">0</b><span id="tv-p">percurso 1 · 8,0 km/h</span><div class="tprog"><i id="tv-b"></i></div></div>
     <div class="btn-row"><button class="btn primary" data-a="tv-go" id="tv-go">Iniciar</button><button class="btn" data-a="tv-reset">Recomeçar</button></div>
-    <p class="hint">Um sinal a cada percurso, três sinais ao mudar de nível. Toque no aluno quando ele parar (à segunda falha): fica com os percursos completos até esse momento. Toque de novo para anular. Protocolo aproximado ao da FITescola: confirme com o áudio oficial quando puder.</p>
+    <p class="hint">Toque no aluno quando parar (2.ª falha). Toque de novo para anular.</p>
     <div class="tgrid">${als.map(al => `<button class="tst" data-a="tv-st" data-aid="${esc(al.id)}">${avatar(al, 'sm')}<span class="nm">${esc(al.nome.split(' ')[0])} ${esc(al.nome.split(' ').slice(-1)[0] !== al.nome.split(' ')[0] ? al.nome.split(' ').slice(-1)[0][0] + '.' : '')}</span><b id="tvs-${esc(al.id)}"></b></button>`).join('')}</div></div>`,
     `<button class="btn primary" data-a="tv-save" id="tv-save">Guardar resultados</button>`);
 }
@@ -56,6 +56,6 @@ function sheetCad() {
   stopTool(); TOOL = {kind:'cad', n:0, run:false, per:3000};
   openSheet('Cadência', `<div class="tool"><div class="tbig"><span>Repetições</span><b id="cd-n">0</b><span id="cd-s">1 repetição a cada 3 segundos</span><div class="tprog"><i id="cd-b"></i></div></div>
     <div class="btn-row"><button class="btn primary" data-a="cd-go" id="cd-go">Iniciar</button><button class="btn" data-a="cd-reset">Recomeçar</button></div>
-    <p class="hint">Sinal grave para descer, agudo para subir. Abdominais: máximo de 75 repetições. Flexões de braços: até o aluno não conseguir manter o ritmo.</p></div>`);
+    <p class="hint">Grave: descer. Agudo: subir. Abdominais: máx. 75.</p></div>`);
 }
 

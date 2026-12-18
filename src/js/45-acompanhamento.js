@@ -33,7 +33,7 @@ function pfitHtml(t, al, print) {
 }
 function vAptidao(t) {
   const als = alunosOf(t).filter(al => (REG[regAt(al, UI.p)] || REG.Normal).apf > 0), rows = als.map(al => ({al, ks:foraZS(t, UI.p, al), P:pfitOf(t, al)})).filter(x => x.ks.length || x.P);
-  let h = `<div class="card"><b>Aptidão física · planos individuais</b><p class="hint" style="margin:4px 0 0">Os alunos fora da Zona Saudável num ou mais testes do FITescola recebem um plano curto (na aula e em casa), uma meta e a data do novo teste, seis semanas depois. O progresso aparece quando o teste é repetido.</p></div>`;
+  let h = `<div class="card"><b>Aptidão física · planos individuais</b><p class="hint" style="margin:4px 0 0">Alunos fora da Zona Saudável: plano, meta e novo teste em 6 semanas.</p></div>`;
   if (!rows.length) return h + emptyCard('Ninguém fora da Zona Saudável', 'Quando houver resultados do FITescola abaixo da Zona Saudável, os alunos aparecem aqui.');
   const sem = rows.filter(x => x.ks.length && !x.P);
   h += `<div class="btn-row">${sem.length ? `<button class="btn primary" data-a="pfit-all">Criar planos para ${sem.length} ${sem.length === 1 ? 'aluno' : 'alunos'}</button>` : ''}<button class="btn" data-a="pfit-print-all">Imprimir os planos</button></div>`;
@@ -53,7 +53,7 @@ const medOf = al => al.med || {u:[], s:[], a:[], obs:''};
 const temMed = al => { const m = al.med; return !!(m && (m.u.length || m.s.length || m.a.length || m.obs)); };
 function sheetMed(aid) {
   const t = turma(), al = (t.alunos || []).find(x => x.id === aid); UI.draft = {aid, med:clone(medOf(al))}; const M = UI.draft.med;
-  const body = `<div class="form"><p class="hint">Medidas definidas pela equipa multidisciplinar (Decreto-Lei n.º 54/2018). Aparecem no plano das aulas e, se quiser, no relatório.</p>
+  const body = `<div class="form"><p class="hint">Medidas da equipa multidisciplinar (DL 54/2018).</p>
     ${Object.entries(MEDS).map(([k, xs]) => `<div class="field"><span class="lbl">Medidas ${MEDN[k].toLowerCase()}</span><div class="chips">${xs.map(x => `<button class="chip ${M[k].includes(x) ? 'on' : ''}" data-a="med-t" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`).join('')}
     <div class="field"><label for="med-obs">Adaptações em Educação Física</label><textarea id="med-obs" placeholder="Ex.: tarefas com menor complexidade; tempo extra; instruções com demonstração; evitar impacto no joelho direito.">${esc(M.obs || '')}</textarea></div></div>`;
   openSheet('Medidas de suporte · ' + nome2(al.nome), body, `<button class="btn primary" data-a="med-save">Guardar</button>`);
@@ -68,7 +68,7 @@ function apoioHtml(t, a) {
   const p = periodOf(a.data), als = alunosOf(t), disp = als.filter(al => (a.presencas || {})[al.id] === 'D' || (REG[regAt(al, p)] || REG.Normal).af === 0), med = als.filter(temMed);
   if (!disp.length && !med.length) return '';
   return `<div class="pa-p inc"><div class="pa-ph"><b>Inclusão nesta aula</b></div>
-    ${disp.length ? `<p class="small" style="margin:0"><b>Sem prática:</b> ${disp.map(al => esc(nome2(al.nome))).join(', ')}. Atribua-lhes um papel (árbitro, observador com lista de verificação, cronometrista) em vez de os deixar a assistir.</p>` : ''}
+    ${disp.length ? `<p class="small" style="margin:0"><b>Sem prática:</b> ${disp.map(al => esc(nome2(al.nome))).join(', ')}. Dê-lhes um papel: árbitro, observador, cronometrista.</p>` : ''}
     ${med.map(al => { const m = medOf(al); return `<p class="small" style="margin:0"><b>${esc(nome2(al.nome))}:</b> ${esc([...m.u, ...m.s, ...m.a].join('; '))}${m.obs ? ' · ' + esc(m.obs) : ''}</p>`; }).join('')}</div>`;
 }
 function papeisAulaHtml(a) {

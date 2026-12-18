@@ -22,7 +22,7 @@ function sheetFotos(nFail) {
   openSheet('Fotografias', `<div class="form">
     <p class="hint">Associei <b>${n} de ${FOTOS.length}</b> automaticamente pelo nome do ficheiro (n.º de processo, n.º do aluno ou nome). Confirme e escolha o aluno nas restantes.${nFail ? ` ${nFail} ficheiros não são imagens que o navegador consiga abrir.` : ''}</p>
     <div class="list">${FOTOS.map((x, i) => `<div class="foto-row"><img src="${esc(x.d)}" alt=""><div class="who"><span class="fn">${esc(x.name)}</span><select data-in="foto-as" data-i="${i}" aria-label="Aluno da fotografia ${esc(x.name)}"><option value="">— Não associar —</option>${als.map(al => `<option value="${esc(al.id)}"${x.aid === al.id ? ' selected' : ''}>${esc(al.num ?? '')} · ${esc(al.nome)}${S.fotos[al.id] ? ' (já tem)' : ''}</option>`).join('')}</select></div></div>`).join('')}</div>
-    <p class="hint">As fotografias são reduzidas para ocupar pouco espaço e ficam guardadas com os dados do caderno (também na cópia de segurança).</p></div>`,
+    <p class="hint">As fotografias ficam reduzidas e guardadas no caderno.</p></div>`,
     `<button class="btn" data-a="sh-close">Cancelar</button><button class="btn primary" data-a="fotos-go" id="fotos-go">Guardar ${n} fotografias</button>`);
 }
 

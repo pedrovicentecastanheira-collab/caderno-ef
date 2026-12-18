@@ -14,7 +14,7 @@ function aulasEmFalta(t) {
 function udNoDia(t, d) { const {us} = planoReal(t, periodOf(d)), u = us.find(x => x.ini && x.ini <= d && x.fim >= d); return u ? u.u.m : udAtual(t, periodOf(d)); }
 function sheetAulasFalta() {
   const t = turma(), xs = aulasEmFalta(t); UI.afSel = UI.afSel && UI.afSel.t === t.id ? UI.afSel : {t:t.id, off:{}};
-  const body = `<div class="form"><p class="hint" style="margin:0">Aulas do horário de ${esc(t.nome)} ainda não registadas (sem feriados nem interrupções). São criadas com todos presentes (as dispensas ficam com D), a matéria da unidade prevista e o plano, se houver. Depois só corrige as exceções.</p>
+  const body = `<div class="form"><p class="hint" style="margin:0">Aulas do horário de ${esc(t.nome)} ainda não registadas (sem feriados nem interrupções). Ficam com todos presentes; depois corrija as exceções.</p>
     ${xs.length ? `<div class="list">${xs.map((d, i) => { const m = udNoDia(t, d); return `<label class="li cli"><input type="checkbox" data-in="af-sel" data-k="${d}#${i}"${UI.afSel.off[d + '#' + i] ? '' : ' checked'}> <span class="who"><b>${esc(fmtDate(d, {weekday:'long', day:'numeric', month:'long'}))}</b><span class="small muted">${m ? esc(m) : 'sem unidade prevista'}</span></span></label>`; }).join('')}</div>` : '<p>Não há aulas em falta.</p>'}</div>`;
   openSheet('Aulas por registar', body, xs.length ? `<button class="btn primary" data-a="af-go">Registar as aulas selecionadas</button>` : '');
 }
@@ -30,7 +30,7 @@ function criarAula(t, d, base) {
 function obsGrupoHtml(t, O, p, v, als) {
   O.sel = (O.sel || []).filter(id => als.some(al => al.id === id));
   const grp = k => als.filter(al => { const l = (lvOf(v, al.id, O.m) || {}).l || aiLv(t, al.id, O.m); return l && DG[l] === k; }).map(al => al.id);
-  let b = `<p class="hint" style="margin:0">Escolha os alunos e marque as competências que todos já dominam. Cada aluno fica com o seu nível calculado. Depois afine os casos diferentes em "Por aluno".</p>
+  let b = `<p class="hint" style="margin:0">Escolha os alunos e marque o que todos já dominam.</p>
     <div class="chips">${[['todos', 'Todos'], ['I', 'Grupo Introdução'], ['E', 'Grupo Elementar'], ['A', 'Grupo Avançado'], ['nenhum', 'Nenhum']].map(([k, n]) => `<button class="chip" data-a="og-sel" data-k="${k}"${['I', 'E', 'A'].includes(k) && !grp(k).length ? ' disabled' : ''}>${n}</button>`).join('')}</div>
     <div class="og-als">${als.map(al => `<button class="og-al${O.sel.includes(al.id) ? ' on' : ''}" data-a="og-al" data-id="${esc(al.id)}">${esc(nome2(al.nome))}</button>`).join('')}</div>`;
   if (!O.sel.length) return b + '<p class="note warn">Escolha pelo menos um aluno.</p>';
@@ -64,7 +64,7 @@ function sheetPropostas() {
   alunosOf(t).filter(al => (REG[regAt(al, p)] || REG.Normal).af > 0).forEach(al => ms.forEach(m => { if (!lvOf(v, al.id, m)) rows.push({al, m, pr:propostaNivel(t, p, al, m)}); }));
   rows.sort((a, b) => (b.pr.l ? 1 : 0) - (a.pr.l ? 1 : 0));
   UI.prop = rows.map(r => ({aid:r.al.id, m:r.m, l:r.pr.l}));
-  const body = `<div class="form"><p class="hint" style="margin:0">Para cada nível em falta, a proposta vem das competências e evidências registadas, do período anterior ou da avaliação inicial. Reveja e altere antes de aceitar; as linhas sem proposta ficam por preencher.</p>
+  const body = `<div class="form"><p class="hint" style="margin:0">Propostas a partir do que já registou. Reveja antes de aceitar.</p>
     ${rows.length ? `<div class="tbl-wrap"><table class="prop-t"><thead><tr><th class="l">Aluno</th><th class="l">Matéria</th><th>Proposta</th><th class="l">De onde vem</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="l">${esc(nome2(r.al.nome))}</td><td class="l">${esc(r.m)}</td><td><select data-in="prop" data-i="${i}" aria-label="Nível de ${esc(r.al.nome)} em ${esc(r.m)}"><option value="">—</option>${LV.map(l => `<option${r.pr.l === l ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td class="l small muted">${esc(r.pr.fonte)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Não há níveis em falta.</p>'}</div>`;
   openSheet('Níveis em falta · ' + perLabel(p, true), body, rows.length ? `<button class="btn primary" data-a="prop-go">Aceitar as propostas</button>` : '');
 }

@@ -93,19 +93,19 @@ function conselhoExtra(t, p) {
 /* editor da linguagem do aluno */
 function sheetCal(m) {
   const t = turma(), cs = compsOf(t.ciclo, m); UI.draft = {m};
-  const body = `<div class="form"><p class="hint">Uma frase curta, concreta e observável, dirigida ao aluno. Deixe em branco para usar a frase automática. Estas frases aparecem nos desafios, nos passaportes, no modo aluno e no relatório do aluno, e entram no pacote do grupo.</p>
+  const body = `<div class="form"><p class="hint">Uma frase curta para o aluno. Em branco: frase automática.</p>
     ${['I', 'E', 'A'].map(k => { const xs = cs.filter(c => c.k === k); return xs.length ? `<div class="field"><span class="lbl">${LVN[k]}</span>${xs.map(c => `<div class="cal-r"><span class="small muted">${cidOf(c)}${esc(encurta(c.txt, 140))}</span><input type="text" data-cal="${c.id}" value="${esc(((CFG.cal || {})[calKey(t.ciclo, m, c)]) || '')}" placeholder="${esc(autoShort(c.txt))}"></div>`).join('')}</div>` : ''; }).join('')}</div>`;
   openSheet('Linguagem do aluno · ' + m, body, `<button class="btn primary" data-a="cal-save">Guardar</button>`);
 }
 function sheetPassEsc() {
   const t = turma(), ms = matsOf(t, UI.p).filter(m => compsOf(t.ciclo, m).length);
-  openSheet('Passaportes', `<p class="hint">Um passaporte por aluno com todas as competências da matéria, em linguagem do aluno, e as que já consegue assinaladas.</p><div class="chips">${ms.map(m => `<button class="chip" data-a="pass-go" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('') || '<p class="hint">Sem matérias com competências neste período.</p>'}</div>`);
+  openSheet('Passaportes', `<p class="hint">Uma folha por aluno com o que já consegue.</p><div class="chips">${ms.map(m => `<button class="chip" data-a="pass-go" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('') || '<p class="hint">Sem matérias com competências neste período.</p>'}</div>`);
 }
 function sheetRelEsc(aid) {
   const t = turma(), al = alunosOf(t).find(x => x.id === aid), ms = [...new Set([...Object.keys(calc(t, UI.p, al).lv), ...matsOf(t, UI.p)])].filter(m => compsOf(t.ciclo, m).length);
   openSheet('Relatório · ' + nome2(al.nome), `<div class="docs">
-    <button class="card doc" data-a="rel-al" data-id="${esc(aid)}"><b>Para o aluno</b><span class="hint">Uma página: o que já consegue e o próximo passo em cada matéria, em linguagem simples.</span></button>
-    <button class="card doc" data-a="rel-one" data-id="${esc(aid)}"><b>Para o encarregado de educação</b><span class="hint">Relatório completo: classificação, domínios, Aprendizagens Essenciais, aptidão física, atitudes, assiduidade e próximos passos.</span></button></div>
+    <button class="card doc" data-a="rel-al" data-id="${esc(aid)}"><b>Para o aluno</b><span class="hint">O que já consegue e o próximo passo.</span></button>
+    <button class="card doc" data-a="rel-one" data-id="${esc(aid)}"><b>Para o encarregado de educação</b><span class="hint">Relatório completo.</span></button></div>
     ${ms.length ? `<p class="lbl" style="margin-top:12px">Passaporte de uma matéria</p><div class="chips">${ms.map(m => `<button class="chip" data-a="pass-one" data-id="${esc(aid)}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>` : ''}`);
 }
 Object.assign(A, {

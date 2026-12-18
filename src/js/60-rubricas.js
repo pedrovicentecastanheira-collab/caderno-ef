@@ -55,16 +55,16 @@ function vRubricas(t) {
   const v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
   if (!us.includes(UI.rubSel)) UI.rubSel = us[0] || null;
   let h = `<div class="chips">${us.map(id => `<button class="chip ${id === UI.rubSel ? 'on' : ''}" data-a="rb-sel" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}<button class="chip add" data-a="rb-usar">+ Usar rúbrica</button><button class="chip" data-a="rb-lib">Biblioteca</button></div>`;
-  if (!UI.rubSel) return h + `<div class="card empty">${ART}<h3>Sem rúbricas neste período</h3><p>Use uma rúbrica para avaliar trabalhos, apresentações, coreografias, arbitragem ou o que quiser, com descritores claros para cada nível. Há modelos prontos e pode criar os seus.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
+  if (!UI.rubSel) return h + `<div class="card empty">${ART}<h3>Sem rúbricas neste período</h3><p>Para trabalhos, apresentações, coreografias… Use um modelo ou crie o seu.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
   const R = rubById(UI.rubSel), als = alunosOf(t), con = v.rubCon === R.id, AB = nivAbrs(R);
   h += `<div class="rb-bar"><button class="btn sm" data-a="rb-ver">Ver descritores</button><button class="btn sm" data-a="rb-print">Imprimir</button><label class="cli small"><input type="checkbox" data-in="rb-con"${con ? ' checked' : ''}> Conta como nota de Conhecimentos</label><span class="sp"></span><button class="btn sm danger" data-a="rb-tirar">Retirar deste período</button></div>`;
-  if (con) h += `<p class="hint" style="margin:0">Quando um aluno tiver todos os critérios avaliados, a nota desta rúbrica passa a ser a sua nota de Conhecimentos.</p>`;
+  if (con) h += `<p class="hint" style="margin:0">Substitui a nota de Conhecimentos.</p>`;
   h += `<div class="tbl-wrap"><table class="rb-t"><thead><tr><th class="l">Aluno</th>${R.crit.map(c => `<th title="${esc(c.n)}"><span class="rb-cn">${esc(c.n)}</span><span class="muted">${c.p}%</span></th>`).join('')}<th>Nota</th></tr></thead><tbody>`;
   als.forEach(al => { const sel = rubSel(v, R.id, al.id), au = rubAut(v, R.id, al.id), r = rubNota(R, sel);
     h += `<tr><td class="l nm">${esc(al.num ?? '')} ${esc(nome2(al.nome))}</td>${R.crit.map(c => { const l = nivOk(R, sel[c.id]) ? sel[c.id] : null, a = au && nivOk(R, au[c.id]) ? au[c.id] : null;
       return `<td><button class="rb-c ${l != null ? 'l' + Math.round(l / Math.max(1, R.niv.length - 1) * 3) : ''}" data-a="rb-c" data-aid="${esc(al.id)}" data-c="${esc(c.id)}" aria-label="${esc(al.nome)}: ${esc(c.n)}${l != null ? ', ' + esc(R.niv[l].n) : ''}">${l != null ? esc(AB[l]) : '·'}${a != null && a !== l ? `<i class="rb-au" title="O aluno escolheu ${esc(R.niv[a].n)}">${esc(AB[a])}</i>` : ''}</button></td>`; }).join('')}
       <td class="rb-n ${r.v != null && r.v < 10 ? 'low' : ''}">${r.v == null ? '—' : f1(r.v)}${r.v != null && !r.completo ? '<span class="muted">*</span>' : ''}</td></tr>`; });
-  h += `</tbody></table></div><p class="hint">Toque numa célula para escolher o nível pelos descritores; passa logo ao aluno seguinte. * = faltam critérios. As letras pequenas mostram o que o aluno escolheu na autoavaliação (Turma › Aulas › Modo aluno › Rúbrica), quando é diferente.</p>`;
+  h += `</tbody></table></div><p class="hint">Toque numa célula para escolher o nível. * = faltam critérios. Letra pequena: autoavaliação.</p>`;
   return h;
 }
 let RBC = null;
@@ -99,7 +99,7 @@ function sheetRubEd(R) {
     ${R.crit.map((c, i) => `<div class="card form rb-cr"><div class="rb-crh"><input type="text" data-rb="c-n" data-i="${i}" value="${esc(c.n)}" placeholder="Critério" aria-label="Critério ${i + 1}"><label class="small">Peso <input type="number" min="1" max="100" data-rb="c-p" data-i="${i}" value="${c.p}" aria-label="Peso em %"> %</label><button class="icon-btn" data-a="rb-cdel" data-i="${i}" aria-label="Retirar critério">×</button></div>
       ${R.niv.map((n, j) => `<label class="rb-d"><span>${esc(n.n)}</span><textarea rows="2" data-rb="c-d" data-i="${i}" data-j="${j}" aria-label="${esc(c.n)}: ${esc(n.n)}">${esc(c.d[j] || '')}</textarea></label>`).join('')}</div>`).join('')}
     <button class="btn" data-a="rb-cadd">+ Critério</button>
-    <p class="hint" style="margin:0">Os pesos não precisam de somar 100: a nota é a média pesada dos níveis. Escreva os descritores como o que o aluno faz ("Executa a sequência sem paragens"), para servirem também na autoavaliação.</p></div>`;
+    <p class="hint" style="margin:0">Descreva o que o aluno faz ("Executa sem paragens").</p></div>`;
   const novo = !(CFG.rub || []).some(x => x.id === R.id), foot = `${novo ? '<button class="btn" data-a="rb-lib">Cancelar</button>' : '<button class="btn danger" data-a="rb-del">Apagar</button>'}<button class="btn primary" data-a="rb-save">Guardar</button>`;
   if ($('#sheet').hidden) openSheet(novo ? 'Nova rúbrica' : 'Editar rúbrica', body, foot); else updSheet(body, foot);
 }
@@ -132,7 +132,7 @@ KIN.rub = 'Rúbrica';
   if (!KI || KI.act !== 'rub') return; const t = turma(), v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
   if (!us.includes(KI.rub)) KI.rub = us[0] || null; const f = $('#sheet .form'); if (!f) return;
   f.querySelectorAll('.chips').forEach(x => x.remove());
-  f.insertAdjacentHTML('beforeend', us.length ? `<p class="hint">Cada aluno lê os descritores de cada critério, escritos como o que faz, e escolhe o nível em que se vê. Aparece ao lado da sua avaliação em Avaliar › Rúbricas.</p><div class="chips">${us.map(id => `<button class="chip ${id === KI.rub ? 'on' : ''}" data-a="ki-rub" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}</div>` : '<p class="hint">Ainda não há rúbricas em uso neste período: escolha uma em Avaliar › Rúbricas.</p>'); }; }
+  f.insertAdjacentHTML('beforeend', us.length ? `<p class="hint">Cada aluno escolhe o nível em que se vê.</p><div class="chips">${us.map(id => `<button class="chip ${id === KI.rub ? 'on' : ''}" data-a="ki-rub" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}</div>` : '<p class="hint">Ainda não há rúbricas em uso neste período: escolha uma em Avaliar › Rúbricas.</p>'); }; }
 { const _kr = kiRender; kiRender = function () {
   if (!(KI && KI.act === 'rub' && KI.aid && !KI.fim)) return _kr();
   const t = S.turmas[KI.t], R = rubById(KI.rub), al = alunosOf(t).find(x => x.id === KI.aid), el = kiEl();

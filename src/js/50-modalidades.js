@@ -8,11 +8,11 @@ function matsXAplicar() { ((CFG && CFG.matsX) || []).forEach(x => { ['1', '2', '
 const temNiveis = (v, m) => Object.values(v.af || {}).some(o => o && o[m]);
 function sheetMatsPer() {
   const t = turma(), p = UI.p, v = avalOf(t.id, p), cur = matsOf(t, p), pl = planOf(t, p).map(u => u.m);
-  const body = `<div class="form"><p class="hint">As modalidades do ${esc(perLabel(p, true))}: toque para juntar ou retirar. As do plano do período e as das aulas entram sozinhas; cada período tem a sua lista.</p>
+  const body = `<div class="form"><p class="hint">As modalidades do ${esc(perLabel(p, true))}: toque para juntar ou retirar.</p>
     <div class="chips"><b class="small" style="width:100%">Neste período (${cur.length})</b>${cur.map(m => `<button class="chip on" data-a="mp-t" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}${pl.includes(m) ? ' <span class="muted small">plano</span>' : ''}</button>`).join('') || '<span class="hint">Nenhuma ainda.</span>'}</div>
     <div class="lbl" style="margin-top:6px">Juntar</div>${matChips(t, m => cur.includes(m) ? '' : `<button class="chip" data-a="mp-t" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`)}
     ${p > 1 ? `<button class="btn sm" data-a="mp-copy">Copiar as modalidades do ${esc(perLabel(p - 1, true))}</button>` : ''}
-    <div class="card form" style="gap:8px"><b>Nova modalidade</b><p class="hint" style="margin:0">Para modalidades que não estão nas listas (ex.: Boccia, Slackline, Tag rugby). Avaliam-se por nível e por indicadores que criar.</p>
+    <div class="card form" style="gap:8px"><b>Nova modalidade</b><p class="hint" style="margin:0">Para modalidades fora das listas (ex.: Boccia).</p>
       <div class="mp-new"><input type="text" id="mp-n" placeholder="Nome da modalidade" aria-label="Nome da modalidade"><select id="mp-s" aria-label="Subdomínio">${Object.entries(SUBN).filter(([k]) => k !== 'JOG').map(([k, n]) => `<option value="${k}"${k === 'OUT' ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn" data-a="mp-new">Criar e juntar</button></div>
       ${minhas().length ? `<p class="small muted" style="margin:0">As minhas modalidades: ${minhas().map(m => `${esc(m)} <button class="link" data-a="mp-del" data-m="${esc(m)}">apagar</button>`).join(' · ')}</p>` : ''}</div></div>`;
   if ($('#sheet').hidden) openSheet('Modalidades do ' + perLabel(p, true), body, `<button class="btn primary" data-a="mp-ok">Feito</button>`); else { const b = $('#sheet .sh-b'), y = b.scrollTop; updSheet(body, `<button class="btn primary" data-a="mp-ok">Feito</button>`); b.scrollTop = y; }
@@ -36,6 +36,6 @@ Object.assign(A, {
 
 /* aptidão física que transita para o último período */
 function vFitTrans() {
-  return `<div class="sec-h"><h2>Aptidão física no último período</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="fit-trans"${CFG.fitTransita !== false ? ' checked' : ''}> <span><b>A classificação do ${esc(perLabel(Math.max(1, CFG.nper - 1), true))} transita para o ${esc(perLabel(CFG.nper, true))}</b><br><span class="hint">Os resultados aparecem na grelha a cinzento. Se o aluno repetir um teste e melhorar, conta o melhor; se piorar, mantém-se o anterior.</span></span></label></div>`;
+  return `<div class="sec-h"><h2>Aptidão física no último período</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="fit-trans"${CFG.fitTransita !== false ? ' checked' : ''}> <span><b>A classificação do ${esc(perLabel(Math.max(1, CFG.nper - 1), true))} transita para o ${esc(perLabel(CFG.nper, true))}</b><br><span class="hint">Conta sempre o melhor resultado.</span></span></label></div>`;
 }
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'fit-trans') { CFG.fitTransita = el.checked; Store.save('cfg', CFG); render(); } });
