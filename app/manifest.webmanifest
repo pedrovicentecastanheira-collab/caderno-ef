@@ -26,5 +26,43 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "Aula de agora",
+   "short_name": "Aula",
+   "url": "./?ir=aula",
+   "icons": [
+    {
+     "src": "icons/icon-192-v2.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Presenças",
+   "short_name": "Presenças",
+   "url": "./?ir=pres",
+   "icons": [
+    {
+     "src": "icons/icon-192-v2.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Observação rápida",
+   "short_name": "Observar",
+   "url": "./?ir=obs",
+   "icons": [
+    {
+     "src": "icons/icon-192-v2.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
  ]
 }
