@@ -1,0 +1,57 @@
+/* painel do período */
+.pp{display:flex;flex-direction:column;gap:6px}
+.pp-s{border-top:1px solid var(--line);padding:4px 0}
+.pp-s>summary{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;list-style:none}
+.pp-s>summary::-webkit-details-marker{display:none}
+.pp-s>summary::after{content:'›';margin-left:auto;color:var(--muted);transition:transform .15s}
+.pp-s[open]>summary::after{transform:rotate(90deg)}
+.pp-n{min-width:28px;height:28px;border-radius:999px;display:inline-grid;place-items:center;font-size:13px;font-weight:700;padding:0 6px}
+.pp-n.nx{background:var(--warn-soft);color:var(--warn)}
+.pp-n.ok{background:var(--ok-soft);color:var(--ok)}
+.pp-c{padding:0 0 8px 38px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.pp-l,.gs-l{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.pp-m{display:flex;flex-direction:column;gap:4px;width:100%}
+.gs{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+details.gs-d{margin:6px 0 10px}
+details.gs-d>summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent);min-height:40px;display:flex;align-items:center}
+
+/* observar: modos */
+.ob-modos{margin-bottom:10px}
+.ob-varios{margin-top:12px;min-height:40px}
+
+/* documentos dos alunos */
+.da .da-t{align-items:flex-start;gap:12px;cursor:pointer}
+.da .da-t input{margin-top:4px;width:20px;height:20px;flex:none}
+.da .da-t .who{display:flex;flex-direction:column;gap:2px}
+
+/* FITescola: zona e nota ao escrever */
+.fz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 2px;font-size:14px}
+.fz .zone{font-size:13px}
+.fz-q{flex-basis:100%}
+.fz-apf{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* demonstração das competências (modo apresentação) */
+#proj>header{flex-wrap:wrap}
+.vd{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:16px;align-self:flex-start}
+.vd-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.vd .chip{background:rgba(255,255,255,.1);color:#fff;border-color:transparent}
+.vd .chip.on{background:#fff;color:#0B1730}
+.vd .seg{background:rgba(255,255,255,.1)}
+.vd .seg button{color:#fff}
+.vd .seg button.on{background:#fff;color:#0B1730}
+.vd .btn{background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+.vd .btn.primary{background:#2E6BEA}
+.vd-nav{display:flex;align-items:center;gap:12px}
+.vd-nav .btn{font-size:26px;min-width:52px;flex:none}
+.vd-txt{flex:1;margin:0;font-family:var(--f-display);font-size:clamp(20px,3vw,40px);line-height:1.2;text-align:center}
+.vd-pl{display:flex;justify-content:center}
+.vd-v{width:100%;aspect-ratio:16/9;max-height:62vh;border:0;border-radius:16px;background:#000}
+.vd-sem{width:100%;aspect-ratio:16/9;max-height:40vh;border:2px dashed rgba(255,255,255,.25);border-radius:16px;display:grid;place-items:center;text-align:center;opacity:.8;font-size:18px;padding:12px}
+.vd-n{text-align:center;opacity:.7;margin:0}
+.vd-ed{background:rgba(255,255,255,.06);border-radius:14px;padding:6px 14px}
+.vd-ed>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.vd-edc{display:flex;flex-direction:column;gap:10px;padding:4px 0 12px;align-items:flex-start}
+.vd-url{display:flex;gap:8px;width:100%}
+.vd-url input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;padding:0 12px;font:inherit}
+.vd-url input::placeholder{color:rgba(255,255,255,.6)}
+.pp{margin-bottom:12px}
