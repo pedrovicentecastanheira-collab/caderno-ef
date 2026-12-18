@@ -21,7 +21,7 @@ function dispAlerts(ts) {
 }
 function dispHtml(al) {
   const ds = al.disp || [];
-  return `<div class="field"><span class="lbl">Lesões e dispensas</span><p class="hint" style="margin:0">Com datas, a dispensa marca o aluno como dispensado (D) nas aulas desse intervalo e muda o regime de cálculo do período quando cobre pelo menos metade dele.</p>
+  return `<div class="field"><span class="lbl">Lesões e dispensas</span><p class="hint" style="margin:0">Com datas, o aluno fica com D nessas aulas.</p>
     ${ds.map((d, i) => `<div class="card disp"><div class="grid2"><div class="field"><label>Tipo</label><select data-in="disp" data-i="${i}" data-k="tipo">${DTIPOS.map(x => `<option${d.tipo === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div><div class="field"><label>Motivo</label><input type="text" data-in="disp" data-i="${i}" data-k="motivo" value="${esc(d.motivo || '')}" placeholder="Ex.: entorse do tornozelo"></div></div>
       <div class="grid2"><div class="field"><label>Início</label><input type="date" data-in="disp" data-i="${i}" data-k="ini" value="${esc(d.ini || '')}"></div><div class="field"><label>Fim</label><input type="date" data-in="disp" data-i="${i}" data-k="fim" value="${esc(d.fim || '')}"></div></div>
       <div class="btn-row">${d.doc && S.docs[d.doc] ? `<button class="btn" data-a="doc-ver" data-id="${esc(d.doc)}">Ver atestado</button>` : ''}<button class="btn" data-a="doc-anexar" data-i="${i}">${d.doc ? 'Trocar atestado' : 'Anexar atestado'}</button><button class="btn danger" data-a="disp-del" data-i="${i}">Remover</button></div></div>`).join('')}

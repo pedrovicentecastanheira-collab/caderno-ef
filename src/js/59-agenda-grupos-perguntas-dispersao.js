@@ -20,7 +20,7 @@ function vAgendaIni() {
   const dias = [...new Set(prox.map(x => x.data))];
   return `<div class="sec-h"><h2>Agenda</h2><button class="link" data-a="ag-novo">+ Novo</button></div><div class="card agenda">
     ${atras.length ? `<div class="ag-d"><span class="eyebrow bad">Em atraso</span>${atras.map(x => agItem(x, true)).join('')}</div>` : ''}
-    ${dias.length ? dias.map(dd => `<div class="ag-d"><span class="eyebrow">${dd === d ? 'Hoje' : esc(fmtDate(dd, {weekday:'long', day:'numeric', month:'short'}))}</span>${agDia(dd).map(x => agItem(x)).join('')}</div>`).join('') : (atras.length ? '' : '<p class="small muted" style="margin:0">Nada nos próximos 14 dias. Junte reuniões, entregas e tarefas para as ver aqui, no horário da semana e no calendário.</p>')}</div>`;
+    ${dias.length ? dias.map(dd => `<div class="ag-d"><span class="eyebrow">${dd === d ? 'Hoje' : esc(fmtDate(dd, {weekday:'long', day:'numeric', month:'short'}))}</span>${agDia(dd).map(x => agItem(x)).join('')}</div>`).join('') : (atras.length ? '' : '<p class="small muted" style="margin:0">Nada nos próximos 14 dias.</p>')}</div>`;
 }
 function sheetAgenda(x) {
   UI.draft = x;
@@ -29,7 +29,7 @@ function sheetAgenda(x) {
     <div class="grid2"><div class="field"><label for="ag-data">Dia</label><input id="ag-data" type="date" value="${esc(x.data || today())}"></div><div class="field"><label for="ag-hora">Hora (opcional)</label><input id="ag-hora" type="time" value="${esc(x.hora || '')}"></div></div>
     <div class="field"><label for="ag-tid">Turma (opcional)</label><select id="ag-tid"><option value="">—</option>${Object.values(S.turmas).sort(byNome).map(t => `<option value="${esc(t.id)}"${x.tid === t.id ? ' selected' : ''}>${esc(t.nome)}</option>`).join('')}</select></div>
     <div class="field"><label for="ag-nota">Notas</label><textarea id="ag-nota" rows="2">${esc(x.nota || '')}</textarea></div>
-    <p class="hint" style="margin:0">Com os lembretes ligados (Definições › Lembretes), recebe um aviso meia hora antes, ou às 8h se não tiver hora.</p></div>`;
+    <p class="hint" style="margin:0">Aviso meia hora antes (com lembretes ligados).</p></div>`;
   const foot = `${agLista().some(y => y.id === x.id) ? '<button class="btn danger" data-a="ag-del">Apagar</button>' : '<button class="btn" data-a="sh-close">Cancelar</button>'}<button class="btn primary" data-a="ag-save">Guardar</button>`;
   if ($('#sheet').hidden) openSheet(agLista().some(y => y.id === x.id) ? 'Editar na agenda' : 'Novo na agenda', body, foot); else updSheet(body, foot);
 }
@@ -68,7 +68,7 @@ function sheetGrupos(open) {
   const cel = (al, c) => { const s = goDia(v, al.id, m, c.id, d), hs = evState(evMap(v, al.id, m)[c.id]); return `<td><button class="go-c ${s === 1 ? 'ok' : s === 0 ? 'no' : ''}" data-a="go-c" data-aid="${esc(al.id)}" data-c="${esc(c.id)}" aria-label="${esc(nome2(al.nome))}: ${esc(c.txt)}">${s === 1 ? '✓' : s === 0 ? '✗' : ''}${hs ? `<i class="go-h ${hs}"></i>` : ''}</button></td>`; };
   const body = `<div class="go">${ms.length > 1 ? `<div class="chips">${ms.map(x => `<button class="chip ${x === m ? 'on' : ''}" data-a="go-m" data-m="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
     <div class="chips">${gs.map(g => `<button class="chip ${g.k === GO.g ? 'on' : ''}" data-a="go-g" data-k="${g.k}">${esc(g.n)} <span class="num-t">${g.als.length}</span></button>`).join('')}</div>
-    <p class="hint" style="margin:0">Toque numa célula: ✓ conseguiu → ✗ ainda não → limpar. Toque no número de uma competência para dar ✓ a todo o grupo de uma vez. Nível observado: <b>${esc(DGN[nv].replace('Grupo ', ''))}</b>.</p>
+    <p class="hint" style="margin:0">Toque: ✓ → ✗ → limpar. Nível observado: <b>${esc(DGN[nv].replace('Grupo ', ''))}</b>.</p>
     ${cs.length && G.als.length ? `<div class="tbl-wrap"><table class="go-t"><thead><tr><th class="l">Aluno</th>${cs.map((c, i) => `<th><button class="go-col" data-a="go-col" data-c="${esc(c.id)}" title="${esc(c.txt)}">${i + 1}</button></th>`).join('')}</tr></thead>
       <tbody>${G.als.map(al => `<tr><td class="go-n">${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span></td>${cs.map(c => cel(al, c)).join('')}</tr>`).join('')}</tbody></table></div>
       <ol class="go-leg">${cs.map(c => `<li>${esc(cAluno(t.ciclo, m, c))}</li>`).join('')}</ol>` : '<p class="muted">Sem alunos ou competências neste grupo.</p>'}</div>`;

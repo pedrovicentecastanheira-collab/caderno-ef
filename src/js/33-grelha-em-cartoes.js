@@ -12,7 +12,7 @@ function vCartoes(c, cols, als) {
     const k = String(v); (buck[k] = buck[k] || []).push({al, auto});
   });
   let h = `<div class="gcnav"><button class="btn" data-a="g-colstep" data-d="-1" aria-label="Anterior">‹</button><select data-in="gcol" aria-label="Coluna">${ok.map(x => `<option value="${esc(x.k)}"${x.k === col.k ? ' selected' : ''}>${x.sub ? '↳ ' : ''}${esc(x.title)}</option>`).join('')}</select><button class="btn" data-a="g-colstep" data-d="1" aria-label="Seguinte">›</button></div>
-    <p class="hint">Arraste o cartão para outra coluna (no telemóvel, mantenha o dedo um instante antes de arrastar). Um toque abre a barra de valores.</p><div class="kb" id="kb">`;
+    <p class="hint">Arraste o cartão para mudar de nível.</p><div class="kb" id="kb">`;
   ch.forEach(x => {
     const xs = buck[String(x.v)] || [];
     h += `<div class="kc" data-v="${x.v == null ? '' : esc(String(x.v))}"><div class="kc-h ${x.cls || ''}"><b>${esc(x.label)}</b><span>${xs.length}</span></div><div class="kc-b">${xs.map(({al, auto}) => `<div class="kcard${SEL && SEL.aid === al.id && SEL.k === col.k ? ' sel' : ''}${auto ? ' auto' : ''}${isFlash(al, col) ? ' flash' : ''}" data-aid="${esc(al.id)}" data-k="${esc(col.k)}" tabindex="0">${avatar(al, 'sm')}<span>${esc(al.nome)}</span></div>`).join('')}</div></div>`;

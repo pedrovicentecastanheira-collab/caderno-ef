@@ -383,7 +383,7 @@ $('#file-import').addEventListener('change', e => {
     let d; try { d = JSON.parse(rd.result); } catch (err) { toast('O ficheiro não é uma cópia válida do Caderno EF.', 'bad'); return; }
     if (!d || d.app !== 'Caderno EF' || typeof d.turmas !== 'object') { toast('O ficheiro não é uma cópia válida do Caderno EF.', 'bad'); return; }
     A._pending = d;
-    openSheet('Importar cópia', `<div class="form"><p>Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10), {day:'numeric', month:'long', year:'numeric'}))}: ${Object.keys(d.turmas).length} turmas, ${Object.keys(d.aulas || {}).length} aulas.</p><p class="hint"><b>Juntar</b>: para trazer o trabalho de outro aparelho (telemóvel ↔ computador). Mantém, registo a registo, a versão mais recente.</p><p class="note warn"><b>Substituir</b>: os dados atuais são apagados e trocados pelos da cópia.</p></div>`, `<button class="btn" data-a="restore-merge">Juntar</button><button class="btn danger" data-a="restore-go">Substituir</button>`);
+    openSheet('Importar cópia', `<div class="form"><p>Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10), {day:'numeric', month:'long', year:'numeric'}))}: ${Object.keys(d.turmas).length} turmas, ${Object.keys(d.aulas || {}).length} aulas.</p><p class="hint"><b>Juntar</b>: traz o trabalho de outro aparelho e fica o mais recente.</p><p class="note warn"><b>Substituir</b>: os dados atuais são apagados e trocados pelos da cópia.</p></div>`, `<button class="btn" data-a="restore-merge">Juntar</button><button class="btn danger" data-a="restore-go">Substituir</button>`);
   };
   rd.readAsText(file);
 });

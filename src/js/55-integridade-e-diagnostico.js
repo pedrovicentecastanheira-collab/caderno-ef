@@ -66,7 +66,7 @@ function sheetRepor() {
     try { d = JSON.parse(await (typeof copiaDecifrar === 'function' ? copiaDecifrar(await f.text()) : f.text())); } catch (e) { if (!e || e.message !== 'cancelado') toast('Não foi possível ler a cópia.', 'bad'); return; }
     const e = validarCopia(d); if (e.length) { toast('A cópia não é válida: ' + e[0] + '.', 'bad'); return; }
     REPOR = d; const ts = Object.values(d.turmas || {});
-    openSheet('Repor uma turma', `<div class="form"><p class="small">Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10) || today(), {day:'numeric', month:'long', year:'numeric'}))}. A turma escolhida fica exatamente como estava na cópia (alunos, aulas, avaliações, fotografias); as outras turmas não mudam.</p>
+    openSheet('Repor uma turma', `<div class="form"><p class="small">Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10) || today(), {day:'numeric', month:'long', year:'numeric'}))}. Só a turma escolhida volta ao que estava.</p>
       <div class="list">${ts.map(t => `<div class="li"><span class="who col"><b>${esc(t.nome)}</b><span class="small muted">${(t.alunos || []).length} alunos · ${Object.values(d.aulas || {}).filter(a => a.turmaId === t.id).length} aulas</span></span><button class="btn sm" data-a="repor-go" data-id="${esc(t.id)}">Repor</button></div>`).join('')}</div></div>`); };
   inp.click();
 }

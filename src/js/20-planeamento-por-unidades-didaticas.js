@@ -4,7 +4,7 @@ const dadasOf = (t, p, m) => aulasOf(t.id).filter(a => periodOf(a.data) === p &&
 function udAtual(t, p) { const u = planOf(t, p).find(u => dadasOf(t, p, u.m) < u.n); return u ? u.m : null; }
 function vPlano(t) {
   const pl = planOf(t, UI.p);
-  if (!pl.length) return `<button class="card" data-a="plano-edit" style="text-align:left"><b>Planear o ${esc(perLabel(UI.p, true))}</b><p class="hint" style="margin:4px 0 0">Indique as unidades didáticas e o número de aulas de cada uma: as aulas novas já vêm com a matéria certa e vê aqui o que falta dar.</p></button>`;
+  if (!pl.length) return `<button class="card" data-a="plano-edit" style="text-align:left"><b>Planear o ${esc(perLabel(UI.p, true))}</b><p class="hint" style="margin:4px 0 0">Unidades didáticas e n.º de aulas de cada uma.</p></button>`;
   const rows = pl.map(u => { const d = dadasOf(t, UI.p, u.m); return {u, d}; });
   const tot = rows.reduce((s, x) => s + Math.min(x.d, x.u.n), 0), prev = rows.reduce((s, x) => s + x.u.n, 0);
   return `<div class="card"><div class="sec-h" style="margin:0 0 8px"><h2 style="font-size:18px">Plano do ${esc(perLabel(UI.p, true))}</h2><span><button class="link" data-a="mats-per">Modalidades</button> · ${turmasAno(t).length ? '<button class="link" data-a="pp-per">Usar noutras turmas</button> · ' : ''}<button class="link" data-a="doc-plan">Imprimir</button> · <button class="link" data-a="plano-edit">Editar</button></span></div>

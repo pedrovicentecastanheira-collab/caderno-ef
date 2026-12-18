@@ -44,10 +44,10 @@ function vAvInicial(t) {
   if (t.ciclo === '1') return `<div class="card empty"><h3>Avaliação inicial</h3><p>No 1.º ciclo a avaliação faz-se por blocos do programa, diretamente na grelha.</p></div>`;
   const ai = aiOf(t), pr = aiProg(t), prazo = aiPrazo(), dias = diasAte(prazo), pct = pr.tot ? Math.round(pr.done / pr.tot * 100) : 0;
   let h = `<div class="card ai-h"><div class="sec-h" style="margin:0"><h2 style="font-size:18px">Avaliação inicial</h2><span class="pill ${dias < 0 ? 'inc' : dias <= 10 ? 'bad' : 'ok'}">${dias < 0 ? 'Prazo terminado' : dias === 0 ? 'Termina hoje' : 'Faltam ' + dias + ' dias'}</span></div>
-    <p class="hint" style="margin:4px 0 10px">As Aprendizagens Essenciais de 2026 pedem a avaliação inicial até meados de outubro (${fmtDate(prazo)}). Observe cada matéria numa situação de jogo ou exercício critério e registe o nível de cada aluno: daqui saem as prioridades, os grupos de nível e o plano da turma.</p>
+    <p class="hint" style="margin:4px 0 10px">As Aprendizagens Essenciais de 2026 pedem a avaliação inicial até meados de outubro (${fmtDate(prazo)}). Registe o nível de cada aluno em cada matéria.</p>
     <div class="pl-b big" role="img" aria-label="${pr.done} de ${pr.tot} registos"><i style="width:${pct}%"></i></div><p class="small muted num-t" style="margin:6px 0 0">${pr.done} de ${pr.tot} registos (${pct}%) · ${ai.mats.length} ${ai.mats.length === 1 ? 'matéria' : 'matérias'} · ${pr.als.length} alunos</p></div>`;
   h += `<div class="sec-h"><h2>Matérias a observar</h2><button class="link" data-a="ai-mats">Escolher</button></div>`;
-  if (!ai.mats.length) return h + `<div class="card empty">${ART}<h3>Escolha as matérias</h3><p>Normalmente observam-se as matérias nucleares que vai lecionar no ano. Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
+  if (!ai.mats.length) return h + `<div class="card empty">${ART}<h3>Escolha as matérias</h3><p>Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
   if (!ai.mats.includes(UI.aim)) UI.aim = ai.mats[0];
   const m = UI.aim;
   h += `<div class="chips">${ai.mats.map(x => { const r = aiRes(t, x); return `<button class="chip ${x === m ? 'on' : ''}" data-a="ai-m" data-m="${esc(x)}">${subIcon(x, anoOf(t))}${esc(x)} <span class="muted num-t">${r.n}/${pr.als.length}</span></button>`; }).join('')}</div>`;
@@ -65,7 +65,7 @@ function vAvInicial(t) {
   // resultados e prioridades
   const pri = aiPrior(t);
   if (pri.length) {
-    h += `<div class="sec-h"><h2>Prioridades da turma</h2><button class="link" data-a="ai-plano">Gerar plano anual</button></div><div class="card"><p class="hint" style="margin:0 0 8px">Da matéria em que a turma está mais atrás para a mais avançada. As primeiras pedem mais aulas e começam mais cedo.</p>`;
+    h += `<div class="sec-h"><h2>Prioridades da turma</h2><button class="link" data-a="ai-plano">Gerar plano anual</button></div><div class="card"><p class="hint" style="margin:0 0 8px">Da matéria mais atrasada para a mais avançada.</p>`;
     h += pri.map(({m, r}, i) => `<div class="ai-pr"><span class="ai-i num-t">${i + 1}</span><span class="ai-m">${esc(m)}<span class="small muted"> · turma: ${r.med ? esc(LVN[r.med] || r.med) : '—'}</span></span><span class="ai-bar" role="img" aria-label="${AIL.map(l => l + ' ' + r.c[l]).join(', ')}">${AIL.map(l => r.c[l] ? `<i class="${AIG[l]}" style="flex:${r.c[l]}" title="${l}: ${r.c[l]}">${r.c[l]}</i>` : '').join('')}</span></div>`).join('');
     h += `<div class="legend" style="margin-top:8px">${AIL.map(l => `<span><i class="sw ${AIG[l]}"></i>${l}</span>`).join('')}</div></div>`;
   }

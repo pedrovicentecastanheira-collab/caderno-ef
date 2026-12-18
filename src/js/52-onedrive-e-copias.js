@@ -102,7 +102,7 @@ function vCopias() {
         <p class="hint">Se usar o caderno noutro endereço (por exemplo, terminado em /app/), junte também esse endereço como URI de redirecionamento no mesmo registo. Se a Microsoft pedir para criar uma conta Azure gratuita antes de deixar registar, é esse o caminho.</p></details>
       <div class="sync-url"><input type="text" id="od-cid" data-in="od-cid" placeholder="ID da aplicação (ex.: 1a2b3c4d-…)" value="${esc(CFG.odCid || '')}" aria-label="ID da aplicação"><button class="btn primary" data-a="od-entrar"${CFG.odCid ? '' : ' disabled'}>Ligar ao OneDrive</button></div>`;
   h += `</div>`;
-  if (Store.mode === 'idb') h += `<div class="sec-h"><h2>Cópias diárias neste aparelho</h2></div><div class="card form" id="snap-box"><p class="small" style="margin:0">Todos os dias o caderno guarda uma cópia aqui (últimos 7 dias), para poder voltar atrás se apagar ou alterar algo por engano. Não substitui a cópia fora do aparelho.</p><button class="btn sm" data-a="snap-ver">Ver as cópias</button></div>`;
+  if (Store.mode === 'idb') h += `<div class="sec-h"><h2>Cópias diárias neste aparelho</h2></div><div class="card form" id="snap-box"><p class="small" style="margin:0">Uma cópia por dia neste aparelho (últimos 7 dias).</p><button class="btn sm" data-a="snap-ver">Ver as cópias</button></div>`;
   return h;
 }
 Object.assign(A, {

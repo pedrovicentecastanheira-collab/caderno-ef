@@ -61,7 +61,7 @@ function vWelcome() {
     <ul>
       <li>Importação das turmas e alunos a partir do Excel, com fotografias.</li>
       <li>Registo de aulas com sumário e presenças (presente, falta, atraso, sem material, dispensado).</li>
-      <li>Avaliação da turma toda numa grelha: escolhe o nível e toca nos alunos, com as competências das Aprendizagens Essenciais.</li>
+      <li>Avaliar a turma toda numa grelha.</li>
       <li>FITescola com zona calculada pela idade e sexo, Conhecimentos e Atitudes.</li>
       <li>Pauta automática com as regras da sua grelha, exportável para Excel.</li>
     </ul>
@@ -102,7 +102,7 @@ function vAlunos(t) {
   const als = alunosOf(t);
   let h = `<div class="stack"><div class="btn-row"><button class="btn primary" data-a="xls-import">Importar Excel</button><button class="btn" data-a="fotos-import">Fotografias</button><button class="btn" data-a="aluno-new">+ Aluno</button><button class="btn" data-a="alunos-paste">Colar lista</button></div>`;
   h += `<div class="sec-h"><h2>${esc(t.nome)}</h2><span class="muted small">${esc(CICLOS[t.ciclo])} · ${als.length} alunos</span></div>`;
-  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Importe a lista do Excel exportada do programa da escola (GIAE, Inovar…): n.º, nome, sexo e idade a 31 de dezembro (ou data de nascimento). Depois, junte as fotografias de uma vez.</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
+  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Importe a lista do Excel do programa da escola (GIAE, Inovar…).</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
   h += '<div class="list">';
   als.forEach(al => {
     const c = counts(t, UI.p, al.id); const age = idadeDe(al);
@@ -164,7 +164,7 @@ function vAvaliar(t) {
     return h + '</div><p class="hint">Na escala 1-5, a nota é convertida para 0-20 (×4) nos cálculos.</p></div>';
   }
   // atitudes
-  h += `<p class="hint">Pontualidade e Material calculam-se pelas presenças do período (faltas + atrasos; aulas sem material). Pode alterar se necessário. Pesos: Pontualidade 10% · Material 20% · Respeito 30% · Empenho 20% · Liderança 20%.</p><div class="list">`;
+  h += `<p class="hint">Pontualidade e Material vêm das presenças. Pesos: Pontualidade 10% · Material 20% · Respeito 30% · Empenho 20% · Liderança 20%.</p><div class="list">`;
   als.forEach(al => {
     const r = calc(t, UI.p, al); const o = (v.av || {})[al.id] || {};
     const autoP = idxFromCount(r.c.F + r.c.A), autoM = idxFromCount(r.c.M);

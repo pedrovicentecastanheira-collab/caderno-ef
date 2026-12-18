@@ -1549,7 +1549,7 @@ function vWelcome() {
     <ul>
       <li>Importação das turmas e alunos a partir do Excel, com fotografias.</li>
       <li>Registo de aulas com sumário e presenças (presente, falta, atraso, sem material, dispensado).</li>
-      <li>Avaliação da turma toda numa grelha: escolhe o nível e toca nos alunos, com as competências das Aprendizagens Essenciais.</li>
+      <li>Avaliar a turma toda numa grelha.</li>
       <li>FITescola com zona calculada pela idade e sexo, Conhecimentos e Atitudes.</li>
       <li>Pauta automática com as regras da sua grelha, exportável para Excel.</li>
     </ul>
@@ -1590,7 +1590,7 @@ function vAlunos(t) {
   const als = alunosOf(t);
   let h = `<div class="stack"><div class="btn-row"><button class="btn primary" data-a="xls-import">Importar Excel</button><button class="btn" data-a="fotos-import">Fotografias</button><button class="btn" data-a="aluno-new">+ Aluno</button><button class="btn" data-a="alunos-paste">Colar lista</button></div>`;
   h += `<div class="sec-h"><h2>${esc(t.nome)}</h2><span class="muted small">${esc(CICLOS[t.ciclo])} · ${als.length} alunos</span></div>`;
-  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Importe a lista do Excel exportada do programa da escola (GIAE, Inovar…): n.º, nome, sexo e idade a 31 de dezembro (ou data de nascimento). Depois, junte as fotografias de uma vez.</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
+  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Importe a lista do Excel do programa da escola (GIAE, Inovar…).</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
   h += '<div class="list">';
   als.forEach(al => {
     const c = counts(t, UI.p, al.id); const age = idadeDe(al);
@@ -1652,7 +1652,7 @@ function vAvaliar(t) {
     return h + '</div><p class="hint">Na escala 1-5, a nota é convertida para 0-20 (×4) nos cálculos.</p></div>';
   }
   // atitudes
-  h += `<p class="hint">Pontualidade e Material calculam-se pelas presenças do período (faltas + atrasos; aulas sem material). Pode alterar se necessário. Pesos: Pontualidade 10% · Material 20% · Respeito 30% · Empenho 20% · Liderança 20%.</p><div class="list">`;
+  h += `<p class="hint">Pontualidade e Material vêm das presenças. Pesos: Pontualidade 10% · Material 20% · Respeito 30% · Empenho 20% · Liderança 20%.</p><div class="list">`;
   als.forEach(al => {
     const r = calc(t, UI.p, al); const o = (v.av || {})[al.id] || {};
     const autoP = idxFromCount(r.c.F + r.c.A), autoM = idxFromCount(r.c.M);
@@ -1939,7 +1939,7 @@ function vGrelha(t) {
   let h = '';
   if (FOCUS && S.aulas[FOCUS]) { const a = S.aulas[FOCUS]; h += `<div class="note">A avaliar a aula de <b>${esc(fmtDate(a.data))}</b>${(a.materias || []).length ? ': ' + esc(a.materias.join(', ')) : ' (sem matérias marcadas)'}. Registe também +/− de participação. <button class="link" data-a="g-unfocus">Ver o período todo</button></div>`; }
   h += gToolbar(!FOCUS);
-  if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar o valor. Toque no título de uma coluna para preencher a turma toda, ordenar, ver descritivos ou criar indicadores.</p>`;
+  if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar. O título da coluna tem mais opções.</p>`;
   const lay = gLayout();
   if (!als.length) return h + `<div class="card empty">${ART}<h3>${UI.todo ? 'Tudo avaliado' : 'Sem alunos'}</h3><p>${UI.todo ? 'Não há alunos com avaliações em falta nas colunas já começadas.' : 'Adicione alunos à turma.'}</p></div>`;
   return h + (lay === 'coluna' ? vColuna(c, cols, als) : lay === 'cartoes' ? vCartoes(c, cols, als) : vTabela(c, cols, als));
@@ -2074,7 +2074,7 @@ function sheetCol(k) {
     b += descHtml(t.ciclo, col.m, !col.ind);
     if (!col.ind) {
       const inds = (c.v.ind || {})[col.m] || [], prev = UI.p > 1 ? ((avalOf(t.id, UI.p - 1).ind || {})[col.m] || []) : [];
-      b += `<div class="field"><span class="lbl">Indicadores de desempenho</span><p class="hint">Divida a matéria em indicadores (ex.: passe, manchete, jogo 2x2). Cada um ganha uma coluna; o nível da matéria passa a ser a média, a não ser que o escolha à mão.</p>
+      b += `<div class="field"><span class="lbl">Indicadores de desempenho</span><p class="hint">Cada indicador (ex.: passe, manchete) ganha uma coluna; o nível da matéria é a média.</p>
         ${inds.length ? `<div class="list">${inds.map(i => `<div class="li"><span class="who nm">${esc(i.n)}</span><button class="btn danger" data-a="ind-del" data-m="${esc(col.m)}" data-id="${esc(i.id)}">Remover</button></div>`).join('')}</div>` : ''}
         <div style="display:flex;gap:8px"><input type="text" id="ind-new" placeholder="Novo indicador" aria-label="Novo indicador"><button class="btn" data-a="ind-add" data-m="${esc(col.m)}">Adicionar</button></div>
         ${!inds.length && prev.length ? `<button class="link" style="align-self:flex-start" data-a="ind-copy" data-m="${esc(col.m)}">Usar os indicadores do ${perLabel(UI.p - 1, true)} (${prev.map(i => esc(i.n)).join(', ')})</button>` : ''}</div>`;
@@ -2105,7 +2105,7 @@ function vPauta(t) {
     h += `<tr class="click" data-a="aluno-edit" data-id="${esc(al.id)}"><td>${esc(al.num ?? '')}</td><td class="l nm">${esc(al.nome)}</td>${r.afOn ? cell(r.AF) : '<td class="muted">n/a</td>'}${r.apfOn ? cell(r.APF) : '<td class="muted">n/a</td>'}${cell(r.CON)}${cell(r.AV)}<td class="fin ${r.FIN != null && r.FIN < 10 ? 'low' : ''}">${r.FIN ?? '—'}</td>${t.ciclo !== 'S' ? `<td><b>${esc(nivel(t, r.FIN) ?? '—')}</b></td>` : ''}<td><span class="pill ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : 'inc'}">${r.EST}</span></td>${(ae => ae ? `<td class="aecell" title="${esc('Atividades físicas: ' + aeLbl(ae, ae.af) + ' · Aptidão física: ' + aeLbl(ae, ae.apf) + ' · Conhecimentos: ' + aeLbl(ae, ae.con))}">${[ae.af, ae.apf, ae.con].map(x => `<span class="${aeCls(x)} pill">${aeShort(ae, x)}</span>`).join(' ')}</td>` : '')(aeOf(t, al, UI.p))}<td>${r.c.F || ''}</td></tr>`;
   });
   h += `</tbody></table></div>`;
-  h += `<p class="hint">Regra da grelha: se algum domínio aplicável ficar abaixo de 10, a nota final fica limitada a 9 (Não apto). Toque num aluno para ver o detalhe.</p>`;
+  h += `<p class="hint">Um domínio abaixo de 10 limita a nota final a 9.</p>`;
   h += `<button class="btn primary block" data-a="xlsx">Exportar pauta, sumários e presenças (Excel)</button></div>`;
   return h;
 }
@@ -2129,8 +2129,8 @@ function vMais(t) {
     <div class="tbl-wrap"><table class="ref"><thead><tr><th>Idade</th><th>Rapazes ZS</th><th>Rapazes ZA</th><th>Raparigas ZS</th><th>Raparigas ZA</th></tr></thead><tbody>
     ${[0,1,2,3,4,5,6,7,8].map(i => `<tr><td><b>${i === 8 ? '18+' : 10 + i}</b></td>${['M','F'].map(sx => ['zs','za'].map(z => `<td><input type="text" inputmode="decimal" data-in="fitref" data-k="${f.k}" data-sx="${sx}" data-z="${z}" data-i="${i}" value="${esc(ref[sx][z][i] ?? '')}" aria-label="${sx === 'M' ? 'Rapazes' : 'Raparigas'} ${z.toUpperCase()} ${10 + i} anos"></td>`).join('')).join('')}</tr>`).join('')}
     </tbody></table></div>
-    <p class="note warn">Confirme estes valores com a tabela oficial do FITescola (DGE). Vaivém, abdominais e senta e alcança vêm da tabela FITescola; as flexões são provisórias; velocidade, agilidade e impulsão estão por preencher. Sem valor, a zona escolhe-se à mão. Abaixo dos 10 anos não há referência.</p></div>`;
-  h += `<div class="sec-h"><h2>Todas as turmas</h2></div><div class="card form"><p class="hint" style="margin:0">Médias, aptos, aptidão física e faltas de todas as turmas lado a lado, com gráficos: útil para o grupo de Educação Física e o conselho pedagógico.</p><button class="btn" data-a="grupo">Painel de todas as turmas · ${perLabel(UI.p)}</button></div>`;
+    <p class="note warn">Confirme com a tabela oficial do FITescola. Flexões provisórias; velocidade, agilidade e impulsão por preencher.</p></div>`;
+  h += `<div class="sec-h"><h2>Todas as turmas</h2></div><div class="card form"><p class="hint" style="margin:0">Todas as turmas lado a lado: médias, aptos, aptidão física e faltas.</p><button class="btn" data-a="grupo">Painel de todas as turmas · ${perLabel(UI.p)}</button></div>`;
   h += `<div class="sec-h"><h2>Horário semanal</h2></div><div class="card form">${vHorarioSemana()}<p class="hint" style="margin:0">Com o horário definido, o ecrã das aulas mostra as turmas do dia e abre a aula certa com um toque.</p></div>`;
   const nv = CFG.niv || [4, 10, 14, 18];
   h += `<div class="sec-h"><h2>Escola e relatórios</h2></div><div class="card form">
@@ -2216,7 +2216,7 @@ function sheetTurma(x) {
 }
 
 function sheetPaste() {
-  openSheet('Colar lista de alunos', `<div class="form"><p class="hint">Uma linha por aluno. Pode colar diretamente do Excel. Formato: <b>n.º; nome; sexo (F/M); idade a 31 de dezembro</b> (também aceita a data de nascimento). Só o nome é obrigatório.</p>
+  openSheet('Colar lista de alunos', `<div class="form"><p class="hint">Uma linha por aluno (pode colar do Excel): <b>n.º; nome; sexo; idade a 31/12</b>. Só o nome é obrigatório.</p>
     <textarea id="paste-txt" style="min-height:200px" placeholder="1; Ana Martins; F; 12/03/2013&#10;2; Bruno Costa; M; 2013-07-30&#10;3; Carla Sousa"></textarea></div>`,
     `<button class="btn primary" data-a="paste-go">Adicionar alunos</button>`);
 }
@@ -2621,7 +2621,7 @@ $('#file-import').addEventListener('change', e => {
     let d; try { d = JSON.parse(rd.result); } catch (err) { toast('O ficheiro não é uma cópia válida do Caderno EF.', 'bad'); return; }
     if (!d || d.app !== 'Caderno EF' || typeof d.turmas !== 'object') { toast('O ficheiro não é uma cópia válida do Caderno EF.', 'bad'); return; }
     A._pending = d;
-    openSheet('Importar cópia', `<div class="form"><p>Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10), {day:'numeric', month:'long', year:'numeric'}))}: ${Object.keys(d.turmas).length} turmas, ${Object.keys(d.aulas || {}).length} aulas.</p><p class="hint"><b>Juntar</b>: para trazer o trabalho de outro aparelho (telemóvel ↔ computador). Mantém, registo a registo, a versão mais recente.</p><p class="note warn"><b>Substituir</b>: os dados atuais são apagados e trocados pelos da cópia.</p></div>`, `<button class="btn" data-a="restore-merge">Juntar</button><button class="btn danger" data-a="restore-go">Substituir</button>`);
+    openSheet('Importar cópia', `<div class="form"><p>Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10), {day:'numeric', month:'long', year:'numeric'}))}: ${Object.keys(d.turmas).length} turmas, ${Object.keys(d.aulas || {}).length} aulas.</p><p class="hint"><b>Juntar</b>: traz o trabalho de outro aparelho e fica o mais recente.</p><p class="note warn"><b>Substituir</b>: os dados atuais são apagados e trocados pelos da cópia.</p></div>`, `<button class="btn" data-a="restore-merge">Juntar</button><button class="btn danger" data-a="restore-go">Substituir</button>`);
   };
   rd.readAsText(file);
 });
@@ -2879,7 +2879,7 @@ function sheetImport(update) {
     ${I.dest !== '__split' && I.cols.turma >= 0 && ts.length > 1 ? `<div class="field"><label for="imp-filter">Linhas a importar</label><select id="imp-filter" data-in="imp-filter">${opt('', 'Todas as turmas do ficheiro', !I.filter)}${ts.map(x => opt(x, 'Só a turma ' + x, I.filter === x)).join('')}</select></div>` : ''}
     <div class="note ${tot ? '' : 'warn'}">${tot ? `<b>${tot} alunos</b>: ${nNew} novos${nUpd ? `, ${nUpd} já existem e são atualizados` : ''}${plan.length > 1 ? `, em ${plan.length} turmas (${plan.map(g => esc(g.nome) + (g.t ? '' : ' nova')).join(', ')})` : ''}.` : 'Não encontrei alunos. Escolha a coluna do nome.'}</div>
     ${prev.length ? `<div class="tbl-wrap"><table><thead><tr><th>N.º</th><th class="l">Nome</th><th>Sexo</th><th>Idade a 31/12</th>${plan.length > 1 ? '<th>Turma</th>' : ''}</tr></thead><tbody>${prev.map(({x, g}) => `<tr><td>${esc(x.num ?? '')}</td><td class="l nm">${esc(x.nome)}</td><td>${esc(x.sexo || '—')}</td><td>${esc(idadeDe(x) ?? '—')}</td>${plan.length > 1 ? `<td>${esc(g.nome)}</td>` : ''}</tr>`).join('')}</tbody></table></div>${tot > prev.length ? `<p class="hint">… e mais ${tot - prev.length}.</p>` : ''}` : ''}
-    <p class="hint">Um aluno que já esteja na turma (mesmo n.º de processo ou mesmo nome) é atualizado, não duplicado. O regime, as observações, as presenças e as avaliações mantêm-se.</p>
+    <p class="hint">Alunos que já estão na turma são atualizados, sem perder registos.</p>
   </div>`;
   const foot = `<button class="btn" data-a="sh-close">Cancelar</button><button class="btn primary" data-a="imp-go"${tot ? '' : ' disabled'}>Importar ${tot || ''} alunos</button>`;
   if (update) updSheet(body, foot); else openSheet('Importar alunos', body, foot);
@@ -2909,7 +2909,7 @@ function sheetFotos(nFail) {
   openSheet('Fotografias', `<div class="form">
     <p class="hint">Associei <b>${n} de ${FOTOS.length}</b> automaticamente pelo nome do ficheiro (n.º de processo, n.º do aluno ou nome). Confirme e escolha o aluno nas restantes.${nFail ? ` ${nFail} ficheiros não são imagens que o navegador consiga abrir.` : ''}</p>
     <div class="list">${FOTOS.map((x, i) => `<div class="foto-row"><img src="${esc(x.d)}" alt=""><div class="who"><span class="fn">${esc(x.name)}</span><select data-in="foto-as" data-i="${i}" aria-label="Aluno da fotografia ${esc(x.name)}"><option value="">— Não associar —</option>${als.map(al => `<option value="${esc(al.id)}"${x.aid === al.id ? ' selected' : ''}>${esc(al.num ?? '')} · ${esc(al.nome)}${S.fotos[al.id] ? ' (já tem)' : ''}</option>`).join('')}</select></div></div>`).join('')}</div>
-    <p class="hint">As fotografias são reduzidas para ocupar pouco espaço e ficam guardadas com os dados do caderno (também na cópia de segurança).</p></div>`,
+    <p class="hint">As fotografias ficam reduzidas e guardadas no caderno.</p></div>`,
     `<button class="btn" data-a="sh-close">Cancelar</button><button class="btn primary" data-a="fotos-go" id="fotos-go">Guardar ${n} fotografias</button>`);
 }
 
@@ -3133,7 +3133,7 @@ function sheetVai() {
   const als = alunosOf(t).filter(al => (REG[regAt(al)] || REG.Normal).apf > 0);
   openSheet('Vaivém', `<div class="tool"><div class="tbig"><span id="tv-l">Nível 1</span><b id="tv-t">0</b><span id="tv-p">percurso 1 · 8,0 km/h</span><div class="tprog"><i id="tv-b"></i></div></div>
     <div class="btn-row"><button class="btn primary" data-a="tv-go" id="tv-go">Iniciar</button><button class="btn" data-a="tv-reset">Recomeçar</button></div>
-    <p class="hint">Um sinal a cada percurso, três sinais ao mudar de nível. Toque no aluno quando ele parar (à segunda falha): fica com os percursos completos até esse momento. Toque de novo para anular. Protocolo aproximado ao da FITescola: confirme com o áudio oficial quando puder.</p>
+    <p class="hint">Toque no aluno quando parar (2.ª falha). Toque de novo para anular.</p>
     <div class="tgrid">${als.map(al => `<button class="tst" data-a="tv-st" data-aid="${esc(al.id)}">${avatar(al, 'sm')}<span class="nm">${esc(al.nome.split(' ')[0])} ${esc(al.nome.split(' ').slice(-1)[0] !== al.nome.split(' ')[0] ? al.nome.split(' ').slice(-1)[0][0] + '.' : '')}</span><b id="tvs-${esc(al.id)}"></b></button>`).join('')}</div></div>`,
     `<button class="btn primary" data-a="tv-save" id="tv-save">Guardar resultados</button>`);
 }
@@ -3163,7 +3163,7 @@ function sheetCad() {
   stopTool(); TOOL = {kind:'cad', n:0, run:false, per:3000};
   openSheet('Cadência', `<div class="tool"><div class="tbig"><span>Repetições</span><b id="cd-n">0</b><span id="cd-s">1 repetição a cada 3 segundos</span><div class="tprog"><i id="cd-b"></i></div></div>
     <div class="btn-row"><button class="btn primary" data-a="cd-go" id="cd-go">Iniciar</button><button class="btn" data-a="cd-reset">Recomeçar</button></div>
-    <p class="hint">Sinal grave para descer, agudo para subir. Abdominais: máximo de 75 repetições. Flexões de braços: até o aluno não conseguir manter o ritmo.</p></div>`);
+    <p class="hint">Grave: descer. Agudo: subir. Abdominais: máx. 75.</p></div>`);
 }
 
 /* ---------- equipas ---------- */
@@ -3235,7 +3235,7 @@ const dadasOf = (t, p, m) => aulasOf(t.id).filter(a => periodOf(a.data) === p &&
 function udAtual(t, p) { const u = planOf(t, p).find(u => dadasOf(t, p, u.m) < u.n); return u ? u.m : null; }
 function vPlano(t) {
   const pl = planOf(t, UI.p);
-  if (!pl.length) return `<button class="card" data-a="plano-edit" style="text-align:left"><b>Planear o ${esc(perLabel(UI.p, true))}</b><p class="hint" style="margin:4px 0 0">Indique as unidades didáticas e o número de aulas de cada uma: as aulas novas já vêm com a matéria certa e vê aqui o que falta dar.</p></button>`;
+  if (!pl.length) return `<button class="card" data-a="plano-edit" style="text-align:left"><b>Planear o ${esc(perLabel(UI.p, true))}</b><p class="hint" style="margin:4px 0 0">Unidades didáticas e n.º de aulas de cada uma.</p></button>`;
   const rows = pl.map(u => { const d = dadasOf(t, UI.p, u.m); return {u, d}; });
   const tot = rows.reduce((s, x) => s + Math.min(x.d, x.u.n), 0), prev = rows.reduce((s, x) => s + x.u.n, 0);
   return `<div class="card"><div class="sec-h" style="margin:0 0 8px"><h2 style="font-size:18px">Plano do ${esc(perLabel(UI.p, true))}</h2><span><button class="link" data-a="mats-per">Modalidades</button> · ${turmasAno(t).length ? '<button class="link" data-a="pp-per">Usar noutras turmas</button> · ' : ''}<button class="link" data-a="doc-plan">Imprimir</button> · <button class="link" data-a="plano-edit">Editar</button></span></div>
@@ -3416,7 +3416,7 @@ function sheetAuto(aid) {
 }
 function autoRender(open) {
   const t = turma(), d = UI.draft, al = (t.alunos || []).find(x => x.id === d.aid), ms = matsOf(t, UI.p), als = alunosOf(t), i = als.findIndex(x => x.id === d.aid);
-  const body = `<div class="form auto"><div class="foto-ed">${avatar(al, 'lg')}<div><h3 style="font-size:22px">${esc(al.nome)}</h3><p class="hint" style="margin:4px 0 0">Autoavaliação · ${esc(perLabel(UI.p, true))}. Responde com sinceridade: serve para conversares com o professor sobre o que já sabes fazer e o que queres melhorar.</p></div></div>
+  const body = `<div class="form auto"><div class="foto-ed">${avatar(al, 'lg')}<div><h3 style="font-size:22px">${esc(al.nome)}</h3><p class="hint" style="margin:4px 0 0">Autoavaliação · ${esc(perLabel(UI.p, true))}. Responde com sinceridade.</p></div></div>
     ${ms.map(m => `<div class="field"><span class="lbl">${esc(m)}: que nível achas que tens?</span><div class="lvls">${LV.map(l => `<button class="lv ${l}${d.lv[m] === l ? ' on' : ''}" data-a="auto-lv" data-m="${esc(m)}" data-l="${l}" title="${esc(LVN[l])}">${l}</button>`).join('')}</div><span class="hint">${d.lv[m] ? esc(LVN[d.lv[m]]) : 'NI: ainda não atinjo a Introdução · I: Introdução · E: Elementar · A: Avançado · P = parte do nível'}</span></div>`).join('') || '<p class="hint">Ainda não há matérias neste período.</p>'}
     ${Object.keys(AVW).map(k => `<div class="field"><span class="lbl">${esc(AVN[k])}</span><div class="aopt">${AVD[k].map((x, j) => `<button class="${d.av[k] === j ? 'on' : ''}" data-a="auto-av" data-k="${k}" data-i="${j}"><b>${j + 1}</b> ${esc(x)}</button>`).join('')}</div></div>`).join('')}
     <div class="field"><label for="auto-txt">O que queres melhorar e como?</label><textarea id="auto-txt" placeholder="Ex.: Quero melhorar a manchete no voleibol, treinando nos intervalos.">${esc(d.txt || '')}</textarea></div></div>`;
@@ -3588,7 +3588,7 @@ function dispAlerts(ts) {
 }
 function dispHtml(al) {
   const ds = al.disp || [];
-  return `<div class="field"><span class="lbl">Lesões e dispensas</span><p class="hint" style="margin:0">Com datas, a dispensa marca o aluno como dispensado (D) nas aulas desse intervalo e muda o regime de cálculo do período quando cobre pelo menos metade dele.</p>
+  return `<div class="field"><span class="lbl">Lesões e dispensas</span><p class="hint" style="margin:0">Com datas, o aluno fica com D nessas aulas.</p>
     ${ds.map((d, i) => `<div class="card disp"><div class="grid2"><div class="field"><label>Tipo</label><select data-in="disp" data-i="${i}" data-k="tipo">${DTIPOS.map(x => `<option${d.tipo === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div><div class="field"><label>Motivo</label><input type="text" data-in="disp" data-i="${i}" data-k="motivo" value="${esc(d.motivo || '')}" placeholder="Ex.: entorse do tornozelo"></div></div>
       <div class="grid2"><div class="field"><label>Início</label><input type="date" data-in="disp" data-i="${i}" data-k="ini" value="${esc(d.ini || '')}"></div><div class="field"><label>Fim</label><input type="date" data-in="disp" data-i="${i}" data-k="fim" value="${esc(d.fim || '')}"></div></div>
       <div class="btn-row">${d.doc && S.docs[d.doc] ? `<button class="btn" data-a="doc-ver" data-id="${esc(d.doc)}">Ver atestado</button>` : ''}<button class="btn" data-a="doc-anexar" data-i="${i}">${d.doc ? 'Trocar atestado' : 'Anexar atestado'}</button><button class="btn danger" data-a="disp-del" data-i="${i}">Remover</button></div></div>`).join('')}
@@ -3743,7 +3743,7 @@ function vWizard() {
     <div class="field"><label for="w-ano">Ano letivo</label><input id="w-ano" type="text" data-in="cfg-ano" value="${esc(CFG.ano)}"></div>
     ${CFG.per.slice(0, CFG.nper).map((x, i) => `<div class="grid2"><div class="field"><label>${perLabel(i + 1, true)}: início</label><input type="date" data-in="per" data-i="${i}" data-k="ini" value="${esc(x.ini)}"></div><div class="field"><label>fim</label><input type="date" data-in="per" data-i="${i}" data-k="fim" value="${esc(x.fim)}"></div></div>`).join('')}
     <button class="btn primary" data-a="wiz" data-s="2">Continuar</button></div>`;
-  else if (st === 2) h += `<h1>A primeira turma</h1><p>Importe a lista exportada do programa da escola (GIAE, Inovar…) com n.º, nome, sexo e idade a 31 de dezembro (ou data de nascimento). Também pode começar com uma turma vazia ou experimentar com uma turma de exemplo.</p>
+  else if (st === 2) h += `<h1>A primeira turma</h1><p>Importe a lista do programa da escola, comece vazia ou experimente com um exemplo.</p>
     <div class="btn-row"><button class="btn primary" data-a="xls-import">Importar do Excel</button><button class="btn" data-a="turma-new">Criar turma vazia</button><button class="btn" data-a="demo">Turma de exemplo</button></div><button class="link" data-a="wiz" data-s="1">‹ Voltar</button>`;
   return h + `<p class="note">${esc(storageNote())}</p></div>`;
 }
@@ -3826,7 +3826,7 @@ function vCartoes(c, cols, als) {
     const k = String(v); (buck[k] = buck[k] || []).push({al, auto});
   });
   let h = `<div class="gcnav"><button class="btn" data-a="g-colstep" data-d="-1" aria-label="Anterior">‹</button><select data-in="gcol" aria-label="Coluna">${ok.map(x => `<option value="${esc(x.k)}"${x.k === col.k ? ' selected' : ''}>${x.sub ? '↳ ' : ''}${esc(x.title)}</option>`).join('')}</select><button class="btn" data-a="g-colstep" data-d="1" aria-label="Seguinte">›</button></div>
-    <p class="hint">Arraste o cartão para outra coluna (no telemóvel, mantenha o dedo um instante antes de arrastar). Um toque abre a barra de valores.</p><div class="kb" id="kb">`;
+    <p class="hint">Arraste o cartão para mudar de nível.</p><div class="kb" id="kb">`;
   ch.forEach(x => {
     const xs = buck[String(x.v)] || [];
     h += `<div class="kc" data-v="${x.v == null ? '' : esc(String(x.v))}"><div class="kc-h ${x.cls || ''}"><b>${esc(x.label)}</b><span>${xs.length}</span></div><div class="kc-b">${xs.map(({al, auto}) => `<div class="kcard${SEL && SEL.aid === al.id && SEL.k === col.k ? ' sel' : ''}${auto ? ' auto' : ''}${isFlash(al, col) ? ' flash' : ''}" data-aid="${esc(al.id)}" data-k="${esc(col.k)}" tabindex="0">${avatar(al, 'sm')}<span>${esc(al.nome)}</span></div>`).join('')}</div></div>`;
@@ -4071,10 +4071,10 @@ function vAvInicial(t) {
   if (t.ciclo === '1') return `<div class="card empty"><h3>Avaliação inicial</h3><p>No 1.º ciclo a avaliação faz-se por blocos do programa, diretamente na grelha.</p></div>`;
   const ai = aiOf(t), pr = aiProg(t), prazo = aiPrazo(), dias = diasAte(prazo), pct = pr.tot ? Math.round(pr.done / pr.tot * 100) : 0;
   let h = `<div class="card ai-h"><div class="sec-h" style="margin:0"><h2 style="font-size:18px">Avaliação inicial</h2><span class="pill ${dias < 0 ? 'inc' : dias <= 10 ? 'bad' : 'ok'}">${dias < 0 ? 'Prazo terminado' : dias === 0 ? 'Termina hoje' : 'Faltam ' + dias + ' dias'}</span></div>
-    <p class="hint" style="margin:4px 0 10px">As Aprendizagens Essenciais de 2026 pedem a avaliação inicial até meados de outubro (${fmtDate(prazo)}). Observe cada matéria numa situação de jogo ou exercício critério e registe o nível de cada aluno: daqui saem as prioridades, os grupos de nível e o plano da turma.</p>
+    <p class="hint" style="margin:4px 0 10px">As Aprendizagens Essenciais de 2026 pedem a avaliação inicial até meados de outubro (${fmtDate(prazo)}). Registe o nível de cada aluno em cada matéria.</p>
     <div class="pl-b big" role="img" aria-label="${pr.done} de ${pr.tot} registos"><i style="width:${pct}%"></i></div><p class="small muted num-t" style="margin:6px 0 0">${pr.done} de ${pr.tot} registos (${pct}%) · ${ai.mats.length} ${ai.mats.length === 1 ? 'matéria' : 'matérias'} · ${pr.als.length} alunos</p></div>`;
   h += `<div class="sec-h"><h2>Matérias a observar</h2><button class="link" data-a="ai-mats">Escolher</button></div>`;
-  if (!ai.mats.length) return h + `<div class="card empty">${ART}<h3>Escolha as matérias</h3><p>Normalmente observam-se as matérias nucleares que vai lecionar no ano. Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
+  if (!ai.mats.length) return h + `<div class="card empty">${ART}<h3>Escolha as matérias</h3><p>Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
   if (!ai.mats.includes(UI.aim)) UI.aim = ai.mats[0];
   const m = UI.aim;
   h += `<div class="chips">${ai.mats.map(x => { const r = aiRes(t, x); return `<button class="chip ${x === m ? 'on' : ''}" data-a="ai-m" data-m="${esc(x)}">${subIcon(x, anoOf(t))}${esc(x)} <span class="muted num-t">${r.n}/${pr.als.length}</span></button>`; }).join('')}</div>`;
@@ -4092,7 +4092,7 @@ function vAvInicial(t) {
   // resultados e prioridades
   const pri = aiPrior(t);
   if (pri.length) {
-    h += `<div class="sec-h"><h2>Prioridades da turma</h2><button class="link" data-a="ai-plano">Gerar plano anual</button></div><div class="card"><p class="hint" style="margin:0 0 8px">Da matéria em que a turma está mais atrás para a mais avançada. As primeiras pedem mais aulas e começam mais cedo.</p>`;
+    h += `<div class="sec-h"><h2>Prioridades da turma</h2><button class="link" data-a="ai-plano">Gerar plano anual</button></div><div class="card"><p class="hint" style="margin:0 0 8px">Da matéria mais atrasada para a mais avançada.</p>`;
     h += pri.map(({m, r}, i) => `<div class="ai-pr"><span class="ai-i num-t">${i + 1}</span><span class="ai-m">${esc(m)}<span class="small muted"> · turma: ${r.med ? esc(LVN[r.med] || r.med) : '—'}</span></span><span class="ai-bar" role="img" aria-label="${AIL.map(l => l + ' ' + r.c[l]).join(', ')}">${AIL.map(l => r.c[l] ? `<i class="${AIG[l]}" style="flex:${r.c[l]}" title="${l}: ${r.c[l]}">${r.c[l]}</i>` : '').join('')}</span></div>`).join('');
     h += `<div class="legend" style="margin-top:8px">${AIL.map(l => `<span><i class="sw ${AIG[l]}"></i>${l}</span>`).join('')}</div></div>`;
   }
@@ -4356,7 +4356,7 @@ function vLembretes() {
     <label class="cli"><input type="checkbox" data-in="lemb" data-k="per"${L.per ? ' checked' : ''}> <span>Fim do período com alunos por avaliar (nos últimos 10 dias)</span></label>
     <label class="cli"><input type="checkbox" data-in="lemb" data-k="ai"${L.ai ? ' checked' : ''}> <span>Prazo da avaliação inicial (nas duas semanas antes)</span></label>
     <p class="note ${perm === 'granted' ? 'ok' : 'warn'}">${perm === 'granted' ? 'Notificações autorizadas neste aparelho.' : perm === 'denied' ? 'As notificações estão bloqueadas neste navegador. Autorize-as nas definições do site; até lá, os lembretes aparecem dentro da app.' : perm === 'unsupported' ? 'Este navegador não mostra notificações: os lembretes aparecem dentro da app.' : 'Ao ativar, o navegador pede autorização para mostrar notificações.'}</p>
-    <p class="hint">Os lembretes saem enquanto o caderno estiver aberto ou em segundo plano. No telemóvel, instale a app no ecrã principal e deixe-a aberta em segundo plano durante o dia. O horário de cada turma define as aulas.</p>
+    <p class="hint">Funcionam com o caderno aberto ou em segundo plano.</p>
     <button class="btn" data-a="lemb-test">Enviar um lembrete de teste</button></div>
     <div class="sec-h"><h2>Hoje</h2></div>${ls.length ? `<div class="card">${ls.map(x => `<div class="li lemb"><span class="num-t lemb-h">${mh(x.when)}</span><span class="who"><b>${esc(x.title)}</b><span class="small muted">${esc(x.body)}</span></span>${lembSent(x.k) ? '<span class="pill ok">enviado</span>' : ''}</div>`).join('')}</div>` : '<p class="hint">Sem lembretes para hoje. Defina o horário de cada turma para receber os avisos das aulas.</p>'}`;
 }
@@ -4400,7 +4400,7 @@ function pkgResumo(k, P) {
 function vPartilha() {
   const P = pkgBuild();
   return `<div class="sec-h"><h2>Partilha com o grupo de EF</h2></div><div class="card form">
-    <p class="hint" style="margin:0">Exporte os critérios combinados no grupo para um ficheiro e envie-o aos colegas (email, Teams, Drive). Quem o importar escolhe o que aplica. O pacote não leva alunos, fotografias nem notas.</p>
+    <p class="hint" style="margin:0">Envie aos colegas os critérios do grupo. Não leva alunos nem notas.</p>
     <div class="list">${PKG_PARTES.map(([k, n]) => { const r = pkgResumo(k, P); return `<div class="li"><span class="who"><b>${n}</b><span class="small muted">${r ? esc(r) : 'nada para partilhar'}</span></span></div>`; }).join('')}</div>
     <div class="btn-row"><button class="btn primary" data-a="pkg-exp">Exportar pacote</button><button class="btn" data-a="pkg-imp">Importar pacote de um colega</button></div></div>`;
 }
@@ -4409,7 +4409,7 @@ function sheetPkg() {
   const P = PKG.P, sel = PKG.sel;
   const body = `<div class="form"><p>Pacote de <b>${esc(P.autor || 'um colega')}</b>${P.escola ? ' · ' + esc(P.escola) : ''} · ${esc(fmtDate(P.data, {day:'numeric', month:'long', year:'numeric'}))}</p>
     ${PKG_PARTES.map(([k, n]) => { const r = pkgResumo(k, P); return r ? `<label class="cli"><input type="checkbox" data-in="pkg-p" data-k="${k}"${sel[k] ? ' checked' : ''}> <span><b>${n}</b><br><span class="hint">${esc(r)}</span></span></label>` : ''; }).join('')}
-    <p class="hint">Indicadores, planificações e matérias da avaliação inicial aplicam-se às suas turmas do mesmo ano: juntam-se aos que já existem, sem apagar nada. Planos de período só entram onde ainda não há plano. As regras de cálculo substituem as atuais.</p></div>`;
+    <p class="hint">Junta-se ao que já tem; só as regras de cálculo substituem as atuais.</p></div>`;
   openSheet('Importar critérios do grupo', body, `<button class="btn primary" data-a="pkg-go">Aplicar</button>`);
 }
 function pkgApply(P, sel) {
@@ -4563,14 +4563,14 @@ function obsRender(open) {
     if (al) { const l = (lvOf(v, al.id, O.m) || {}).l;
       b += `<div class="obs-nav"><button class="icon-btn" data-a="obs-al" data-d="-1" aria-label="Aluno anterior"${i <= 0 ? ' disabled' : ''}>‹</button>${avatar(al, 'sm')}<select data-in="obs-al" aria-label="Aluno">${als.map(x => `<option value="${esc(x.id)}"${x.id === al.id ? ' selected' : ''}>${esc(x.num ?? '')} · ${esc(x.nome)}</option>`).join('')}</select>${l ? `<span class="lvpill ${GLV[l]}">${l}</span>` : ''}<button class="icon-btn" data-a="obs-al" data-d="1" aria-label="Aluno seguinte"${i >= als.length - 1 ? ' disabled' : ''}>›</button></div>
         ${(() => { const so = semObs(t, p, O.m).filter(x => x.al.id !== al.id).slice(0, 4); return so.length ? `<div class="obs-falta"><span class="small muted">Há mais tempo sem observação:</span>${so.map(x => `<button class="chip" data-a="obs-ir" data-id="${esc(x.al.id)}">${esc(nome2(x.al.nome))} · ${x.n} aulas</button>`).join('')}</div>` : ''; })()}
-        <p class="hint" style="margin:0">Marque as competências que ${esc(al.nome.split(' ')[0])} já domina: o nível sobe à medida que marca (metade de um nível dá PI, PE ou PA; todas dão I, E ou A). Contam as competências motoras e táticas; as de cooperação, regras e conhecimento ficam registadas mas não travam o nível.</p>
+        <p class="hint" style="margin:0">Marque as competências que ${esc(al.nome.split(' ')[0])} já domina: o nível sobe à medida que marca (metade de um nível dá PI, PE ou PA; todas dão I, E ou A). </p>
         <div class="cl obs-cl">${checkList(t.ciclo, O.m, tksOf(v, al.id, O.m), evMap(v, al.id, O.m), 'obs-tk', 'obs-all')}</div>`; }
   } else {
     if (!O.k) O.k = nivelTurma(t, O.m); let xs = cs.filter(c => c.k === O.k); if (!xs.length) { O.k = 'I'; xs = cs.filter(c => c.k === 'I'); }
     O.cids = (O.cids || []).filter(id => cs.some(c => c.id === id)); if (!O.cids.length) O.cids = xs.filter(c => !geralC(c)).slice(0, 3).map(c => c.id);
     const sel = O.cids.map(id => cs.find(c => c.id === id));
     b += `<div class="seg block">${['I', 'E', 'A'].filter(k => cs.some(c => c.k === k)).map(k => `<button data-a="obs-k" data-k="${k}" class="${O.k === k ? 'on' : ''}">${LVN[k]}</button>`).join('')}</div>
-      <p class="hint" style="margin:0">Escolha até 4 competências e toque nas células: ✓ conseguiu, ✗ ainda não, vazio. Duas observações positivas (a última positiva) assinalam a competência.</p>
+      <p class="hint" style="margin:0">Até 4 competências. Toque: ✓ → ✗ → vazio.</p>
       <div class="ki-f">${xs.map(c => `<button class="chip ${O.cids.includes(c.id) ? 'on' : ''}" data-a="obs-c" data-id="${c.id}" title="${esc(c.txt)}">${c.of ? c.id + ' · ' : ''}${esc(encurta(cAluno(t.ciclo, O.m, c), 70))}</button>`).join('')}</div>
       <div class="tbl-wrap"><table class="obs-t"><thead><tr><th class="l">Aluno</th>${sel.map((c, j) => `<th title="${esc(c.txt)}">${j + 1}<span>${esc(c.id)}</span></th>`).join('')}</tr></thead><tbody>${als.map(al => { const ev = evMap(v, al.id, O.m), tk = tksOf(v, al.id, O.m) || {};
         return `<tr><td class="l nm">${esc(nome2(al.nome))}</td>${sel.map(c => { const h = (ev[c.id] || []).find(x => x[0] === O.d), st = h ? (h[1] ? 'ok' : 'no') : '';
@@ -4622,7 +4622,7 @@ function desafioHtml(t, p, al, m, edit) {
 function sheetDes(aid, m) {
   const t = turma(), v = avalOf(t.id, UI.p), al = alunosOf(t).find(x => x.id === aid), d = desafioDe(t, UI.p, al, m) || {txt:''};
   UI.draft = {aid, m};
-  openSheet('Próximo desafio · ' + m, `<div class="form"><p class="hint">Uma frase curta, observável, dirigida ao aluno. Deixe em branco para voltar à sugestão automática (a primeira competência que falta).</p><textarea id="des-txt" rows="4">${esc(((v.des || {})[aid] || {})[m] || d.txt)}</textarea></div>`, `<button class="btn primary" data-a="des-save">Guardar</button>`);
+  openSheet('Próximo desafio · ' + m, `<div class="form"><p class="hint">Uma frase curta para o aluno. Em branco: sugestão automática.</p><textarea id="des-txt" rows="4">${esc(((v.des || {})[aid] || {})[m] || d.txt)}</textarea></div>`, `<button class="btn primary" data-a="des-save">Guardar</button>`);
 }
 // Cartões de desafio para entregar aos alunos (um por aluno, com as matérias do período).
 function cartoesHtml(t, p) {
@@ -4736,11 +4736,11 @@ function sheetModo() {
   const v = avalOf(t.id, UI.p), quiz = v.quiz || {};
   let b = `<div class="form"><div class="seg block">${Object.entries(KIN).map(([k, n]) => `<button data-a="ki-act" data-k="${k}" class="${KI.act === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (KI.act !== 'quiz') b += `<div class="chips">${ms.map(m => `<button class="chip ${m === KI.m ? 'on' : ''}" data-a="ki-m" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
-  if (KI.act === 'pass') b += `<p class="hint">Cada aluno toca no seu nome e vê o seu passaporte da matéria: todas as competências em linguagem simples, as que já consegue e o nível em que está. Só consulta, não altera nada.</p>`;
-  if (KI.act === 'auto') b += `<p class="hint">Cada aluno vê as competências do nível em que está a trabalhar e do seguinte, escritas para si, e responde "Já consigo" ou "Ainda não". Na ficha do aluno aparece a comparação com o que o professor assinalou.</p>`;
-  if (KI.act === 'coav') b += `<p class="hint">Cada aluno escolhe o colega que observou e assinala as competências em foco. Escolha até 6 (as do nível da turma vêm sugeridas):</p><div class="ki-f">${cs.filter(c => !geralC(c)).map(c => `<button class="chip ${KI.focus.includes(c.id) ? 'on' : ''}" data-a="ki-foc" data-id="${c.id}" title="${esc(c.txt)}">${c.of ? c.id + ' · ' : ''}${esc(encurta(c.txt, 60))}</button>`).join('')}</div>`;
+  if (KI.act === 'pass') b += `<p class="hint">Cada aluno vê o que já consegue. Só consulta.</p>`;
+  if (KI.act === 'auto') b += `<p class="hint">Cada aluno responde "Já consigo" ou "Ainda não".</p>`;
+  if (KI.act === 'coav') b += `<p class="hint">Cada aluno avalia um colega. Escolha até 6 competências:</p><div class="ki-f">${cs.filter(c => !geralC(c)).map(c => `<button class="chip ${KI.focus.includes(c.id) ? 'on' : ''}" data-a="ki-foc" data-id="${c.id}" title="${esc(c.txt)}">${c.of ? c.id + ' · ' : ''}${esc(encurta(c.txt, 60))}</button>`).join('')}</div>`;
   if (KI.act === 'quiz') { const pool = qbAno(anoOf(t) || 7);
-    b += `<p class="hint">Perguntas de escolha múltipla sobre os conhecimentos do ${anoOf(t)}.º ano. A ordem das opções muda de aluno para aluno. Escolhidas: ${KI.qs.length}.</p><div class="ki-q">${pool.map(q => `<label class="cli"><input type="checkbox" data-in="ki-q" data-id="${q.id}"${KI.qs.includes(q.id) ? ' checked' : ''}> <span>${esc(q.q)}</span></label>`).join('')}</div>`;
+    b += `<p class="hint">Perguntas de escolha múltipla sobre os conhecimentos do ${anoOf(t)}.º ano. Escolhidas: ${KI.qs.length}.</p><div class="ki-q">${pool.map(q => `<label class="cli"><input type="checkbox" data-in="ki-q" data-id="${q.id}"${KI.qs.includes(q.id) ? ' checked' : ''}> <span>${esc(q.q)}</span></label>`).join('')}</div>`;
     const rs = alunosOf(t).filter(al => (quiz[al.id] || []).length);
     if (rs.length) b += `<div class="card"><b>Resultados · ${perLabel(UI.p, true)}</b>${rs.map(al => { const l = quiz[al.id]; return `<div class="li"><span class="who nm">${esc(al.nome)}</span><span class="num-t">${l.map(x => f1(x.nota)).join(' · ')}</span></div>`; }).join('')}<button class="btn block" data-a="ki-con" style="margin-top:8px">Lançar a média dos questionários em Conhecimentos</button></div>`; }
   b += '</div>';
@@ -4852,7 +4852,7 @@ function pfitHtml(t, al, print) {
 }
 function vAptidao(t) {
   const als = alunosOf(t).filter(al => (REG[regAt(al, UI.p)] || REG.Normal).apf > 0), rows = als.map(al => ({al, ks:foraZS(t, UI.p, al), P:pfitOf(t, al)})).filter(x => x.ks.length || x.P);
-  let h = `<div class="card"><b>Aptidão física · planos individuais</b><p class="hint" style="margin:4px 0 0">Os alunos fora da Zona Saudável num ou mais testes do FITescola recebem um plano curto (na aula e em casa), uma meta e a data do novo teste, seis semanas depois. O progresso aparece quando o teste é repetido.</p></div>`;
+  let h = `<div class="card"><b>Aptidão física · planos individuais</b><p class="hint" style="margin:4px 0 0">Alunos fora da Zona Saudável: plano, meta e novo teste em 6 semanas.</p></div>`;
   if (!rows.length) return h + emptyCard('Ninguém fora da Zona Saudável', 'Quando houver resultados do FITescola abaixo da Zona Saudável, os alunos aparecem aqui.');
   const sem = rows.filter(x => x.ks.length && !x.P);
   h += `<div class="btn-row">${sem.length ? `<button class="btn primary" data-a="pfit-all">Criar planos para ${sem.length} ${sem.length === 1 ? 'aluno' : 'alunos'}</button>` : ''}<button class="btn" data-a="pfit-print-all">Imprimir os planos</button></div>`;
@@ -4872,7 +4872,7 @@ const medOf = al => al.med || {u:[], s:[], a:[], obs:''};
 const temMed = al => { const m = al.med; return !!(m && (m.u.length || m.s.length || m.a.length || m.obs)); };
 function sheetMed(aid) {
   const t = turma(), al = (t.alunos || []).find(x => x.id === aid); UI.draft = {aid, med:clone(medOf(al))}; const M = UI.draft.med;
-  const body = `<div class="form"><p class="hint">Medidas definidas pela equipa multidisciplinar (Decreto-Lei n.º 54/2018). Aparecem no plano das aulas e, se quiser, no relatório.</p>
+  const body = `<div class="form"><p class="hint">Medidas da equipa multidisciplinar (DL 54/2018).</p>
     ${Object.entries(MEDS).map(([k, xs]) => `<div class="field"><span class="lbl">Medidas ${MEDN[k].toLowerCase()}</span><div class="chips">${xs.map(x => `<button class="chip ${M[k].includes(x) ? 'on' : ''}" data-a="med-t" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`).join('')}
     <div class="field"><label for="med-obs">Adaptações em Educação Física</label><textarea id="med-obs" placeholder="Ex.: tarefas com menor complexidade; tempo extra; instruções com demonstração; evitar impacto no joelho direito.">${esc(M.obs || '')}</textarea></div></div>`;
   openSheet('Medidas de suporte · ' + nome2(al.nome), body, `<button class="btn primary" data-a="med-save">Guardar</button>`);
@@ -4887,7 +4887,7 @@ function apoioHtml(t, a) {
   const p = periodOf(a.data), als = alunosOf(t), disp = als.filter(al => (a.presencas || {})[al.id] === 'D' || (REG[regAt(al, p)] || REG.Normal).af === 0), med = als.filter(temMed);
   if (!disp.length && !med.length) return '';
   return `<div class="pa-p inc"><div class="pa-ph"><b>Inclusão nesta aula</b></div>
-    ${disp.length ? `<p class="small" style="margin:0"><b>Sem prática:</b> ${disp.map(al => esc(nome2(al.nome))).join(', ')}. Atribua-lhes um papel (árbitro, observador com lista de verificação, cronometrista) em vez de os deixar a assistir.</p>` : ''}
+    ${disp.length ? `<p class="small" style="margin:0"><b>Sem prática:</b> ${disp.map(al => esc(nome2(al.nome))).join(', ')}. Dê-lhes um papel: árbitro, observador, cronometrista.</p>` : ''}
     ${med.map(al => { const m = medOf(al); return `<p class="small" style="margin:0"><b>${esc(nome2(al.nome))}:</b> ${esc([...m.u, ...m.s, ...m.a].join('; '))}${m.obs ? ' · ' + esc(m.obs) : ''}</p>`; }).join('')}</div>`;
 }
 function papeisAulaHtml(a) {
@@ -5146,19 +5146,19 @@ function conselhoExtra(t, p) {
 /* editor da linguagem do aluno */
 function sheetCal(m) {
   const t = turma(), cs = compsOf(t.ciclo, m); UI.draft = {m};
-  const body = `<div class="form"><p class="hint">Uma frase curta, concreta e observável, dirigida ao aluno. Deixe em branco para usar a frase automática. Estas frases aparecem nos desafios, nos passaportes, no modo aluno e no relatório do aluno, e entram no pacote do grupo.</p>
+  const body = `<div class="form"><p class="hint">Uma frase curta para o aluno. Em branco: frase automática.</p>
     ${['I', 'E', 'A'].map(k => { const xs = cs.filter(c => c.k === k); return xs.length ? `<div class="field"><span class="lbl">${LVN[k]}</span>${xs.map(c => `<div class="cal-r"><span class="small muted">${cidOf(c)}${esc(encurta(c.txt, 140))}</span><input type="text" data-cal="${c.id}" value="${esc(((CFG.cal || {})[calKey(t.ciclo, m, c)]) || '')}" placeholder="${esc(autoShort(c.txt))}"></div>`).join('')}</div>` : ''; }).join('')}</div>`;
   openSheet('Linguagem do aluno · ' + m, body, `<button class="btn primary" data-a="cal-save">Guardar</button>`);
 }
 function sheetPassEsc() {
   const t = turma(), ms = matsOf(t, UI.p).filter(m => compsOf(t.ciclo, m).length);
-  openSheet('Passaportes', `<p class="hint">Um passaporte por aluno com todas as competências da matéria, em linguagem do aluno, e as que já consegue assinaladas.</p><div class="chips">${ms.map(m => `<button class="chip" data-a="pass-go" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('') || '<p class="hint">Sem matérias com competências neste período.</p>'}</div>`);
+  openSheet('Passaportes', `<p class="hint">Uma folha por aluno com o que já consegue.</p><div class="chips">${ms.map(m => `<button class="chip" data-a="pass-go" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('') || '<p class="hint">Sem matérias com competências neste período.</p>'}</div>`);
 }
 function sheetRelEsc(aid) {
   const t = turma(), al = alunosOf(t).find(x => x.id === aid), ms = [...new Set([...Object.keys(calc(t, UI.p, al).lv), ...matsOf(t, UI.p)])].filter(m => compsOf(t.ciclo, m).length);
   openSheet('Relatório · ' + nome2(al.nome), `<div class="docs">
-    <button class="card doc" data-a="rel-al" data-id="${esc(aid)}"><b>Para o aluno</b><span class="hint">Uma página: o que já consegue e o próximo passo em cada matéria, em linguagem simples.</span></button>
-    <button class="card doc" data-a="rel-one" data-id="${esc(aid)}"><b>Para o encarregado de educação</b><span class="hint">Relatório completo: classificação, domínios, Aprendizagens Essenciais, aptidão física, atitudes, assiduidade e próximos passos.</span></button></div>
+    <button class="card doc" data-a="rel-al" data-id="${esc(aid)}"><b>Para o aluno</b><span class="hint">O que já consegue e o próximo passo.</span></button>
+    <button class="card doc" data-a="rel-one" data-id="${esc(aid)}"><b>Para o encarregado de educação</b><span class="hint">Relatório completo.</span></button></div>
     ${ms.length ? `<p class="lbl" style="margin-top:12px">Passaporte de uma matéria</p><div class="chips">${ms.map(m => `<button class="chip" data-a="pass-one" data-id="${esc(aid)}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>` : ''}`);
 }
 Object.assign(A, {
@@ -5225,13 +5225,13 @@ function vSync() {
   const cloud = Store.mode === 'cloud', q = SYNC.quando ? fmtDate(SYNC.quando.slice(0, 10), {day:'numeric', month:'long'}) + ' às ' + SYNC.quando.slice(11, 16) : 'nunca';
   let h = `<div class="sec-h"><h2>Sincronizar</h2></div>
     <div class="card sync-st ${cloud ? 'ok' : 'warn'}"><b>${cloud ? 'Este caderno sincroniza sozinho' : 'Este caderno só existe neste aparelho'}</b><p class="small" style="margin:4px 0 0">${cloud ? 'Está guardado na sua conta Claude: é o mesmo no telemóvel e no computador, sempre que o abrir com a sua conta.' : 'O que registar aqui não aparece noutro aparelho até sincronizar. Escolha uma das formas abaixo.'}</p></div>`;
-  if (!cloud) h += `<div class="card form"><b>1. Usar a versão sincronizada (recomendado)</b><p class="small" style="margin:0">A versão do Caderno EF na sua conta Claude guarda tudo na conta e abre igual no telemóvel (app Claude ou claude.ai) e no computador. Para levar o que já tem:</p>
+  if (!cloud) h += `<div class="card form"><b>1. Usar a versão sincronizada (recomendado)</b><p class="small" style="margin:0">Guarda tudo na conta Claude. Para levar o que já tem:</p>
       <ol class="small sync-ol"><li>Toque em <b>Enviar para o outro aparelho</b> (abaixo) e guarde o ficheiro.</li><li>Abra o Caderno EF na sua conta Claude${CFG.syncUrl ? '' : ' (guarde aqui o endereço para o abrir com um toque)'}.</li><li>Lá, em Definições › Sincronizar, toque em <b>Receber de outro aparelho</b> e escolha o ficheiro.</li></ol>
       <div class="sync-url"><input type="url" id="sync-url" data-in="sync-url" placeholder="Endereço da versão na conta Claude" value="${esc(CFG.syncUrl || '')}" aria-label="Endereço da versão sincronizada">${CFG.syncUrl ? `<a class="btn" href="${esc(CFG.syncUrl)}" target="_blank" rel="noopener">Abrir</a>` : ''}</div></div>`;
-  h += `<div class="card form"><b>${cloud ? '' : '2. '}Enviar e receber entre aparelhos</b><p class="small" style="margin:0">Envia um ficheiro com tudo (pelo Drive, email ou WhatsApp). Ao receber, junta registo a registo e fica a versão mais recente de cada turma, aula e avaliação: nada se perde dos dois lados. Os registos apagados num aparelho têm de ser apagados também no outro.</p>
+  h += `<div class="card form"><b>${cloud ? '' : '2. '}Enviar e receber entre aparelhos</b><p class="small" style="margin:0">Envie um ficheiro (email, WhatsApp…). Ao receber, fica o mais recente de cada registo.</p>
     <div class="btn-row"><button class="btn primary" data-a="sync-env">Enviar para o outro aparelho</button><button class="btn" data-a="sync-rec">Receber de outro aparelho</button></div>
     <p class="hint" style="margin:0">Última sincronização neste aparelho: ${esc(q)}.</p></div>`;
-  if (fsOk()) h += `<div class="card form"><b>3. Ficheiro ligado (computador)</b><p class="small" style="margin:0">Escolha um ficheiro numa pasta do Google Drive ou do OneDrive deste computador: o caderno grava-o sozinho a cada alteração e, ao abrir, junta o que lá estiver de mais recente. No telemóvel, receba esse mesmo ficheiro com <b>Receber de outro aparelho</b>.</p>
+  if (fsOk()) h += `<div class="card form"><b>3. Ficheiro ligado (computador)</b><p class="small" style="margin:0">O caderno grava sozinho um ficheiro numa pasta do Drive deste computador.</p>
     ${SYNC.h ? `<p class="small" style="margin:0"><b>Ligado a:</b> ${esc(SYNC.h.name)} · ${SYNC.ok ? '<span class="ok-t">a sincronizar</span>' : '<span class="bad-t">precisa de autorização</span>'}</p><div class="btn-row">${SYNC.ok ? '<button class="btn" data-a="sync-fs-go">Sincronizar agora</button>' : '<button class="btn primary" data-a="sync-fs-auth">Autorizar e sincronizar</button>'}<button class="btn ghost" data-a="sync-fs-off">Desligar</button></div>` : '<button class="btn" data-a="sync-fs">Ligar a um ficheiro</button>'}</div>`;
   return h;
 }
@@ -5286,7 +5286,7 @@ semanasDe = function (t, p) {
 function vCalEsc() {
   const L = CFG.semAulas || [], F = CFG.fimAno || {}, anos = [...new Set(Object.values(S.turmas).map(anoOf).filter(Boolean))].sort((x, y) => x - y);
   return `<div class="sec-h"><h2>Calendário escolar</h2></div><div class="card form">
-    <p class="small" style="margin:0">Dias sem aulas (feriados, interrupções, visitas de estudo, dias da escola): contam para as aulas reais de cada período, para o plano e para a rotação dos espaços. Tudo é editável: altere as datas e os nomes diretamente.</p>
+    <p class="small" style="margin:0">Dias sem aulas. Toque para alterar.</p>
     <button class="btn${CFG.cal2627 ? '' : ' primary'}" data-a="cal-ofi">${CFG.cal2627 ? 'Repor as datas oficiais de 2026/27' : 'Preencher com o calendário oficial de 2026/27 (continente)'}</button>
     ${L.length ? `<div class="cal-l">${L.map((x, i) => `<div class="cal-r"><input type="text" data-in="cal-e" data-i="${i}" data-j="2" value="${esc(x[2])}" aria-label="Nome"><input type="date" data-in="cal-e" data-i="${i}" data-j="0" value="${esc(x[0])}" aria-label="Início"><input type="date" data-in="cal-e" data-i="${i}" data-j="1" value="${esc(x[1])}" aria-label="Fim"><button class="icon-btn" data-a="cal-rm" data-i="${i}" aria-label="Apagar">×</button></div>`).join('')}</div>` : ''}
     <div class="cal-r novo"><input type="text" id="cal-n" placeholder="Novo: ex. feriado municipal" aria-label="Nome"><input type="date" id="cal-i" aria-label="Início"><input type="date" id="cal-f" aria-label="Fim (opcional)"><button class="btn sm" data-a="cal-add">Juntar</button></div>
@@ -5376,11 +5376,11 @@ function matsXAplicar() { ((CFG && CFG.matsX) || []).forEach(x => { ['1', '2', '
 const temNiveis = (v, m) => Object.values(v.af || {}).some(o => o && o[m]);
 function sheetMatsPer() {
   const t = turma(), p = UI.p, v = avalOf(t.id, p), cur = matsOf(t, p), pl = planOf(t, p).map(u => u.m);
-  const body = `<div class="form"><p class="hint">As modalidades do ${esc(perLabel(p, true))}: toque para juntar ou retirar. As do plano do período e as das aulas entram sozinhas; cada período tem a sua lista.</p>
+  const body = `<div class="form"><p class="hint">As modalidades do ${esc(perLabel(p, true))}: toque para juntar ou retirar.</p>
     <div class="chips"><b class="small" style="width:100%">Neste período (${cur.length})</b>${cur.map(m => `<button class="chip on" data-a="mp-t" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}${pl.includes(m) ? ' <span class="muted small">plano</span>' : ''}</button>`).join('') || '<span class="hint">Nenhuma ainda.</span>'}</div>
     <div class="lbl" style="margin-top:6px">Juntar</div>${matChips(t, m => cur.includes(m) ? '' : `<button class="chip" data-a="mp-t" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`)}
     ${p > 1 ? `<button class="btn sm" data-a="mp-copy">Copiar as modalidades do ${esc(perLabel(p - 1, true))}</button>` : ''}
-    <div class="card form" style="gap:8px"><b>Nova modalidade</b><p class="hint" style="margin:0">Para modalidades que não estão nas listas (ex.: Boccia, Slackline, Tag rugby). Avaliam-se por nível e por indicadores que criar.</p>
+    <div class="card form" style="gap:8px"><b>Nova modalidade</b><p class="hint" style="margin:0">Para modalidades fora das listas (ex.: Boccia).</p>
       <div class="mp-new"><input type="text" id="mp-n" placeholder="Nome da modalidade" aria-label="Nome da modalidade"><select id="mp-s" aria-label="Subdomínio">${Object.entries(SUBN).filter(([k]) => k !== 'JOG').map(([k, n]) => `<option value="${k}"${k === 'OUT' ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn" data-a="mp-new">Criar e juntar</button></div>
       ${minhas().length ? `<p class="small muted" style="margin:0">As minhas modalidades: ${minhas().map(m => `${esc(m)} <button class="link" data-a="mp-del" data-m="${esc(m)}">apagar</button>`).join(' · ')}</p>` : ''}</div></div>`;
   if ($('#sheet').hidden) openSheet('Modalidades do ' + perLabel(p, true), body, `<button class="btn primary" data-a="mp-ok">Feito</button>`); else { const b = $('#sheet .sh-b'), y = b.scrollTop; updSheet(body, `<button class="btn primary" data-a="mp-ok">Feito</button>`); b.scrollTop = y; }
@@ -5404,7 +5404,7 @@ Object.assign(A, {
 
 /* aptidão física que transita para o último período */
 function vFitTrans() {
-  return `<div class="sec-h"><h2>Aptidão física no último período</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="fit-trans"${CFG.fitTransita !== false ? ' checked' : ''}> <span><b>A classificação do ${esc(perLabel(Math.max(1, CFG.nper - 1), true))} transita para o ${esc(perLabel(CFG.nper, true))}</b><br><span class="hint">Os resultados aparecem na grelha a cinzento. Se o aluno repetir um teste e melhorar, conta o melhor; se piorar, mantém-se o anterior.</span></span></label></div>`;
+  return `<div class="sec-h"><h2>Aptidão física no último período</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="fit-trans"${CFG.fitTransita !== false ? ' checked' : ''}> <span><b>A classificação do ${esc(perLabel(Math.max(1, CFG.nper - 1), true))} transita para o ${esc(perLabel(CFG.nper, true))}</b><br><span class="hint">Conta sempre o melhor resultado.</span></span></label></div>`;
 }
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'fit-trans') { CFG.fitTransita = el.checked; Store.save('cfg', CFG); render(); } });
 /* ---------- tirar trabalho ao professor ---------- */
@@ -5423,7 +5423,7 @@ function aulasEmFalta(t) {
 function udNoDia(t, d) { const {us} = planoReal(t, periodOf(d)), u = us.find(x => x.ini && x.ini <= d && x.fim >= d); return u ? u.u.m : udAtual(t, periodOf(d)); }
 function sheetAulasFalta() {
   const t = turma(), xs = aulasEmFalta(t); UI.afSel = UI.afSel && UI.afSel.t === t.id ? UI.afSel : {t:t.id, off:{}};
-  const body = `<div class="form"><p class="hint" style="margin:0">Aulas do horário de ${esc(t.nome)} ainda não registadas (sem feriados nem interrupções). São criadas com todos presentes (as dispensas ficam com D), a matéria da unidade prevista e o plano, se houver. Depois só corrige as exceções.</p>
+  const body = `<div class="form"><p class="hint" style="margin:0">Aulas do horário de ${esc(t.nome)} ainda não registadas (sem feriados nem interrupções). Ficam com todos presentes; depois corrija as exceções.</p>
     ${xs.length ? `<div class="list">${xs.map((d, i) => { const m = udNoDia(t, d); return `<label class="li cli"><input type="checkbox" data-in="af-sel" data-k="${d}#${i}"${UI.afSel.off[d + '#' + i] ? '' : ' checked'}> <span class="who"><b>${esc(fmtDate(d, {weekday:'long', day:'numeric', month:'long'}))}</b><span class="small muted">${m ? esc(m) : 'sem unidade prevista'}</span></span></label>`; }).join('')}</div>` : '<p>Não há aulas em falta.</p>'}</div>`;
   openSheet('Aulas por registar', body, xs.length ? `<button class="btn primary" data-a="af-go">Registar as aulas selecionadas</button>` : '');
 }
@@ -5439,7 +5439,7 @@ function criarAula(t, d, base) {
 function obsGrupoHtml(t, O, p, v, als) {
   O.sel = (O.sel || []).filter(id => als.some(al => al.id === id));
   const grp = k => als.filter(al => { const l = (lvOf(v, al.id, O.m) || {}).l || aiLv(t, al.id, O.m); return l && DG[l] === k; }).map(al => al.id);
-  let b = `<p class="hint" style="margin:0">Escolha os alunos e marque as competências que todos já dominam. Cada aluno fica com o seu nível calculado. Depois afine os casos diferentes em "Por aluno".</p>
+  let b = `<p class="hint" style="margin:0">Escolha os alunos e marque o que todos já dominam.</p>
     <div class="chips">${[['todos', 'Todos'], ['I', 'Grupo Introdução'], ['E', 'Grupo Elementar'], ['A', 'Grupo Avançado'], ['nenhum', 'Nenhum']].map(([k, n]) => `<button class="chip" data-a="og-sel" data-k="${k}"${['I', 'E', 'A'].includes(k) && !grp(k).length ? ' disabled' : ''}>${n}</button>`).join('')}</div>
     <div class="og-als">${als.map(al => `<button class="og-al${O.sel.includes(al.id) ? ' on' : ''}" data-a="og-al" data-id="${esc(al.id)}">${esc(nome2(al.nome))}</button>`).join('')}</div>`;
   if (!O.sel.length) return b + '<p class="note warn">Escolha pelo menos um aluno.</p>';
@@ -5473,7 +5473,7 @@ function sheetPropostas() {
   alunosOf(t).filter(al => (REG[regAt(al, p)] || REG.Normal).af > 0).forEach(al => ms.forEach(m => { if (!lvOf(v, al.id, m)) rows.push({al, m, pr:propostaNivel(t, p, al, m)}); }));
   rows.sort((a, b) => (b.pr.l ? 1 : 0) - (a.pr.l ? 1 : 0));
   UI.prop = rows.map(r => ({aid:r.al.id, m:r.m, l:r.pr.l}));
-  const body = `<div class="form"><p class="hint" style="margin:0">Para cada nível em falta, a proposta vem das competências e evidências registadas, do período anterior ou da avaliação inicial. Reveja e altere antes de aceitar; as linhas sem proposta ficam por preencher.</p>
+  const body = `<div class="form"><p class="hint" style="margin:0">Propostas a partir do que já registou. Reveja antes de aceitar.</p>
     ${rows.length ? `<div class="tbl-wrap"><table class="prop-t"><thead><tr><th class="l">Aluno</th><th class="l">Matéria</th><th>Proposta</th><th class="l">De onde vem</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="l">${esc(nome2(r.al.nome))}</td><td class="l">${esc(r.m)}</td><td><select data-in="prop" data-i="${i}" aria-label="Nível de ${esc(r.al.nome)} em ${esc(r.m)}"><option value="">—</option>${LV.map(l => `<option${r.pr.l === l ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td class="l small muted">${esc(r.pr.fonte)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Não há níveis em falta.</p>'}</div>`;
   openSheet('Níveis em falta · ' + perLabel(p, true), body, rows.length ? `<button class="btn primary" data-a="prop-go">Aceitar as propostas</button>` : '');
 }
@@ -5628,7 +5628,7 @@ function vCopias() {
         <p class="hint">Se usar o caderno noutro endereço (por exemplo, terminado em /app/), junte também esse endereço como URI de redirecionamento no mesmo registo. Se a Microsoft pedir para criar uma conta Azure gratuita antes de deixar registar, é esse o caminho.</p></details>
       <div class="sync-url"><input type="text" id="od-cid" data-in="od-cid" placeholder="ID da aplicação (ex.: 1a2b3c4d-…)" value="${esc(CFG.odCid || '')}" aria-label="ID da aplicação"><button class="btn primary" data-a="od-entrar"${CFG.odCid ? '' : ' disabled'}>Ligar ao OneDrive</button></div>`;
   h += `</div>`;
-  if (Store.mode === 'idb') h += `<div class="sec-h"><h2>Cópias diárias neste aparelho</h2></div><div class="card form" id="snap-box"><p class="small" style="margin:0">Todos os dias o caderno guarda uma cópia aqui (últimos 7 dias), para poder voltar atrás se apagar ou alterar algo por engano. Não substitui a cópia fora do aparelho.</p><button class="btn sm" data-a="snap-ver">Ver as cópias</button></div>`;
+  if (Store.mode === 'idb') h += `<div class="sec-h"><h2>Cópias diárias neste aparelho</h2></div><div class="card form" id="snap-box"><p class="small" style="margin:0">Uma cópia por dia neste aparelho (últimos 7 dias).</p><button class="btn sm" data-a="snap-ver">Ver as cópias</button></div>`;
   return h;
 }
 Object.assign(A, {
@@ -5748,7 +5748,7 @@ function confRotulo(p) {
 const confValor = v => v === undefined || v === null ? '(vazio)' : typeof v === 'string' ? v : Array.isArray(v) ? v.length + ' registos' : typeof v === 'object' ? '(vários)' : String(v);
 function vConflitos() {
   if (!FS.on || !FS.conf.length) return '';
-  return `<div class="sec-h"><h2>Conflitos de sincronização (${FS.conf.length})</h2><button class="link" data-a="conf-ok-all">Aceitar todos</button></div><div class="card"><p class="hint" style="margin:0 0 6px">Estes campos foram alterados nos dois aparelhos antes de se juntarem. Ficou a alteração mais recente; pode repor a outra.</p>
+  return `<div class="sec-h"><h2>Conflitos de sincronização (${FS.conf.length})</h2><button class="link" data-a="conf-ok-all">Aceitar todos</button></div><div class="card"><p class="hint" style="margin:0 0 6px">Alterados nos dois aparelhos. Ficou o mais recente.</p>
     ${FS.conf.slice(-30).reverse().map((c, i) => { const j = FS.conf.length - 1 - i; return `<div class="conf"><b>${esc(confRotulo(c.p))}</b><span class="small">Ficou: <b>${esc(confValor(c.ficou))}</b> · outro valor: ${esc(confValor(c.outro))}</span><span class="btn-row"><button class="btn sm" data-a="conf-ok" data-i="${j}">Manter</button><button class="btn sm ghost" data-a="conf-troca" data-i="${j}">Repor o outro</button></span></div>`; }).join('')}</div>`;
 }
 Object.assign(A, {
@@ -5908,11 +5908,11 @@ function vPrivacidade() {
       <div class="btn-row"><button class="btn" data-a="pin-novo">Mudar o código</button><button class="btn ghost" data-a="pin-tirar">Retirar o código</button><button class="btn" data-a="pin-bloq">Bloquear agora</button></div>`
       : `<button class="btn primary" data-a="pin-novo">Definir código de acesso</button>`}</div>
     <div class="sec-h"><h2>Cópias cifradas</h2></div><div class="card form">
-    <p class="small" style="margin:0">Com a cifra ativa, as cópias que saem deste aparelho (OneDrive, ficheiro ligado, enviar, cópia de segurança, arquivos) ficam ilegíveis sem a sua palavra-passe, mesmo para a Microsoft. <b>Se esquecer a palavra-passe, as cópias cifradas não podem ser abertas.</b> Use a mesma palavra-passe em todos os aparelhos.</p>
-    ${cf && !CIF.key ? '<p class="note warn" style="margin:0">A cifra foi ativada noutro aparelho. Introduza aqui a mesma palavra-passe para este aparelho poder fazer e abrir as cópias.</p><button class="btn primary" data-a="cif-entrar">Introduzir a palavra-passe</button>' : cf ? `<label class="cli"><input type="checkbox" data-in="cif-on"${CFG.cifraOn ? ' checked' : ''}> <span>Cifrar as cópias</span></label><button class="btn sm ghost" data-a="cif-def">Mudar a palavra-passe</button>` : '<button class="btn primary" data-a="cif-def">Definir a palavra-passe das cópias</button>'}</div>
-    <div class="sec-h"><h2>Arquivar uma turma</h2></div><div class="card form"><p class="small" style="margin:0">No fim do ano, guarde num ficheiro tudo o que pertence a uma turma (alunos, aulas, avaliações, fotografias, atestados) e retire-a do caderno. Pode repô-la com "Receber de outro aparelho". O ficheiro fica cifrado se a cifra estiver ativa.</p>
+    <p class="small" style="margin:0">As cópias só abrem com a palavra-passe; use a mesma em todos os aparelhos. <b>Se a esquecer, não há recuperação.</b></p>
+    ${cf && !CIF.key ? '<p class="note warn" style="margin:0">Introduza a palavra-passe usada no outro aparelho.</p><button class="btn primary" data-a="cif-entrar">Introduzir a palavra-passe</button>' : cf ? `<label class="cli"><input type="checkbox" data-in="cif-on"${CFG.cifraOn ? ' checked' : ''}> <span>Cifrar as cópias</span></label><button class="btn sm ghost" data-a="cif-def">Mudar a palavra-passe</button>` : '<button class="btn primary" data-a="cif-def">Definir a palavra-passe das cópias</button>'}</div>
+    <div class="sec-h"><h2>Arquivar uma turma</h2></div><div class="card form"><p class="small" style="margin:0">Guarda a turma num ficheiro e retira-a do caderno.</p>
       ${ts.length ? `<div class="sync-url"><select id="arq-t" aria-label="Turma a arquivar">${ts.map(t => `<option value="${esc(t.id)}">${esc(t.nome)}</option>`).join('')}</select><button class="btn" data-a="arq-go">Arquivar e retirar</button></div>` : '<p class="hint">Sem turmas.</p>'}</div>
-    <div class="sec-h"><h2>Partilhar resultados sem nomes</h2></div><div class="card form"><p class="small" style="margin:0">Tabela (CSV, abre no Excel) com os resultados de todas as turmas, com códigos em vez de nomes: turma, sexo, idade, níveis, aptidão física e classificação. Para o grupo de EF ou para estudos, sem dados pessoais identificáveis.</p><button class="btn" data-a="anon-csv">Exportar resultados sem nomes (${esc(perLabel(UI.p, true))})</button></div>
+    <div class="sec-h"><h2>Partilhar resultados sem nomes</h2></div><div class="card form"><p class="small" style="margin:0">Resultados de todas as turmas em Excel, sem nomes.</p><button class="btn" data-a="anon-csv">Exportar resultados sem nomes (${esc(perLabel(UI.p, true))})</button></div>
     <div class="sec-h"><h2>Onde estão os dados</h2></div><div class="card"><ul class="small priv">
       <li><b>Neste aparelho</b>: ${Store.mode === 'cloud' ? 'na versão da conta Claude, os dados ficam na sua área privada da conta (só o professor os vê).' : 'no armazenamento do navegador (IndexedDB). Não vão para nenhum servidor do Caderno EF: não existe servidor.'}</li>
       <li><b>Cópias</b>: só onde as enviar (OneDrive da sua conta Microsoft, ficheiros que guardar ou partilhar). Com a cifra ativa, ilegíveis sem a sua palavra-passe.</li>
@@ -5923,10 +5923,10 @@ function vPrivacidade() {
 Object.assign(A, {
   'lk-d': el => { const v = el.dataset.v; if (v === '⌫') LOCK.dig = (LOCK.dig || '').slice(0, -1); else if ((LOCK.dig || '').length < 6) LOCK.dig = (LOCK.dig || '') + v; lockRender(); pinTentar(); },
   'lk-esq': el => { if (!armed(el, 'Apagar os dados deste aparelho?')) return;
-    openSheet('Esqueceu-se do código?', `<div class="form"><p>Por segurança, o código não pode ser recuperado. Pode <b>apagar os dados deste aparelho</b> e depois repô-los a partir de uma cópia (OneDrive, ficheiro de sincronização ou cópia de segurança).</p><p class="note warn">Só faça isto se tiver uma cópia recente. O que não estiver numa cópia perde-se.</p></div>`, `<button class="btn danger" data-a="lk-apagar">Apagar os dados deste aparelho</button>`);
+    openSheet('Esqueceu-se do código?', `<div class="form"><p>O código não se recupera. Pode <b>apagar os dados deste aparelho</b> e repô-los de uma cópia.</p><p class="note warn">Só faça isto se tiver uma cópia recente. O que não estiver numa cópia perde-se.</p></div>`, `<button class="btn danger" data-a="lk-apagar">Apagar os dados deste aparelho</button>`);
     $('#sheet').style.zIndex = 90; },
   'lk-apagar': async el => { if (!armed(el, 'Toque de novo para apagar tudo')) return; try { localStorage.clear(); if (window.indexedDB) indexedDB.deleteDatabase('caderno-ef'); } catch (e) {} location.reload(); },
-  'pin-novo': () => openSheet('Código de acesso', `<div class="form"><div class="field"><label for="pin-a">Novo código (4 a 6 algarismos)</label><input id="pin-a" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></div><div class="field"><label for="pin-b">Repita o código</label><input id="pin-b" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><p class="hint">O código fica só neste aparelho. Se o esquecer, terá de apagar os dados deste aparelho e repô-los de uma cópia.</p></div>`, `<button class="btn primary" data-a="pin-guardar">Guardar</button>`),
+  'pin-novo': () => openSheet('Código de acesso', `<div class="form"><div class="field"><label for="pin-a">Novo código (4 a 6 algarismos)</label><input id="pin-a" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></div><div class="field"><label for="pin-b">Repita o código</label><input id="pin-b" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><p class="hint">Se o esquecer, terá de repor de uma cópia.</p></div>`, `<button class="btn primary" data-a="pin-guardar">Guardar</button>`),
   'pin-guardar': async () => { const a = $('#pin-a').value, b = $('#pin-b').value; if (!/^\d{4,6}$/.test(a)) { toast('O código tem de ter 4 a 6 algarismos.', 'bad'); return; } if (a !== b) { toast('Os códigos não coincidem.', 'bad'); return; }
     const salt = crypto.getRandomValues(new Uint8Array(16)), old = pinCfg(); localStorage.setItem('ef:pin', JSON.stringify({salt:b64(salt), hash:await pinHash(a, salt), n:a.length, min:old ? old.min : 5})); closeSheet(); render(); toast('Código de acesso definido.'); },
   'pin-tirar': el => { if (!armed(el, 'Retirar o código?')) return; localStorage.removeItem('ef:pin'); render(); toast('Código retirado.'); },
@@ -5950,7 +5950,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '42ad22bb';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'e4e358d2';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -6015,7 +6015,7 @@ function sheetRepor() {
     try { d = JSON.parse(await (typeof copiaDecifrar === 'function' ? copiaDecifrar(await f.text()) : f.text())); } catch (e) { if (!e || e.message !== 'cancelado') toast('Não foi possível ler a cópia.', 'bad'); return; }
     const e = validarCopia(d); if (e.length) { toast('A cópia não é válida: ' + e[0] + '.', 'bad'); return; }
     REPOR = d; const ts = Object.values(d.turmas || {});
-    openSheet('Repor uma turma', `<div class="form"><p class="small">Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10) || today(), {day:'numeric', month:'long', year:'numeric'}))}. A turma escolhida fica exatamente como estava na cópia (alunos, aulas, avaliações, fotografias); as outras turmas não mudam.</p>
+    openSheet('Repor uma turma', `<div class="form"><p class="small">Cópia de ${esc(fmtDate((d.exportado || '').slice(0, 10) || today(), {day:'numeric', month:'long', year:'numeric'}))}. Só a turma escolhida volta ao que estava.</p>
       <div class="list">${ts.map(t => `<div class="li"><span class="who col"><b>${esc(t.nome)}</b><span class="small muted">${(t.alunos || []).length} alunos · ${Object.values(d.aulas || {}).filter(a => a.turmaId === t.id).length} aulas</span></span><button class="btn sm" data-a="repor-go" data-id="${esc(t.id)}">Repor</button></div>`).join('')}</div></div>`); };
   inp.click();
 }
@@ -6081,7 +6081,7 @@ const _applyLook = applyLook;
 applyLook = function () { _applyLook(); document.body.classList.toggle('pav', !!UI.pav); if (UI.pav) document.documentElement.dataset.contrast = 'high'; };
 const _vAparencia = vAparencia;
 vAparencia = function () {
-  return `<div class="sec-h"><h2>Modo pavilhão</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ativar o modo pavilhão</b><br><span class="hint">Contraste alto, letra maior e botões grandes, para usar ao sol, com luvas ou com pressa. Também se liga no modo aula.</span></span></label></div>` + _vAparencia();
+  return `<div class="sec-h"><h2>Modo pavilhão</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ativar o modo pavilhão</b><br><span class="hint">Letra e botões maiores, para o pavilhão.</span></span></label></div>` + _vAparencia();
 };
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'pav') { UI.pav = el.checked; render(); } });
 
@@ -6134,7 +6134,7 @@ function vMapa(c, als) {
       <tr><th class="l"></th>${grupos.flatMap(g => g.xs).map(x => `<th class="mc" title="${esc(x.id + ' · ' + x.txt)}">${esc(x.n)}</th>`).join('')}</tr></thead><tbody>
       ${lista.map(al => { const l = (lvOf(v, al.id, m) || {}).l; return `<tr><td class="l"><button class="link" data-a="mapa-al" data-id="${esc(al.id)}">${esc(nome2(al.nome))}</button>${l ? ` <span class="lvpill ${GLV[l]}">${l}</span>` : ''}</td>${grupos.flatMap(g => g.xs).map(x => { const s = estadoComp(v, al.id, m, x); return `<td class="hm ${s ? 's-' + s : ''}" data-a="mapa-al" data-id="${esc(al.id)}" title="${esc(nome2(al.nome) + ' · ' + x.id + ': ' + (s ? EVN[s] : 'sem registo'))}"></td>`; }).join('')}</tr>`; }).join('')}
       <tr class="hm-tot"><td class="l small">Turma domina</td>${grupos.flatMap(g => g.xs).map(x => { const p = pct(x); return `<td class="small num-t" style="--p:${p}%">${p}</td>`; }).join('')}</tr></tbody></table></div>
-    <p class="hint">Toque num aluno ou numa célula para abrir as competências desse aluno. As colunas mais vermelhas são as que a turma precisa de trabalhar.</p>`;
+    <p class="hint">Colunas mais vermelhas: o que a turma precisa de trabalhar.</p>`;
 }
 const _vGrelha = vGrelha;
 vGrelha = function (t) { if (gLayout() !== 'mapa') return _vGrelha(t); const c = gCtx(t); return gToolbar(!FOCUS) + vMapa(c, gOrder(c, gCols(t, c.v), alunosOf(t))); };
@@ -6217,7 +6217,7 @@ function vEvolucao(t, al) {
   });
   svg += '</svg>';
   const pp = aulasOf(t.id).filter(a => (a.papeis || []).some(([x]) => x === al.id));
-  return `<div class="card">${svg}<p class="hint" style="margin:6px 0 0">Linha: nível ao longo do ano (NI em baixo, A em cima). Pontos: observações nas aulas (verde conseguiu, vermelho ainda não).</p></div>
+  return `<div class="card">${svg}<p class="hint" style="margin:6px 0 0">Linha: nível. Pontos: observações (verde conseguiu).</p></div>
     ${marcos.length || pp.length ? `<div class="card"><b>Marcos</b><ul class="marcos">${marcos.map(x => `<li><span class="num-t">${esc(fmtDate(x.d, {day:'numeric', month:'short'}))}</span> ${esc(x.txt.charAt(0).toUpperCase() + x.txt.slice(1))}</li>`).join('')}${pp.map(a => `<li><span class="num-t">${esc(fmtDate(a.data, {day:'numeric', month:'short'}))}</span> ${esc(a.papeis.filter(([x]) => x === al.id).map(([, p]) => p).join(', '))}</li>`).join('')}</ul></div>` : ''}`;
 }
 const _vAlunoPage = vAlunoPage;
@@ -6321,7 +6321,7 @@ function sheetNovoAno(open) {
   const body = `<div class="form"><p class="hint" style="margin:0">Fecha <b>${esc(CFG.ano)}</b> e prepara <b>${esc(novo)}</b>. Primeiro, o ano que termina é guardado inteiro num ficheiro${typeof odOn === 'function' && odOn() ? ' (e no OneDrive)' : ''}. Depois, cada turma escolhida passa para o ano seguinte com os mesmos alunos e as fotografias. O nível de cada matéria, a classificação final e os resultados do FITescola ficam como ponto de partida na ficha de cada aluno. As outras turmas ficam só no ficheiro.</p>
     <div class="list na-l">${ts.map(t => `<div class="li na-r"><label class="cli"><input type="checkbox" data-in="na-on" data-id="${esc(t.id)}"${D[t.id] && D[t.id].on ? ' checked' : ''}${(anoOf(t) || 0) >= 12 ? ' disabled' : ''}> <span><b>${esc(t.nome)}</b> <span class="muted small">${(t.alunos || []).length} alunos</span></span></label>
       ${(anoOf(t) || 0) >= 12 ? '<span class="small muted na-nome">termina o secundário: fica só no ficheiro</span>' : `<label class="na-nome"><span class="small muted">passa a</span><input type="text" data-in="na-nome" data-id="${esc(t.id)}" value="${esc((D[t.id] || {}).nome || '')}" aria-label="Novo nome de ${esc(t.nome)}"${D[t.id] && D[t.id].on ? '' : ' disabled'}></label>`}</div>`).join('') || '<p class="muted">Não há turmas.</p>'}</div>
-    <p class="hint" style="margin:0">As datas dos períodos e os feriados fixos passam para ${esc(novo)}. As interrupções letivas mudam todos os anos: confirme-as depois em Ano letivo.</p></div>`;
+    <p class="hint" style="margin:0">As datas dos períodos e os feriados fixos passam para ${esc(novo)}. Confirme depois as interrupções letivas.</p></div>`;
   const foot = `<button class="btn" data-a="sh-close">Cancelar</button><button class="btn primary" data-a="na-go">Guardar ${esc(CFG.ano)} e começar ${esc(novo)}</button>`;
   if (open) openSheet('Novo ano letivo', body, foot); else updSheet(body, foot);
 }
@@ -6383,7 +6383,7 @@ function sheetEscExp() {
   const E = expCfg(), t = turma(), nm = Object.fromEntries(EXPC), ord = E.cols.concat(EXPC.map(x => x[0]).filter(k => !E.cols.includes(k)));
   if (E.todas && !E.cols.includes('turma')) { /* com várias turmas num só ficheiro, a coluna Turma ajuda o programa a separá-las */ }
   const ts = E.todas ? Object.values(S.turmas).sort(byNome) : [t], prev = expLinhas(ts, UI.p).slice(0, 4);
-  const body = `<div class="form"><p class="hint" style="margin:0">A maioria dos programas da escola aceita um ficheiro CSV ou Excel com uma linha por aluno. Escolha as colunas pela ordem que o programa pede; a configuração fica guardada para a próxima vez.</p>
+  const body = `<div class="form"><p class="hint" style="margin:0">Escolha as colunas pela ordem que o programa da escola pede.</p>
     <div class="field"><span class="lbl">Colunas (por esta ordem)</span><div class="list">${ord.map((k, i) => `<div class="li"><label class="cli" style="flex:1"><input type="checkbox" data-in="ee-col" data-k="${k}"${E.cols.includes(k) ? ' checked' : ''}> <span>${esc(nm[k])}</span></label>${E.cols.includes(k) ? `<button class="icon-btn" data-a="ee-mv" data-k="${k}" data-d="-1" aria-label="Subir"${E.cols.indexOf(k) ? '' : ' disabled'}>↑</button><button class="icon-btn" data-a="ee-mv" data-k="${k}" data-d="1" aria-label="Descer"${E.cols.indexOf(k) < E.cols.length - 1 ? '' : ' disabled'}>↓</button>` : ''}</div>`).join('')}</div></div>
     <div class="field"><span class="lbl">Formato</span><div class="seg block">${[['csv;', 'CSV com ;'], ['csv,', 'CSV com ,'], ['xlsx', 'Excel']].map(([k, n]) => `<button data-a="ee-set" data-k="fmt" data-v="${k}" class="${E.fmt === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <div class="field"><span class="lbl">Casas decimais</span><div class="seg block">${[[',', 'Vírgula (14,5)'], ['.', 'Ponto (14.5)']].map(([k, n]) => `<button data-a="ee-set" data-k="dec" data-v="${k}" class="${E.dec === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
@@ -6712,7 +6712,7 @@ document.addEventListener('pointercancel', () => { clearTimeout(CALMV.tm); CALMV
 /* N. Gestos: deslizar um aluno na lista de presenças */
 const _openSheet58 = openSheet;
 openSheet = function (title, body, foot) {
-  if (typeof body === 'string' && body.includes('data-a="d-pres"')) body = body.replace('<div class="list"><div class="pr">', '<p class="hint swipe-h">Deslize um aluno para a esquerda para marcar falta, para a direita para atraso. Volte a deslizar para o pôr presente.</p><div class="list"><div class="pr">');
+  if (typeof body === 'string' && body.includes('data-a="d-pres"')) body = body.replace('<div class="list"><div class="pr">', '<p class="hint swipe-h">Deslize: esquerda falta, direita atraso.</p><div class="list"><div class="pr">');
   return _openSheet58(title, body, foot);
 };
 let SWP = null;
@@ -6768,7 +6768,7 @@ function vAgendaIni() {
   const dias = [...new Set(prox.map(x => x.data))];
   return `<div class="sec-h"><h2>Agenda</h2><button class="link" data-a="ag-novo">+ Novo</button></div><div class="card agenda">
     ${atras.length ? `<div class="ag-d"><span class="eyebrow bad">Em atraso</span>${atras.map(x => agItem(x, true)).join('')}</div>` : ''}
-    ${dias.length ? dias.map(dd => `<div class="ag-d"><span class="eyebrow">${dd === d ? 'Hoje' : esc(fmtDate(dd, {weekday:'long', day:'numeric', month:'short'}))}</span>${agDia(dd).map(x => agItem(x)).join('')}</div>`).join('') : (atras.length ? '' : '<p class="small muted" style="margin:0">Nada nos próximos 14 dias. Junte reuniões, entregas e tarefas para as ver aqui, no horário da semana e no calendário.</p>')}</div>`;
+    ${dias.length ? dias.map(dd => `<div class="ag-d"><span class="eyebrow">${dd === d ? 'Hoje' : esc(fmtDate(dd, {weekday:'long', day:'numeric', month:'short'}))}</span>${agDia(dd).map(x => agItem(x)).join('')}</div>`).join('') : (atras.length ? '' : '<p class="small muted" style="margin:0">Nada nos próximos 14 dias.</p>')}</div>`;
 }
 function sheetAgenda(x) {
   UI.draft = x;
@@ -6777,7 +6777,7 @@ function sheetAgenda(x) {
     <div class="grid2"><div class="field"><label for="ag-data">Dia</label><input id="ag-data" type="date" value="${esc(x.data || today())}"></div><div class="field"><label for="ag-hora">Hora (opcional)</label><input id="ag-hora" type="time" value="${esc(x.hora || '')}"></div></div>
     <div class="field"><label for="ag-tid">Turma (opcional)</label><select id="ag-tid"><option value="">—</option>${Object.values(S.turmas).sort(byNome).map(t => `<option value="${esc(t.id)}"${x.tid === t.id ? ' selected' : ''}>${esc(t.nome)}</option>`).join('')}</select></div>
     <div class="field"><label for="ag-nota">Notas</label><textarea id="ag-nota" rows="2">${esc(x.nota || '')}</textarea></div>
-    <p class="hint" style="margin:0">Com os lembretes ligados (Definições › Lembretes), recebe um aviso meia hora antes, ou às 8h se não tiver hora.</p></div>`;
+    <p class="hint" style="margin:0">Aviso meia hora antes (com lembretes ligados).</p></div>`;
   const foot = `${agLista().some(y => y.id === x.id) ? '<button class="btn danger" data-a="ag-del">Apagar</button>' : '<button class="btn" data-a="sh-close">Cancelar</button>'}<button class="btn primary" data-a="ag-save">Guardar</button>`;
   if ($('#sheet').hidden) openSheet(agLista().some(y => y.id === x.id) ? 'Editar na agenda' : 'Novo na agenda', body, foot); else updSheet(body, foot);
 }
@@ -6816,7 +6816,7 @@ function sheetGrupos(open) {
   const cel = (al, c) => { const s = goDia(v, al.id, m, c.id, d), hs = evState(evMap(v, al.id, m)[c.id]); return `<td><button class="go-c ${s === 1 ? 'ok' : s === 0 ? 'no' : ''}" data-a="go-c" data-aid="${esc(al.id)}" data-c="${esc(c.id)}" aria-label="${esc(nome2(al.nome))}: ${esc(c.txt)}">${s === 1 ? '✓' : s === 0 ? '✗' : ''}${hs ? `<i class="go-h ${hs}"></i>` : ''}</button></td>`; };
   const body = `<div class="go">${ms.length > 1 ? `<div class="chips">${ms.map(x => `<button class="chip ${x === m ? 'on' : ''}" data-a="go-m" data-m="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
     <div class="chips">${gs.map(g => `<button class="chip ${g.k === GO.g ? 'on' : ''}" data-a="go-g" data-k="${g.k}">${esc(g.n)} <span class="num-t">${g.als.length}</span></button>`).join('')}</div>
-    <p class="hint" style="margin:0">Toque numa célula: ✓ conseguiu → ✗ ainda não → limpar. Toque no número de uma competência para dar ✓ a todo o grupo de uma vez. Nível observado: <b>${esc(DGN[nv].replace('Grupo ', ''))}</b>.</p>
+    <p class="hint" style="margin:0">Toque: ✓ → ✗ → limpar. Nível observado: <b>${esc(DGN[nv].replace('Grupo ', ''))}</b>.</p>
     ${cs.length && G.als.length ? `<div class="tbl-wrap"><table class="go-t"><thead><tr><th class="l">Aluno</th>${cs.map((c, i) => `<th><button class="go-col" data-a="go-col" data-c="${esc(c.id)}" title="${esc(c.txt)}">${i + 1}</button></th>`).join('')}</tr></thead>
       <tbody>${G.als.map(al => `<tr><td class="go-n">${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span></td>${cs.map(c => cel(al, c)).join('')}</tr>`).join('')}</tbody></table></div>
       <ol class="go-leg">${cs.map(c => `<li>${esc(cAluno(t.ciclo, m, c))}</li>`).join('')}</ol>` : '<p class="muted">Sem alunos ou competências neste grupo.</p>'}</div>`;
@@ -6989,16 +6989,16 @@ function vRubricas(t) {
   const v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
   if (!us.includes(UI.rubSel)) UI.rubSel = us[0] || null;
   let h = `<div class="chips">${us.map(id => `<button class="chip ${id === UI.rubSel ? 'on' : ''}" data-a="rb-sel" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}<button class="chip add" data-a="rb-usar">+ Usar rúbrica</button><button class="chip" data-a="rb-lib">Biblioteca</button></div>`;
-  if (!UI.rubSel) return h + `<div class="card empty">${ART}<h3>Sem rúbricas neste período</h3><p>Use uma rúbrica para avaliar trabalhos, apresentações, coreografias, arbitragem ou o que quiser, com descritores claros para cada nível. Há modelos prontos e pode criar os seus.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
+  if (!UI.rubSel) return h + `<div class="card empty">${ART}<h3>Sem rúbricas neste período</h3><p>Para trabalhos, apresentações, coreografias… Use um modelo ou crie o seu.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
   const R = rubById(UI.rubSel), als = alunosOf(t), con = v.rubCon === R.id, AB = nivAbrs(R);
   h += `<div class="rb-bar"><button class="btn sm" data-a="rb-ver">Ver descritores</button><button class="btn sm" data-a="rb-print">Imprimir</button><label class="cli small"><input type="checkbox" data-in="rb-con"${con ? ' checked' : ''}> Conta como nota de Conhecimentos</label><span class="sp"></span><button class="btn sm danger" data-a="rb-tirar">Retirar deste período</button></div>`;
-  if (con) h += `<p class="hint" style="margin:0">Quando um aluno tiver todos os critérios avaliados, a nota desta rúbrica passa a ser a sua nota de Conhecimentos.</p>`;
+  if (con) h += `<p class="hint" style="margin:0">Substitui a nota de Conhecimentos.</p>`;
   h += `<div class="tbl-wrap"><table class="rb-t"><thead><tr><th class="l">Aluno</th>${R.crit.map(c => `<th title="${esc(c.n)}"><span class="rb-cn">${esc(c.n)}</span><span class="muted">${c.p}%</span></th>`).join('')}<th>Nota</th></tr></thead><tbody>`;
   als.forEach(al => { const sel = rubSel(v, R.id, al.id), au = rubAut(v, R.id, al.id), r = rubNota(R, sel);
     h += `<tr><td class="l nm">${esc(al.num ?? '')} ${esc(nome2(al.nome))}</td>${R.crit.map(c => { const l = nivOk(R, sel[c.id]) ? sel[c.id] : null, a = au && nivOk(R, au[c.id]) ? au[c.id] : null;
       return `<td><button class="rb-c ${l != null ? 'l' + Math.round(l / Math.max(1, R.niv.length - 1) * 3) : ''}" data-a="rb-c" data-aid="${esc(al.id)}" data-c="${esc(c.id)}" aria-label="${esc(al.nome)}: ${esc(c.n)}${l != null ? ', ' + esc(R.niv[l].n) : ''}">${l != null ? esc(AB[l]) : '·'}${a != null && a !== l ? `<i class="rb-au" title="O aluno escolheu ${esc(R.niv[a].n)}">${esc(AB[a])}</i>` : ''}</button></td>`; }).join('')}
       <td class="rb-n ${r.v != null && r.v < 10 ? 'low' : ''}">${r.v == null ? '—' : f1(r.v)}${r.v != null && !r.completo ? '<span class="muted">*</span>' : ''}</td></tr>`; });
-  h += `</tbody></table></div><p class="hint">Toque numa célula para escolher o nível pelos descritores; passa logo ao aluno seguinte. * = faltam critérios. As letras pequenas mostram o que o aluno escolheu na autoavaliação (Turma › Aulas › Modo aluno › Rúbrica), quando é diferente.</p>`;
+  h += `</tbody></table></div><p class="hint">Toque numa célula para escolher o nível. * = faltam critérios. Letra pequena: autoavaliação.</p>`;
   return h;
 }
 let RBC = null;
@@ -7033,7 +7033,7 @@ function sheetRubEd(R) {
     ${R.crit.map((c, i) => `<div class="card form rb-cr"><div class="rb-crh"><input type="text" data-rb="c-n" data-i="${i}" value="${esc(c.n)}" placeholder="Critério" aria-label="Critério ${i + 1}"><label class="small">Peso <input type="number" min="1" max="100" data-rb="c-p" data-i="${i}" value="${c.p}" aria-label="Peso em %"> %</label><button class="icon-btn" data-a="rb-cdel" data-i="${i}" aria-label="Retirar critério">×</button></div>
       ${R.niv.map((n, j) => `<label class="rb-d"><span>${esc(n.n)}</span><textarea rows="2" data-rb="c-d" data-i="${i}" data-j="${j}" aria-label="${esc(c.n)}: ${esc(n.n)}">${esc(c.d[j] || '')}</textarea></label>`).join('')}</div>`).join('')}
     <button class="btn" data-a="rb-cadd">+ Critério</button>
-    <p class="hint" style="margin:0">Os pesos não precisam de somar 100: a nota é a média pesada dos níveis. Escreva os descritores como o que o aluno faz ("Executa a sequência sem paragens"), para servirem também na autoavaliação.</p></div>`;
+    <p class="hint" style="margin:0">Descreva o que o aluno faz ("Executa sem paragens").</p></div>`;
   const novo = !(CFG.rub || []).some(x => x.id === R.id), foot = `${novo ? '<button class="btn" data-a="rb-lib">Cancelar</button>' : '<button class="btn danger" data-a="rb-del">Apagar</button>'}<button class="btn primary" data-a="rb-save">Guardar</button>`;
   if ($('#sheet').hidden) openSheet(novo ? 'Nova rúbrica' : 'Editar rúbrica', body, foot); else updSheet(body, foot);
 }
@@ -7066,7 +7066,7 @@ KIN.rub = 'Rúbrica';
   if (!KI || KI.act !== 'rub') return; const t = turma(), v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
   if (!us.includes(KI.rub)) KI.rub = us[0] || null; const f = $('#sheet .form'); if (!f) return;
   f.querySelectorAll('.chips').forEach(x => x.remove());
-  f.insertAdjacentHTML('beforeend', us.length ? `<p class="hint">Cada aluno lê os descritores de cada critério, escritos como o que faz, e escolhe o nível em que se vê. Aparece ao lado da sua avaliação em Avaliar › Rúbricas.</p><div class="chips">${us.map(id => `<button class="chip ${id === KI.rub ? 'on' : ''}" data-a="ki-rub" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}</div>` : '<p class="hint">Ainda não há rúbricas em uso neste período: escolha uma em Avaliar › Rúbricas.</p>'); }; }
+  f.insertAdjacentHTML('beforeend', us.length ? `<p class="hint">Cada aluno escolhe o nível em que se vê.</p><div class="chips">${us.map(id => `<button class="chip ${id === KI.rub ? 'on' : ''}" data-a="ki-rub" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}</div>` : '<p class="hint">Ainda não há rúbricas em uso neste período: escolha uma em Avaliar › Rúbricas.</p>'); }; }
 { const _kr = kiRender; kiRender = function () {
   if (!(KI && KI.act === 'rub' && KI.aid && !KI.fim)) return _kr();
   const t = S.turmas[KI.t], R = rubById(KI.rub), al = alunosOf(t).find(x => x.id === KI.aid), el = kiEl();
@@ -7312,9 +7312,9 @@ function vGoogleDrive() {
   if (Store.mode === 'cloud') return '';
   const e = gdEstado(), cid = gdCid();
   const linha = {
-    ok:[`Tudo guardado no Google Drive`, `Última cópia ${gdHa(GD.ultimo)}${GD.t && GD.t.email ? ' · ' + esc(GD.t.email) : ''}. Não precisa de fazer nada: o caderno guarda sozinho.`],
+    ok:[`Tudo guardado no Google Drive`, `Última cópia ${gdHa(GD.ultimo)}${GD.t && GD.t.email ? ' · ' + esc(GD.t.email) : ''}.`],
     busy:['A guardar no Google Drive…', 'Pode continuar a trabalhar.'],
-    exp:['É preciso voltar a ligar', 'Por segurança, a Google pede para confirmar de vez em quando. Um toque e fica resolvido.'],
+    exp:['É preciso voltar a ligar', 'A Google pede confirmação de vez em quando.'],
     erro:['Não foi possível guardar', esc(GD.erro || '')]
   };
   let h = `<div class="sec-h"><h2>Google Drive</h2></div>`;
@@ -7323,15 +7323,15 @@ function vGoogleDrive() {
     h += `<div class="card gd-st ${e}"><div class="gd-ic">${GD_IC[gdIcK(e)]}</div><div><b>${t}</b><p class="small">${s}</p></div></div>
       <div class="btn-row gd-acts">${e === 'exp' ? '<button class="btn primary" data-a="gd-entrar">Voltar a ligar</button>' : `<button class="btn${e === 'erro' ? ' primary' : ''}" data-a="gd-agora"${e === 'busy' ? ' disabled' : ''}>${e === 'erro' ? 'Tentar de novo' : 'Guardar agora'}</button>`}
         ${navigator.share ? '<button class="btn" data-a="gd-outro">Ligar outro aparelho</button>' : ''}</div>
-      <details class="desc gd-mais"${UI.gdMais ? ' open' : ''}><summary>Mais opções</summary><p class="hint">As cópias ficam na pasta <b>Caderno EF</b> do seu Google Drive: uma por aparelho, a mais recente e uma por cada dia da semana. Os outros aparelhos ligados à mesma conta juntam sozinhos as alterações deste.</p>
+      <details class="desc gd-mais"${UI.gdMais ? ' open' : ''}><summary>Mais opções</summary><p class="hint">Pasta <b>Caderno EF</b> no seu Google Drive.</p>
         <div class="btn-row"><button class="btn" data-a="gd-rec">Recuperar do Google Drive</button><button class="btn ghost" data-a="gd-sair">Desligar este aparelho</button></div></details>`;
     return h;
   }
   h += `<div class="card gd-hero"><div class="gd-ic">${GD_IC.off}</div><div><b>Guarde o caderno no seu Google Drive</b>
-      <p class="small">Fica igual no telemóvel e no computador e nunca perde os registos, mesmo que perca o aparelho. Depois de ligar, não precisa de fazer mais nada.</p></div></div>`;
+      <p class="small">O mesmo caderno no telemóvel e no computador, sempre com cópia.</p></div></div>`;
   if (cid) return h + `<div class="btn-row gd-acts"><button class="btn primary big" data-a="gd-entrar">Ligar ao Google Drive</button></div>
       <p class="hint">Abre a página da Google para escolher a conta e autorizar. Faça o mesmo em cada aparelho, com a mesma conta.</p>`;
-  return h + `<div class="card form"><p class="small" style="margin:0"><b>Primeira vez:</b> é preciso preparar a sua conta Google uma única vez (cerca de 10 minutos, no computador). Depois disso, em cada aparelho basta um toque.</p>
+  return h + `<div class="card form"><p class="small" style="margin:0"><b>Primeira vez:</b> prepare a conta Google (10 min, no computador).</p>
       <details class="desc"><summary>Preparar a conta Google (passo a passo)</summary><ol class="small sync-ol">
         <li>No computador, abra <b>console.cloud.google.com</b> com a sua conta Gmail e aceite os termos.</li>
         <li><b>Selecionar projeto › Novo projeto</b>, nome <b>Caderno EF</b>, <b>Criar</b>, e selecione-o.</li>

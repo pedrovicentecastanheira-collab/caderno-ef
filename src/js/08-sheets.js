@@ -65,7 +65,7 @@ function sheetTurma(x) {
 }
 
 function sheetPaste() {
-  openSheet('Colar lista de alunos', `<div class="form"><p class="hint">Uma linha por aluno. Pode colar diretamente do Excel. Formato: <b>n.º; nome; sexo (F/M); idade a 31 de dezembro</b> (também aceita a data de nascimento). Só o nome é obrigatório.</p>
+  openSheet('Colar lista de alunos', `<div class="form"><p class="hint">Uma linha por aluno (pode colar do Excel): <b>n.º; nome; sexo; idade a 31/12</b>. Só o nome é obrigatório.</p>
     <textarea id="paste-txt" style="min-height:200px" placeholder="1; Ana Martins; F; 12/03/2013&#10;2; Bruno Costa; M; 2013-07-30&#10;3; Carla Sousa"></textarea></div>`,
     `<button class="btn primary" data-a="paste-go">Adicionar alunos</button>`);
 }

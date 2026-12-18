@@ -29,7 +29,7 @@ function pkgResumo(k, P) {
 function vPartilha() {
   const P = pkgBuild();
   return `<div class="sec-h"><h2>Partilha com o grupo de EF</h2></div><div class="card form">
-    <p class="hint" style="margin:0">Exporte os critérios combinados no grupo para um ficheiro e envie-o aos colegas (email, Teams, Drive). Quem o importar escolhe o que aplica. O pacote não leva alunos, fotografias nem notas.</p>
+    <p class="hint" style="margin:0">Envie aos colegas os critérios do grupo. Não leva alunos nem notas.</p>
     <div class="list">${PKG_PARTES.map(([k, n]) => { const r = pkgResumo(k, P); return `<div class="li"><span class="who"><b>${n}</b><span class="small muted">${r ? esc(r) : 'nada para partilhar'}</span></span></div>`; }).join('')}</div>
     <div class="btn-row"><button class="btn primary" data-a="pkg-exp">Exportar pacote</button><button class="btn" data-a="pkg-imp">Importar pacote de um colega</button></div></div>`;
 }
@@ -38,7 +38,7 @@ function sheetPkg() {
   const P = PKG.P, sel = PKG.sel;
   const body = `<div class="form"><p>Pacote de <b>${esc(P.autor || 'um colega')}</b>${P.escola ? ' · ' + esc(P.escola) : ''} · ${esc(fmtDate(P.data, {day:'numeric', month:'long', year:'numeric'}))}</p>
     ${PKG_PARTES.map(([k, n]) => { const r = pkgResumo(k, P); return r ? `<label class="cli"><input type="checkbox" data-in="pkg-p" data-k="${k}"${sel[k] ? ' checked' : ''}> <span><b>${n}</b><br><span class="hint">${esc(r)}</span></span></label>` : ''; }).join('')}
-    <p class="hint">Indicadores, planificações e matérias da avaliação inicial aplicam-se às suas turmas do mesmo ano: juntam-se aos que já existem, sem apagar nada. Planos de período só entram onde ainda não há plano. As regras de cálculo substituem as atuais.</p></div>`;
+    <p class="hint">Junta-se ao que já tem; só as regras de cálculo substituem as atuais.</p></div>`;
   openSheet('Importar critérios do grupo', body, `<button class="btn primary" data-a="pkg-go">Aplicar</button>`);
 }
 function pkgApply(P, sel) {

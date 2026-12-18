@@ -68,7 +68,7 @@ function vWizard() {
     <div class="field"><label for="w-ano">Ano letivo</label><input id="w-ano" type="text" data-in="cfg-ano" value="${esc(CFG.ano)}"></div>
     ${CFG.per.slice(0, CFG.nper).map((x, i) => `<div class="grid2"><div class="field"><label>${perLabel(i + 1, true)}: início</label><input type="date" data-in="per" data-i="${i}" data-k="ini" value="${esc(x.ini)}"></div><div class="field"><label>fim</label><input type="date" data-in="per" data-i="${i}" data-k="fim" value="${esc(x.fim)}"></div></div>`).join('')}
     <button class="btn primary" data-a="wiz" data-s="2">Continuar</button></div>`;
-  else if (st === 2) h += `<h1>A primeira turma</h1><p>Importe a lista exportada do programa da escola (GIAE, Inovar…) com n.º, nome, sexo e idade a 31 de dezembro (ou data de nascimento). Também pode começar com uma turma vazia ou experimentar com uma turma de exemplo.</p>
+  else if (st === 2) h += `<h1>A primeira turma</h1><p>Importe a lista do programa da escola, comece vazia ou experimente com um exemplo.</p>
     <div class="btn-row"><button class="btn primary" data-a="xls-import">Importar do Excel</button><button class="btn" data-a="turma-new">Criar turma vazia</button><button class="btn" data-a="demo">Turma de exemplo</button></div><button class="link" data-a="wiz" data-s="1">‹ Voltar</button>`;
   return h + `<p class="note">${esc(storageNote())}</p></div>`;
 }
