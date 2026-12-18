@@ -168,7 +168,7 @@ test('relatório individual em PDF', async ({page, browserName}, ti) => {
 });
 
 test('importar turmas do Excel', async ({page}) => {
-  await page.goto('/'); await page.waitForFunction(() => window.XLSX);
+  await page.goto("/"); await page.evaluate(() => xlsxCarregar());
   await page.evaluate(() => {
     const rows = [['Nº', 'Nº Processo', 'Nome do Aluno', 'Sexo', 'Data Nasc.', 'Turma'], [1, 5001, 'ANA DA SILVA', 'F', '12/03/2013', '7B'], [2, 5002, 'BRUNO COSTA', 'M', '30/07/2013', '7B'], [1, 6001, 'DIOGO PIRES', 'M', '01/02/2012', '8A']];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Alunos');
@@ -180,7 +180,7 @@ test('importar turmas do Excel', async ({page}) => {
 });
 
 test('importar turmas com códigos sem ano (A1, E1): o ano escolhe-se ou vem da coluna Ano', async ({page}) => {
-  await page.goto('/'); await page.waitForFunction(() => window.XLSX && typeof CFG !== 'undefined' && CFG);
+  await page.goto("/"); await page.evaluate(() => xlsxCarregar()); await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG);
   const enviar = rows => page.evaluate(rows => {
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Alunos');
     const dt = new DataTransfer(); dt.items.add(new File([XLSX.write(wb, {bookType: 'xlsx', type: 'array'})], 'turmas.xlsx'));
@@ -1205,4 +1205,58 @@ test('segurança e ocorrências, material emprestado, saúde na ficha do aluno e
   await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', 'https://player.vimeo.com/video/123456');
   expect(await page.evaluate(() => Object.keys(CFG.vids).some(k => k.includes('|ex:')))).toBe(true);
   await page.click('#proj [data-a="vd-modo"][data-k="comp"]'); await expect(page.locator('#proj .vd-sem')).toBeVisible();
+});
+
+test('acessibilidade: aparência, janelas com teclado, ouvir, leitura fácil, aplicar a vários e pesquisa que faz', async ({page}) => {
+  await demo(page);
+  // aparência: espaço entre linhas, símbolos e animações
+  expect(await page.evaluate(() => vAparencia())).toContain('Espaço entre linhas');
+  await page.evaluate(() => { A.ver({dataset:{k:'esp', v:'amplo'}}); A.ver({dataset:{k:'mov', v:'reduzido'}}); });
+  await expect(page.locator('body')).toHaveClass(/lin-amplo/); await expect(page.locator('body')).toHaveClass(/simb/); await expect(page.locator('body')).toHaveClass(/semmov/);
+  await page.evaluate(() => { A.ver({dataset:{k:'simb', v:'nao'}}); }); await expect(page.locator('body')).not.toHaveClass(/simb/);
+  // janela: o foco entra, Tab fica lá dentro, Esc fecha e o foco volta ao botão
+  await page.evaluate(() => { UI.tab = 'turma'; UI.tsub = 'alunos'; UI.aluno = null; render(); });
+  await page.locator('#main [data-a="av-open"]').focus(); await page.keyboard.press('Enter');
+  await expect(page.locator('#sheet')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => $('#sheet').contains(document.activeElement))).toBe(true);
+  for (let i = 0; i < 60; i++) await page.keyboard.press('Tab');
+  await expect.poll(() => page.evaluate(() => $('#sheet').contains(document.activeElement))).toBe(true);
+  // aplicar a vários: presença, atitude, conhecimentos, competência e frase
+  const [a1, a2] = await page.evaluate(() => alunosOf(turma()).slice(0, 2).map(a => a.id));
+  await page.click(`#sheet [data-a="av-al"][data-id="${a1}"]`); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
+  await expect(page.locator('#sheet [data-a="av-go"]')).toContainText('2 alunos');
+  await page.click('#sheet [data-a="av-v"][data-v="A"]'); await page.click('#sheet [data-a="av-go"]');
+  expect(await page.evaluate(([x, y]) => { const a = aulasOf(turma().id).filter(z => z.data === today()).pop(); return [a.presencas[x], a.presencas[y], counts(turma(), UI.p, x).A >= 1]; }, [a1, a2])).toEqual(['A', 'A', true]);
+  await page.click('#main [data-a="av-open"]');
+  await page.click(`#sheet [data-a="av-al"][data-id="${a1}"]`); await page.click('#sheet [data-a="av-acao"][data-k="con"]');
+  await page.fill('#av-con', '15'); await page.click('#sheet [data-a="av-go"]');
+  expect(await page.evaluate(x => avalOf(turma().id, UI.p).con[x], a1)).toBe(15);
+  await page.click('#main [data-a="av-open"]'); await page.click(`#sheet [data-a="av-al"][data-id="${a1}"]`);
+  await page.click('#sheet [data-a="av-acao"][data-k="obs"]'); await page.fill('#av-obs', 'Ajuda os colegas.'); await page.click('#sheet [data-a="av-go"]');
+  expect(await page.evaluate(x => avalOf(turma().id, UI.p).obs[x], a1)).toContain('Ajuda os colegas.');
+  await page.click('#main [data-a="av-open"]'); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
+  await page.click('#sheet [data-a="av-acao"][data-k="ev"]');
+  const cid = await page.locator('#sheet [data-in="av-c"] option:nth-child(2)').getAttribute('value');
+  await page.selectOption('#sheet [data-in="av-c"]', cid); await page.click('#sheet [data-a="av-go"]');
+  expect(await page.evaluate(([x, c]) => JSON.stringify(evMap(avalOf(turma().id, periodOf(today())), x, AV.m)[c] || []), [a2, cid])).toContain(await page.evaluate(() => today()));
+  await page.click('#main [data-a="av-open"]'); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
+  await page.click('#sheet [data-a="av-acao"][data-k="ati"]'); await page.click('#sheet [data-a="av-v"][data-v="3"]'); await page.click('#sheet [data-a="av-go"]');
+  expect(await page.evaluate(x => avalOf(turma().id, UI.p).av[x][AV.dom], a2)).toBe(3);
+  // Esc fecha e devolve o foco
+  await page.locator('#main [data-a="av-open"]').focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  await expect(page.locator('#sheet')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.dataset.a)).toBe('av-open');
+  // pesquisa que faz: «falta <nome>»
+  const nome = await page.evaluate(() => alunosOf(turma())[4].nome.split(' ')[0]);
+  const r = await page.evaluate(n => pesqRes('falta ' + n).filter(x => x.k === 'cmd').map(x => x.txt), nome);
+  expect(r[0]).toContain('Marcar falta hoje');
+  await page.evaluate(n => pesqIr(pesqRes('falta ' + n).find(x => x.k === 'cmd')), nome);
+  expect(await page.evaluate(n => { const al = turma().alunos.find(a => a.nome.split(' ')[0] === n); const a = aulasOf(turma().id).filter(z => z.data === today()).pop(); return a.presencas[al.id]; }, nome)).toBe('F');
+  // Enter passa ao seguinte; leitura fácil; ouvir
+  expect(await page.evaluate(() => vAvaliar(turma()).match(/data-in="(fit|con)"(?! enterkeyhint)/g))).toBeNull();
+  await page.evaluate(() => { DA.lf = true; printDoc('Documentos dos alunos', '<div class="ra-h"><b>Voleibol</b></div><p>x</p>'); });
+  await expect(page.locator('#print .lf')).toHaveCount(1);
+  await page.keyboard.press('Escape'); await expect(page.locator('body')).not.toHaveClass(/printing/);
+  // sumário sem plano: matérias da aula
+  expect(await page.evaluate(() => sumDoPlano({turmaId: turma().id, data: today(), materias: [matsOf(turma(), UI.p)[0]]}))).toContain(await page.evaluate(() => matsOf(turma(), UI.p)[0]));
 });
