@@ -1113,7 +1113,7 @@ test('documentos dos alunos num só sítio; FITescola mostra a zona e a nota ao 
   // FITescola: ao escrever o resultado aparece logo a zona e a nota de Aptidão Física
   const al = await page.evaluate(() => { const t = turma(), v = avalOf(t.id, UI.p); v.fit = {}; touchAval(v); const al = alunosOf(t).find(x => x.sexo && fitRef('vaivem', x.sexo, idadeDe(x))); return {id:al.id, zs:fitRef('vaivem', al.sexo, idadeDe(al)).zs}; });
   await page.evaluate(id => { UI.tab = 'avaliar'; UI.avMode = 'grelha'; UI.glay = 'tabela'; SEL = {aid:id, k:'f:vaivem'}; render(); }, al.id);
-  await expect(page.locator('#fz')).toContainText('Sem zona');
+  await expect(page.locator('#fz')).toContainText('Sem zona'); await expect(page.locator('#fz .fz-q')).toContainText(/anos · ZS/);
   await page.fill('#ged-num', String(al.zs + 1));
   await expect(page.locator('#fz .zone')).toHaveText(/Zona (Saudável|Atlética)/);
   await expect(page.locator('#fz')).toContainText(/Aptidão física: \d/);

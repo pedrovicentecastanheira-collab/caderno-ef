@@ -4,7 +4,9 @@
 function fzHtml(t, al, f) {
   const v = avalOf(t.id, UI.p), age = idadeDe(al), z = zoneOf(f, al, age, v), r = calc(t, UI.p, al);
   const nz = FIT.filter(x => r.zones[x.k] != null && r.zones[x.k] >= 1).length, nt = FIT.filter(x => r.zones[x.k] != null).length;
-  return `<span class="zone ${z != null ? 'z' + z : ''}">${z != null ? ZN[z] : 'Sem zona'}</span><span class="fz-n">Aptidão física: <b class="num-t">${r.APF == null ? '—' : f1(r.APF)}</b><span class="muted"> · ${nz} de ${nt} ${nt === 1 ? 'teste' : 'testes'} na Zona Saudável</span></span>`;
+  const ref = f.bool ? null : fitRef(f.k, al.sexo, age), falta = !f.bool && (!al.sexo || !temIdade(al));
+  const quem = falta ? 'Falta indicar o sexo e a idade a 31 de dezembro do aluno' : `${al.sexo === 'F' ? 'Rapariga' : 'Rapaz'}, ${age} anos` + (ref ? ` · ZS ${f.dir > 0 ? '≥' : '≤'} ${String(ref.zs).replace('.', ',')}${ref.za != null ? ' · ZA ' + (f.dir > 0 ? '≥ ' : '≤ ') + String(ref.za).replace('.', ',') : ''}` : f.bool ? '' : ' · sem tabela para esta idade: escolha a zona à mão');
+  return `<span class="fz-q small muted">${esc(quem)}</span><span class="zone ${z != null ? 'z' + z : ''}">${z != null ? ZN[z] : 'Sem zona'}</span><span class="fz-n">Aptidão física: <b class="num-t">${r.APF == null ? '—' : f1(r.APF)}</b><span class="muted"> · ${nz} de ${nt} ${nt === 1 ? 'teste' : 'testes'} na Zona Saudável</span></span>`;
 }
 function fzAtualizar() {
   const el = $('#fz'), t = turma(); if (!el || !t) return;
@@ -17,6 +19,7 @@ function fzAtualizar() {
   if (!col || !col.f || !al || !el || !gEditable(col, al)) return;
   const ref = el.querySelector('.ged-num, .gbr'); if (!ref) return;
   ref.insertAdjacentHTML('afterend', `<div class="fz" id="fz" data-aid="${esc(al.id)}" data-f="${col.f.k}" role="status" aria-live="polite">${fzHtml(t, al, col.f)}</div>`);
+  const nx = $('#fz').nextElementSibling; if (nx && nx.matches('p.hint') && /anos|sexo|idade/.test(nx.textContent)) nx.remove();
   document.documentElement.style.setProperty('--ged-h', $('#ged').offsetHeight + 'px'); }; }
 { const _gs = gSet; gSet = function (c, col, al, val) { const r = _gs(c, col, al, val); if (col && col.f) setTimeout(fzAtualizar, 0); return r; }; }
 // lista por domínio (Aptidão física): a nota ao lado da zona
