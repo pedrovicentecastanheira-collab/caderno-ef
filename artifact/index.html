@@ -13,8 +13,8 @@
   --lv1:var(--bad); --lv2:var(--warn); --lv3:var(--accent); --lv4:var(--ok);
   --bg:#EDF0F4; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#13202D; --muted:#5A6879; --line:#D8DFE7;
   --accent:#1C55CF; --accent-ink:#FFFFFF; --accent-soft:#E1E9FA;
-  --ok:#1C7C46; --ok-soft:#DCF0E3; --bad:#BF352D; --bad-soft:#F8E0DD;
-  --warn:#9C620E; --warn-soft:#F6EAD2; --mat:#7142B8; --mat-soft:#ECE3F8; --dis:#647283; --dis-soft:#E5E9EE;
+  --ok:#17703E; --ok-soft:#DCF0E3; --bad:#AE2E27; --bad-soft:#F8E0DD;
+  --warn:#87540B; --warn-soft:#F6EAD2; --mat:#7142B8; --mat-soft:#ECE3F8; --dis:#56636F; --dis-soft:#E5E9EE;
   --v1:#2a78d6; --v2:#eb6834; --v3:#1baf7a; --v4:#eda100; --v5:#e87ba4; --v6:#008300; --v7:#6250d6; --v8:#e34948; --q1:#86b6ef; --q2:#3987e5; --q3:#1c5cab; --q4:#0d366b; --st-good:#0ca30c; --st-crit:#d03b3b; --st-warn:#fab219; --v-none:#C9D0D8;
   --shadow:0 1px 2px rgba(19,32,45,.06),0 6px 18px rgba(19,32,45,.07);
   --scrim:rgba(14,22,32,.45);
@@ -1165,6 +1165,37 @@ body.pav .go-c{width:56px;height:56px}
 /* aviso de cópia */
 .copia-av{border-left:4px solid var(--warn);background:var(--warn-soft)}
 .copia-av p{margin:4px 0 8px}
+/* relatórios rápidos */
+.ata-txt{width:100%;min-height:50vh;font-size:13px;line-height:1.45}
+.com-l{display:flex;flex-direction:column;gap:12px}
+.com-r textarea{width:100%;font-size:14px}
+.com-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.com-h .tag{margin-left:auto}
+.evo-svg{width:100%;height:auto;display:block}
+.evo-ax{font-size:10px;fill:var(--muted)}
+.evo-m{font-size:11px;fill:var(--ink)}
+.evo-g{stroke:var(--line);stroke-width:1}
+.evo-l{stroke-width:4;stroke-linecap:round;stroke:var(--ok)}
+.evo-l.down{stroke:var(--bad)}
+circle.evo-a{fill:var(--surface);stroke:var(--muted);stroke-width:2}
+circle.evo-b{fill:var(--accent)}
+.evo-leg{display:flex;gap:14px;margin-bottom:4px;color:var(--muted)}
+.evo-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.evo-leg i.evo-a{border:2px solid var(--muted);box-sizing:border-box}
+.evo-leg i.evo-b{background:var(--accent)}
+.evo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.evo-c{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--surface-2)}
+.evo-c.up{background:var(--ok-soft);color:var(--ok)}
+.evo-c.down{background:var(--bad-soft);color:var(--bad)}
+/* acessibilidade: toques com pelo menos 40 px e contraste nos ícones de alerta em modo escuro */
+.sug button{min-height:40px}
+.sync-url input{min-height:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .alrt .ai{color:var(--bg)}}
+:root[data-theme="dark"] .alrt .ai{color:var(--bg)}
+/* ícone da matéria no seletor de coluna */
+.gcnav:has(.gc-ic){grid-template-columns:44px 30px 1fr 44px}
+.gc-ic{display:grid;place-items:center}
+.gc-ic .si{width:24px;height:24px;margin:0}
 </style>
 
 <style>body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--surface)}</style>
@@ -5979,7 +6010,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'eda6532a';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'b3464e4e';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -7507,4 +7538,88 @@ function diasSemCopia() { const lb = lastBackup(); return lb ? Math.floor((new D
     <div class="btn-row">${liga ? '<button class="btn primary" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn primary" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="btn" data-a="backup">Guardar ficheiro</button>'}</div></div>`;
   const j = h.indexOf('</h1></div>', h.indexOf('class="hello"')); if (j < 0) return h; const i = j + 11; return h.slice(0, i) + aviso + h.slice(i);
 }; }
+/* ---------- relatórios num toque: resumo para a ata, evolução inicial → atual, comentários da pauta ---------- */
+const listaPT = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : (xs[0] || '');
+async function copiarTxt(txt, ok) { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { const ta = $('#sh-txt'); if (ta) { ta.select(); toast('Selecionado: copie com Ctrl+C ou «Copiar».'); } } }
+
+/* 10. Resumo para o conselho de turma (texto para colar na ata) */
+function ataTexto(t, p) {
+  const rows = alunosOf(t).map(al => ({al, r:calc(t, p, al)})), fins = rows.map(x => x.r.FIN).filter(x => x != null);
+  const med = fins.length ? (fins.reduce((a, b) => a + b, 0) / fins.length).toFixed(1).replace('.', ',') : '—';
+  const risco = rows.filter(x => x.r.EST === 'Não apto' || x.r.c.F >= 3), dest = rows.filter(x => x.r.FIN != null && x.r.FIN >= 17);
+  const L = [`${t.nome} · Educação Física · ${perLabel(p)}`, `${rows.length} alunos · ${rows.filter(x => x.r.EST === 'Apto').length} aptos · ${rows.filter(x => x.r.EST === 'Não apto').length} não aptos · média ${med}`, ''];
+  L.push('Alunos em risco: ' + (risco.length ? risco.map(x => `${x.al.nome} (${[x.r.EST === 'Não apto' ? 'não apto' : '', x.r.c.F >= 3 ? x.r.c.F + ' faltas' : ''].filter(Boolean).join(', ')})`).join('; ') : 'nenhum') + '.');
+  L.push('Destaques: ' + (dest.length ? listaPT(dest.map(x => x.al.nome)) : 'nenhum') + '.', '');
+  rows.forEach(({al, r}) => { const v = avalOf(t.id, p), obs = ((v.obs || {})[al.id] || '').trim() || obsAuto(t, p, al), n = nivel(t, r.FIN);
+    L.push(`${al.num || ''}${al.num ? '. ' : ''}${al.nome} — ${n != null ? n : r.FIN != null ? Math.round(r.FIN) : 'por avaliar'}. ${obs}`); });
+  return L.join('\n');
+}
+function sheetAta() {
+  const t = turma(), txt = ataTexto(t, UI.p);
+  openSheet('Resumo para a ata', `<div class="form"><textarea id="sh-txt" class="ata-txt" rows="14" aria-label="Resumo">${esc(txt)}</textarea></div>`, `<button class="btn primary" data-a="ata-copy">Copiar</button>`);
+}
+
+/* 12. Comentários da pauta: uma frase por aluno, sugerida e editável */
+function sheetComentarios() {
+  const t = turma(), v = avalOf(t.id, UI.p);
+  const body = `<div class="form"><p class="hint" style="margin:0">Sugeridos a partir dos níveis, faltas e atitudes. Pode editar; fica guardado no relatório do aluno.</p>
+    <div class="list com-l">${alunosOf(t).map(al => { const own = ((v.obs || {})[al.id] || '').trim(); return `<div class="com-r"><div class="com-h">${avatar(al, 'sm')}<b>${esc(al.nome)}</b>${own ? '' : '<span class="tag">sugerido</span>'}</div>
+      <textarea data-in="com-txt" data-id="${esc(al.id)}" rows="3" aria-label="Comentário de ${esc(al.nome)}">${esc(own || obsAuto(t, UI.p, al))}</textarea></div>`; }).join('')}</div></div>`;
+  openSheet('Comentários da pauta', body, `<button class="btn" data-a="com-copy">Copiar todos</button><button class="btn primary" data-a="com-gravar">Guardar todos</button>`);
+}
+function comGravar(soEditados) {
+  const t = turma(), v = avalOf(t.id, UI.p); v.obs = v.obs || {}; let n = 0;
+  document.querySelectorAll('[data-in="com-txt"]').forEach(ta => { if (soEditados && !ta.dataset.mexeu) return; const x = ta.value.trim(); if (x) { if (v.obs[ta.dataset.id] !== x) { v.obs[ta.dataset.id] = x; n++; } } else if (v.obs[ta.dataset.id]) { delete v.obs[ta.dataset.id]; n++; } });
+  if (n) touchAval(v); return n;
+}
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.in === 'com-txt') el.dataset.mexeu = '1'; });
+document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'com-txt') comGravar(true); });
+
+/* 11. Evolução: avaliação inicial → nível atual, por matéria (turma) e por aluno */
+function evolDados(t) {
+  const ai = aiOf(t), als = alunosOf(t), ps = []; for (let p = 1; p <= CFG.nper; p++) ps.push(p);
+  const atual = (aid, m) => { for (const p of ps.slice().reverse()) { const x = lvOf(avalOf(t.id, p), aid, m); if (x && x.l) return x.l; } return null; };
+  const mats = (ai.mats || []).map(m => { const pares = als.map(al => ({al, a:aiLv(t, al.id, m), b:atual(al.id, m)})).filter(x => x.a && x.b && LVI(x.a) >= 0 && LVI(x.b) >= 0);
+    const avg = k => pares.length ? pares.reduce((s, x) => s + LVI(x[k]), 0) / pares.length : null;
+    return {m, n:pares.length, a:avg('a'), b:avg('b'), sub:pares.filter(x => LVI(x.b) > LVI(x.a)).length, pares}; }).filter(x => x.n);
+  return mats;
+}
+function vEvolTurma(t) {
+  const ds = evolDados(t); if (!ds.length) return '';
+  const W = 320, lh = 30, H = ds.length * lh + 28, x = i => 96 + (i / 6) * (W - 110);
+  const svg = `<svg class="evo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nível médio na avaliação inicial e agora, por matéria">
+    ${LV.map((l, i) => `<text x="${x(i)}" y="12" text-anchor="middle" class="evo-ax">${l}</text><line x1="${x(i)}" x2="${x(i)}" y1="18" y2="${H - 4}" class="evo-g"/>`).join('')}
+    ${ds.map((d, j) => { const y = 34 + j * lh; return `<text x="0" y="${y + 4}" class="evo-m">${esc(d.m.length > 14 ? d.m.slice(0, 13) + '…' : d.m)}</text>
+      <line x1="${x(d.a)}" x2="${x(d.b)}" y1="${y}" y2="${y}" class="evo-l${d.b >= d.a ? ' up' : ' down'}"/><circle cx="${x(d.a)}" cy="${y}" r="5" class="evo-a"/><circle cx="${x(d.b)}" cy="${y}" r="6" class="evo-b"/>`; }).join('')}</svg>`;
+  return `<div class="sec-h"><h2>Evolução desde a avaliação inicial</h2></div><div class="card evo">
+    <div class="evo-leg small"><span><i class="evo-a"></i>Inicial</span><span><i class="evo-b"></i>Agora</span></div>${svg}
+    <p class="small muted" style="margin:6px 0 0">${ds.map(d => `${esc(d.m)}: ${d.sub} de ${d.n} subiram`).join(' · ')}</p></div>`;
+}
+function vEvolAluno(t, al) {
+  const ds = evolDados(t).map(d => ({m:d.m, x:d.pares.find(p => p.al.id === al.id)})).filter(d => d.x); if (!ds.length) return '';
+  return `<div class="card evo-al"><b>Desde a avaliação inicial</b><div class="evo-chips">${ds.map(({m, x}) => { const s = LVI(x.b) - LVI(x.a); return `<span class="evo-c ${s > 0 ? 'up' : s < 0 ? 'down' : 'eq'}"><b>${esc(m)}</b> ${x.a} → ${x.b}${s > 0 ? ' ↑' : s < 0 ? ' ↓' : ''}</span>`; }).join('')}</div></div>`;
+}
+{ const _g = vGraficos; vGraficos = function (t) { return vEvolTurma(t) + _g(t); }; }
+{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { const h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h; const e = vEvolAluno(t, al); if (!e) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + e + h.slice(i); }; }
+
+/* entradas: Documentos e barra da pauta */
+{ const _vd = vDocs; vDocs = function (t) { return _vd(t).replace('<div class="docs">', `<div class="docs"><button class="card doc" data-a="ata-open"><b>Resumo para a ata</b><span class="hint">Alunos em risco, destaques e uma frase por aluno, pronto a colar.</span></button><button class="card doc" data-a="com-open"><b>Comentários da pauta</b><span class="hint">Uma frase por aluno, sugerida e editável.</span></button>`); }; }
+Object.assign(A, {
+  'ata-open': () => sheetAta(),
+  'ata-copy': () => copiarTxt($('#sh-txt').value, 'Resumo copiado: cole na ata.'),
+  'com-open': () => sheetComentarios(),
+  'com-gravar': () => { const n = comGravar(false); closeSheet(); render(); toast(n ? `Comentários guardados (${n}).` : 'Nada para guardar.'); },
+  'com-copy': () => { const t = turma(); copiarTxt([...document.querySelectorAll('[data-in="com-txt"]')].map(ta => { const al = alunosOf(t).find(x => x.id === ta.dataset.id); return `${al ? al.nome : ''}: ${ta.value.trim()}`; }).join('\n'), 'Comentários copiados.'); }
+});
+/* ---------- fotografias por defeito, ícone da matéria na grelha ---------- */
+// 13. Fotografias maiores na grelha ligam-se sozinhas quando pelo menos metade da turma tem fotografia (a opção em Aparência continua a mandar).
+function fotoGAuto() { const t = turma(); if (!t) return false; const als = alunosOf(t); return als.length > 0 && als.filter(al => S.fotos[al.id] && S.fotos[al.id].d).length >= als.length / 2; }
+{ const _al = applyLook; applyLook = function () { _al(); document.body.classList.toggle('fotog', UI.fotoG != null ? !!UI.fotoG : fotoGAuto()); }; }
+// 15. Ícone e cor da matéria ao lado do seletor de coluna da grelha e nas matérias da observação rápida
+function gcolIcone() {
+  document.querySelectorAll('.gcnav').forEach(nav => { const s = nav.querySelector('select[data-in="gcol"]'); if (!s) return; nav.querySelector('.gc-ic') && nav.querySelector('.gc-ic').remove();
+    const k = s.value || ''; if (!k.startsWith('m:')) return; const t = turma(); const i = document.createElement('span'); i.className = 'gc-ic'; i.setAttribute('aria-hidden', 'true'); i.innerHTML = subIcon(k.slice(2), t ? anoOf(t) : 7); s.before(i); });
+}
+{ const _r = render; render = function () { _r(); gcolIcone(); }; }
+{ const _or = obsRapida; obsRapida = function () { _or(); const t = turma(); document.querySelectorAll('#sheet [data-a="or-m"]').forEach(b => { if (!b.querySelector('.si')) b.insertAdjacentHTML('afterbegin', subIcon(b.dataset.k, t ? anoOf(t) : 7)); }); }; }
 </script>

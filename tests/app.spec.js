@@ -1037,3 +1037,35 @@ test('mais objetiva: definições em 4 grupos, outras vistas, Início essencial,
   await page.goto('/?ir=pres'); await page.waitForFunction(() => typeof UI !== 'undefined' && UI.tsub === 'aula');
   expect(await page.evaluate(() => [UI.mstep, location.search])).toEqual(['durante', '']);
 });
+
+test('relatórios num toque: resumo para a ata, comentários da pauta e evolução desde a avaliação inicial', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { const t = turma(), ai = aiOf(t); ai.mats = ['Voleibol']; t.alunos.forEach(al => { ai.lv[al.id] = {Voleibol:'NI'}; }); Store.save('turmas', t); });
+  await go(page, 'relatorios'); await page.click('[data-a="pview"][data-k="rel"]');
+  await page.click('[data-a="ata-open"]');
+  const ata = await page.locator('#sh-txt').inputValue();
+  expect(ata).toContain('Alunos em risco'); expect(ata).toContain('Destaques');
+  expect(ata.split('\n').length).toBeGreaterThan(10);
+  await page.evaluate(() => closeSheet());
+  await page.click('[data-a="com-open"]');
+  const n = await page.locator('#sheet [data-in="com-txt"]').count(); expect(n).toBeGreaterThan(5);
+  await page.locator('#sheet [data-in="com-txt"]').first().fill('Comentário escrito à mão.');
+  await page.click('[data-a="com-gravar"]');
+  expect(await page.evaluate(() => { const t = turma(), v = avalOf(t.id, UI.p); return [v.obs[alunosOf(t)[0].id], Object.keys(v.obs).length]; })).toEqual(['Comentário escrito à mão.', n]);
+  await page.click('[data-a="pview"][data-k="graf"]');
+  await expect(page.locator('.evo-svg')).toBeVisible();
+  await expect(page.locator('.evo')).toContainText('subiram');
+  await page.evaluate(() => { UI.tab = 'turma'; UI.tsub = 'alunos'; UI.aluno = alunosOf(turma())[2].id; UI.atab = 'resumo'; render(); });
+  await expect(page.locator('.evo-al')).toContainText('Voleibol');
+});
+
+test('fotografias maiores ligam-se sozinhas com metade da turma fotografada e ícone da matéria na grelha', async ({page}) => {
+  await demo(page);
+  expect(await page.evaluate(() => document.body.classList.contains('fotog'))).toBe(false);
+  await page.evaluate(() => { const t = turma(); t.alunos.slice(0, Math.ceil(t.alunos.length / 2)).forEach(al => { S.fotos[al.id] = {id:al.id, d:'data:image/gif;base64,R0lGODlhAQABAAAAACw='}; }); render(); });
+  expect(await page.evaluate(() => document.body.classList.contains('fotog'))).toBe(true);
+  await page.evaluate(() => { UI.fotoG = false; render(); });
+  expect(await page.evaluate(() => document.body.classList.contains('fotog'))).toBe(false);
+  await page.evaluate(() => { UI.tab = 'avaliar'; UI.avMode = 'grelha'; UI.glay = 'coluna'; UI.gcol = 'm:Voleibol'; render(); });
+  await expect(page.locator('.gcnav .gc-ic svg')).toHaveCount(1);
+});
