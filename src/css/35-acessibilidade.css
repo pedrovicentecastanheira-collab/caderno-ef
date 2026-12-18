@@ -1,0 +1,32 @@
+/* espaço entre linhas amplo */
+body.lin-amplo{line-height:1.65;letter-spacing:.012em;word-spacing:.04em}
+body.lin-amplo p,body.lin-amplo .hint,body.lin-amplo li{line-height:1.7}
+/* símbolos além da cor: zonas do FITescola e notas negativas */
+body.simb .c.z0::after{content:"\2717";margin-left:3px;font-size:.78em}
+body.simb .c.z1::after{content:"\2713";margin-left:3px;font-size:.78em}
+body.simb .c.z2::after{content:"\2605";margin-left:3px;font-size:.78em}
+body.simb .c.fin-bad::after,body.simb .c.low::after,body.simb td.low::after{content:"\2193";margin-left:2px;font-size:.8em}
+body.simb .zone.z0::before{content:"\2717  "}
+body.simb .zone.z1::before{content:"\2713  "}
+body.simb .zone.z2::before{content:"\2605  "}
+/* menos movimento */
+body.semmov *,body.semmov *::before,body.semmov *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* foco sempre visível */
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sh-h h2:focus{outline:none}
+/* ouvir */
+.tts{min-width:40px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:18px;line-height:1;cursor:pointer;flex:none;vertical-align:middle;margin-right:8px}
+.ki-c{position:relative}
+.ki-c>.tts{float:right;margin:0 0 6px 8px}
+.pv-c>.tts{float:right;margin:0 0 6px 8px}
+#proj .tts{background:rgba(255,255,255,.14);color:#fff;border-color:transparent;align-self:center;margin:0 auto}
+.pass-l li>.tts{min-width:36px;min-height:36px;font-size:15px;margin-right:6px}
+/* leitura fácil (documentos para os alunos) */
+.lf{font-family:Verdana,Tahoma,'Atkinson Hyperlegible',sans-serif;font-size:1.18em;line-height:1.7;letter-spacing:.02em;word-spacing:.08em}
+.lf p,.lf li{line-height:1.75}
+.lf .ra-h b{display:inline-flex;align-items:center;gap:8px;font-size:1.15em}
+.lf .ra-h svg{width:1.4em;height:1.4em}
+.da-lf{margin-top:4px}
+/* aplicar a vários */
+.av-acoes{flex-wrap:wrap}
+.avv select{width:100%;min-height:44px}
