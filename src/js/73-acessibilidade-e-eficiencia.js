@@ -7,12 +7,26 @@ function letraDoAparelho() { try { const p = document.createElement('div'); p.st
   if (!UI.zoom) { const f = letraDoAparelho(); if (f > 1.05) b.style.zoom = String(Math.min(1.4, f)); }
   b.classList.toggle('lin-amplo', UI.esp === 'amplo'); b.classList.toggle('simb', UI.simb !== 'nao');
   b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches); }; }
+/* Ganchos partilhados (em vez de uma camada nova por módulo):
+   aposRender(fn) corre depois de cada ecrã; APAR_OPC junta opções à Aparência. */
+const POS_RENDER = [];
+const aposRender = fn => POS_RENDER.push(fn);
+let RENDER_MS = 0;
+{ const _r = render; render = function () { const t0 = performance.now(); _r(); POS_RENDER.forEach(f => { try { f(); } catch (e) { console.error(e); } }); RENDER_MS = Math.round(performance.now() - t0); }; }
+// cada opção: {k, n (título), ops:[[valor, nome]], pad (valor por omissão), dica, on/set (opcional, para valores fora do UI)}
+const APAR_OPC = [
+  {k:'esp', n:'Espaço entre linhas', ops:[['', 'Normal'], ['amplo', 'Amplo (mais fácil de ler)']]},
+  {k:'simb', n:'Símbolos além da cor', ops:[['sim', 'Sim (✓ ✗ ★)'], ['nao', 'Só cor']], pad:'sim', dica:'Zonas do FITescola, notas negativas e gráficos também com símbolo ou padrão, para quem não distingue cores ou ao sol.'},
+  {k:'mov', n:'Animações', ops:[['', 'Normais'], ['reduzido', 'Reduzidas']]}
+];
+function aparOpcHtml(o) {
+  const cur = o.on ? o.on() : (UI[o.k] || o.pad || '');
+  return `<div class="field"><span class="lbl">${esc(o.n)}</span><div class="seg block">${o.ops.map(([v, n]) => `<button ${o.set ? `data-a="apar-set" data-k="${o.k}"` : `data-a="ver" data-k="${o.k}"`} data-v="${v}" class="${cur === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${o.dica ? `<p class="hint" style="margin:4px 0 0">${esc(o.dica)}</p>` : ''}</div>`;
+}
+A['apar-set'] = el => { const o = APAR_OPC.find(x => x.k === el.dataset.k); if (o && o.set) o.set(el.dataset.v); render(); };
 { const _va = vAparencia; vAparencia = function () {
-  const opt = (k, v, n, pad) => `<button data-a="ver" data-k="${k}" data-v="${v}" class="${(UI[k] || pad || '') === v ? 'on' : ''}">${n}</button>`;
-  return _va().replace(/(<p class="hint" style="margin:0">Estas opções)/, `<div class="field"><span class="lbl">Espaço entre linhas</span><div class="seg block">${opt('esp', '', 'Normal')}${opt('esp', 'amplo', 'Amplo (mais fácil de ler)')}</div></div>
-    <div class="field"><span class="lbl">Símbolos além da cor</span><div class="seg block">${opt('simb', 'sim', 'Sim (✓ ✗ ★)', 'sim')}${opt('simb', 'nao', 'Só cor', 'sim')}</div><p class="hint" style="margin:4px 0 0">Zonas do FITescola e notas negativas também com símbolo, para quem não distingue cores ou ao sol.</p></div>
-    <div class="field"><span class="lbl">Animações</span><div class="seg block">${opt('mov', '', 'Normais')}${opt('mov', 'reduzido', 'Reduzidas')}</div></div>
-    <p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. $1`).replace('Estas opções ficam guardadas só neste aparelho.', 'Estas opções ficam só neste aparelho.'); }; }
+  return _va().replace(/(<p class="hint" style="margin:0">Estas opções)/, () => APAR_OPC.map(aparOpcHtml).join('') + '<p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. Estas opções')
+    .replace('Estas opções ficam guardadas só neste aparelho.', 'Estas opções ficam só neste aparelho.'); }; }
 
 /* 3. Janelas acessíveis: o foco entra, fica lá dentro (Tab), Esc fecha e o foco volta ao botão que a abriu */
 const FOC = {de:null};

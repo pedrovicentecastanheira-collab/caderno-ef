@@ -708,7 +708,7 @@ test('privacidade: cópias cifradas, código de acesso, arquivo, exportação se
   await page.evaluate(() => arrumar());
   expect(await page.evaluate(() => !!S.aulas.orfa)).toBe(false);
   // diagnóstico e privacidade abrem
-  await page.click('#top .gear'); await page.click('.dgr .chip:has-text("Mais")'); await page.click('.dsub [data-a="dsec"][data-k="diag"]'); await expect(page.locator('.diag')).toContainText('Versão');
+  await page.click('#top .gear'); await page.click('.dgr .chip:has-text("Mais")'); await page.click('.dsub [data-a="dsec"][data-k="diag"]'); await expect(page.locator('.diag').first()).toContainText('Versão');
   await page.click('.dgr .chip:has-text("Cópias")'); await page.click('.dsub [data-a="dsec"][data-k="priv"]'); await expect(page.locator('ul.priv')).toBeVisible();
   // código de acesso: ao voltar a abrir, pede o código
   await page.evaluate(async () => { const salt = crypto.getRandomValues(new Uint8Array(16)); localStorage.setItem('ef:pin', JSON.stringify({salt: b64(salt), hash: await pinHash('2468', salt), n: 4, min: 5})); });
@@ -1259,4 +1259,90 @@ test('acessibilidade: aparência, janelas com teclado, ouvir, leitura fácil, ap
   await page.keyboard.press('Escape'); await expect(page.locator('body')).not.toHaveClass(/printing/);
   // sumário sem plano: matérias da aula
   expect(await page.evaluate(() => sumDoPlano({turmaId: turma().id, data: today(), materias: [matsOf(turma(), UI.p)[0]]}))).toContain(await page.evaluate(() => matsOf(turma(), UI.p)[0]));
+});
+
+const linhasIdb = page => page.evaluate(() => new Promise(res => { const st = Store.tx(), a = st.getAllKeys(), b = st.getAll(); b.onsuccess = () => res(a.result.map((k, i) => ({k, e: !!(b.result[i] && b.result[i]._e), s: b.result[i] && b.result[i]._e ? '' : JSON.stringify(b.result[i])})).filter(x => /^(turmas|aulas|aval|fotos|docs|hist|cfg):/.test(x.k))); }));
+
+test('dados cifrados no aparelho com o código de acesso; ao retirar o código voltam ao normal', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => A['pin-novo']()); await page.fill('#pin-a', '135790'); await page.fill('#pin-b', '135790'); await page.click('#sheet [data-a="pin-guardar"]');
+  await expect.poll(async () => { const l = await linhasIdb(page); return l.length > 5 && l.every(x => x.e); }, {timeout: 15000}).toBe(true);
+  expect((await linhasIdb(page)).some(x => x.s.includes('Alice'))).toBe(false);
+  await page.reload(); await expect(page.locator('#lock .lk-pad')).toBeVisible();
+  for (const d of '135790') await page.click(`#lock [data-a="lk-d"][data-v="${d}"]`);
+  await expect(page.locator('#lock')).toBeHidden({timeout: 15000});
+  await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && Object.values(S.turmas).some(t => t.alunos.some(a => a.nome.startsWith('Alice'))));
+  await page.evaluate(() => { UI.tab = 'defs'; UI.dsec = 'priv'; render(); });
+  expect(await page.evaluate(() => vPrivacidade())).toContain('Dados cifrados neste aparelho');
+  // uma alteração depois de abrir também fica cifrada
+  await page.evaluate(() => { const t = turma(); t.nome = 'Turma Nova'; Store.save('turmas', t); Store.flush(); });
+  await expect.poll(async () => (await linhasIdb(page)).every(x => x.e)).toBe(true);
+  // retirar o código: dados normais outra vez
+  await page.evaluate(() => A['pin-tirar']({dataset: {armed: '1'}}));
+  await expect.poll(async () => { const l = await linhasIdb(page); return l.every(x => !x.e) && l.some(x => x.s.includes('Turma Nova')); }, {timeout: 15000}).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('ef:cdl'))).toBeNull();
+});
+
+test('cópias automáticas verificadas, aviso sem internet e saúde da app', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(async () => { const x = await cpaFazer(true); return [x.ok, (await cpaLista()).length]; });
+  expect(r).toEqual([true, 1]);
+  await page.evaluate(() => { UI.tab = 'defs'; CPAV.l = null; render(); A.dsec && A.dsec({dataset: {k: 'sync'}}); });
+  expect(await page.evaluate(async () => { CPAV.l = await cpaLista(); return vCopias(); })).toContain('Verificada');
+  expect(await page.evaluate(() => vDiagnostico())).toContain('Saúde da app');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', {get: () => false, configurable: true}); dispatchEvent(new Event('offline')); });
+  await expect(page.locator('#rede')).toContainText('Sem internet');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', {get: () => true, configurable: true}); dispatchEvent(new Event('online')); });
+  await expect(page.locator('#rede')).toBeHidden();
+});
+
+test('desfazer geral, repetir a aula anterior, atalhos, aula pelo horário e fecho guiado', async ({page}) => {
+  await demo(page);
+  await page.waitForFunction(() => DZ.pronto);
+  // aula pelo horário: às 10:00 de quarta abre a aula das 09:30
+  await page.evaluate(() => { const t = turma(); t.horario = [{d: 3, h: '09:30'}]; Store.save('turmas', t); UI.tab = 'inicio'; AUTO.feito = null; render(); aulaAuto(); });
+  await expect(page.locator('.maula')).toBeVisible();
+  // repetir o plano da aula anterior
+  await page.evaluate(() => { const t = turma(), prev = aulasOf(t.id).filter(a => a.data < today()).pop(); prev.plano = {aq: {txt: 'Corrida', min: 5}, rc: {txt: '', min: 0}, pf: [{nome: 'Passe', min: 10}]}; Store.save('aulas', prev); const a = S.aulas[UI.maula]; delete a.plano; UI.mstep = 'antes'; render(); });
+  await page.click('[data-a="rep-aula"]');
+  expect(await page.evaluate(() => S.aulas[UI.maula].plano.aq.txt)).toBe('Corrida');
+  // desfazer: muda uma presença e desfaz
+  await page.click('.ma-st [data-k="durante"]');
+  const aid = await page.locator('.ma-ps [data-a="ma-ps"]').first().getAttribute('data-aid');
+  await page.locator('.ma-ps [data-a="ma-ps"]').first().click();
+  expect(await page.evaluate(id => S.aulas[UI.maula].presencas[id], aid)).toBe('F');
+  await page.click('#dz');
+  expect(await page.evaluate(id => S.aulas[UI.maula].presencas[id] || 'P', aid)).toBe('P');
+  // atalhos
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press('?'); await expect(page.locator('#sheet')).toContainText('Atalhos de teclado');
+  await page.keyboard.press('Escape'); await page.keyboard.press('r');
+  expect(await page.evaluate(() => UI.tab)).toBe('relatorios');
+  // fecho guiado
+  expect(await page.evaluate(() => vFecho(turma()))).toMatch(/fe-guia/);
+});
+
+test('acessibilidade (2): gráficos em tabela, grelha por teclado, vibração, relatórios claros e ouvir', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { UI.tab = 'relatorios'; UI.pview = 'graf'; render(); });
+  expect(await page.evaluate(() => [...document.querySelectorAll('#main figure.vfig')].filter(f => f.querySelector('[data-tip]') && !f.querySelector('.vtab')).length)).toBe(0);
+  // grelha: Tab entra, Enter escolhe, a célula diz aluno e coluna
+  await page.evaluate(() => { UI.tab = 'avaliar'; UI.avMode = 'grelha'; UI.glay = 'tabela'; SEL = null; render(); });
+  const td = page.locator('table.gt2 td.c[tabindex="0"]');
+  await expect(td).toHaveCount(1);
+  expect(await td.getAttribute('aria-label')).toMatch(/,.*:/);
+  await td.focus(); await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => !!SEL)).toBe(true);
+  await expect(page.locator('#anunciar')).not.toBeEmpty();
+  // vibração ao marcar presença
+  await page.evaluate(() => { window._vib = 0; navigator.vibrate = () => { window._vib++; return true; }; SEL = null; maulaAbrir(turma(), today()); UI.mstep = 'durante'; render(); });
+  await page.locator('.ma-ps [data-a="ma-ps"]').first().click();
+  expect(await page.evaluate(() => window._vib)).toBeGreaterThan(0);
+  // relatório dos encarregados: como ler, sem siglas
+  const rel = await page.evaluate(() => relHtml(turma(), UI.p, alunosOf(turma())[0]));
+  expect(rel).toContain('Como ler este relatório'); expect(rel).not.toMatch(/>[^<]*\bZS\b[^<]*</);
+  // ouvir o relatório do aluno
+  await page.evaluate(() => { window._fala = ''; window.speechSynthesis.speak = u => { window._fala = u.text; }; const al = alunosOf(turma())[0]; UI.tab = 'turma'; UI.tsub = 'alunos'; UI.aluno = al.id; UI.atab = 'resumo'; render(); });
+  await page.click('[data-a="tts-rel"]');
+  expect(await page.evaluate(() => window._fala.length)).toBeGreaterThan(20);
 });
