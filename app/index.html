@@ -1147,6 +1147,35 @@ body.pav .go-c{width:56px;height:56px}
 .top-in .nuvem-b{margin-left:auto} .top-in .nuvem-b + .pesq-b{margin-left:0}
 @keyframes gdsobe{50%{transform:translateY(-2px);opacity:.6}}
 @media (prefers-reduced-motion:reduce){.gd-st.busy .gd-ic svg,.nuvem-b.busy svg{animation:none}}
+/* Definições em grupos, vista do Avaliar */
+.dgr{margin-bottom:2px}
+.seg.dsub{align-self:flex-start;max-width:100%;overflow-x:auto}
+.seg.dsub button{white-space:nowrap}
+.gt-vista{display:inline-flex;align-items:center;gap:6px}
+.gt-vista svg{width:18px;height:18px}
+.gt-v{font-size:11px;color:var(--muted)}
+.vistas .li{text-align:left}
+.vistas .li.on{background:var(--accent-soft)}
+.vistas .vi{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);flex:none}
+.vistas .vi svg{width:20px;height:20px}
+.vistas .who{display:flex;flex-direction:column;gap:2px}
+/* desfazer */
+#undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--surface);padding:8px 8px 8px 16px;border-radius:14px;box-shadow:var(--shadow);font-size:14px;max-width:calc(100% - 32px)}
+#undo-bar .btn{background:var(--surface);color:var(--ink);border-color:var(--surface)}
+/* observação rápida */
+.or-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.or-al{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:var(--surface-2);border-radius:12px;padding:8px 4px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.or-al span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.av.lg{width:56px;height:56px;font-size:20px}
+.or-who{display:flex;gap:12px;align-items:center}
+.or-c{display:grid;grid-template-columns:1fr 48px 48px;gap:6px;align-items:center}
+.or-c .btn{min-height:44px;font-size:20px;padding:0}
+.or-ok.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.or-no.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.or-mats{flex-wrap:nowrap;overflow-x:auto}
+/* aviso de cópia */
+.copia-av{border-left:4px solid var(--warn);background:var(--warn-soft)}
+.copia-av p{margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -5960,7 +5989,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'e4e358d2';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'eda6532a';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -7365,6 +7394,129 @@ Object.assign(A, {
 setInterval(() => { if (document.visibilityState === 'visible') gdNuvem(); }, 60000);
 // as secções abertas ficam abertas quando o ecrã se atualiza
 document.addEventListener('toggle', e => { const d = e.target; if (!d.classList) return; if (d.classList.contains('gd-outras')) UI.gdOutras = d.open; else if (d.classList.contains('gd-mais')) UI.gdMais = d.open; }, true);
+/* ---------- mais objetiva: Definições em 4 grupos, uma vista principal no Avaliar, Início com o essencial ---------- */
+
+/* 1. Definições: 4 grupos; dentro de cada um, as secções em separadores pequenos */
+const DGRUPOS = [['escola', 'A minha escola', ['turmas', 'ano', 'escola']], ['aval', 'Avaliação', ['fit', 'grupo']], ['copias', 'Cópias e dados', ['sync', 'dados', 'priv']], ['mais', 'Mais', ['lemb', 'ver', 'diag']]];
+const dGrupoDe = k => DGRUPOS.find(g => g[2].includes(k)) || DGRUPOS[0];
+{ const _vd = vDefs; vDefs = function (t) {
+  const h = _vd(t), g = dGrupoDe(UI.dsec || 'turmas'), nome = Object.fromEntries(DSECS.map(x => [x[0], x[1]]));
+  const chips = `<div class="chips dgr" role="tablist">${DGRUPOS.map(([k, n, ks]) => `<button class="chip ${g[0] === k ? 'on' : ''}" role="tab" aria-selected="${g[0] === k}" data-a="dsec" data-k="${ks.includes(UI.dsec) ? UI.dsec : (UI.dsecG || {})[k] || ks[0]}">${n}</button>`).join('')}</div>`
+    + (g[2].length > 1 ? `<div class="seg dsub" role="group" aria-label="${esc(g[1])}">${g[2].map(k => `<button data-a="dsec" data-k="${k}" class="${(UI.dsec || 'turmas') === k ? 'on' : ''}">${esc(k === 'escola' ? 'Escola' : nome[k])}</button>`).join('')}</div>` : '');
+  return h.replace(/<div class="chips">[\s\S]*?<\/div>/, chips);
+}; }
+{ const _ds = A['dsec']; A['dsec'] = el => { const g = dGrupoDe(el.dataset.k); UI.dsecG = Object.assign({}, UI.dsecG, {[g[0]]:el.dataset.k}); _ds(el); }; }
+
+/* 2. Avaliar: uma vista principal; as outras em «Outras vistas» */
+const GVISTAS = [['tabela', 'Tabela', 'Todos os alunos e domínios numa tabela.'], ['coluna', 'Uma coluna', 'Uma coluna de cada vez, boa no telemóvel.'], ['cartoes', 'Cartões', 'Arrastar alunos entre níveis.'], ['mapa', 'Mapa', 'O que a turma domina, competência a competência.'], ['rub', 'Rúbricas', 'Trabalhos e apresentações por critérios.'], ['dominio', 'Aluno a aluno', 'Um aluno de cada vez, com tudo.']];
+{ const _gl = gLayout; gLayout = function () { return UI.glay || CFG.glayPadrao || _gl(); }; }
+{ const _gt = gToolbar; gToolbar = function (doms) {
+  const h = _gt(doms), lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), v = GVISTAS.find(x => x[0] === lay) || GVISTAS[0];
+  return h.replace(/<div class="seg gt-lay"[\s\S]*?<\/div>/, `<button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>`);
+}; }
+function sheetVistas() {
+  const lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), pad = CFG.glayPadrao;
+  openSheet('Vistas da avaliação', `<div class="list vistas">${GVISTAS.map(([k, n, d]) => `<button class="li${lay === k ? ' on' : ''}" data-a="g-lay" data-k="${k}"><span class="vi" aria-hidden="true">${GICO[k] || ''}</span><span class="who"><b>${esc(n)}${pad === k ? ' <span class="tag">principal</span>' : ''}</b><span class="meta">${esc(d)}</span></span></button>`).join('')}</div>
+    ${lay !== 'dominio' && pad !== lay ? `<button class="btn" data-a="g-vista-pad" data-k="${lay}">Usar sempre «${esc((GVISTAS.find(x => x[0] === lay) || [])[1] || '')}» ao abrir</button>` : ''}`);
+}
+Object.assign(A, {
+  'g-vistas': () => sheetVistas(),
+  'g-vista-pad': el => { CFG.glayPadrao = el.dataset.k; Store.save('cfg', CFG); closeSheet(); toast('Vista principal guardada.'); render(); }
+});
+{ const _gl = A['g-lay']; A['g-lay'] = el => { if (!$('#sheet').hidden) closeSheet(); _gl(el); }; }
+
+/* 3. Início com o essencial: agora, atenção, agenda e turmas. O resto liga-se em «Personalizar o Início». */
+const INI_OFF_PAD = ['semana', 'dispensas', 'ultimas'], INI_ORD_PAD = ['agora', 'alertas', 'agenda', 'turmas'];
+{ const _vi = vInicio; vInicio = function () {
+  if (UI.iniOff != null || UI.iniOrd != null) return _vi();
+  UI.iniOff = INI_OFF_PAD; UI.iniOrd = INI_ORD_PAD; try { return _vi(); } finally { delete UI.iniOff; delete UI.iniOrd; }
+}; }
+{ const _sp = sheetIniPers; sheetIniPers = function () { if (UI.iniOff == null && UI.iniOrd == null) { UI.iniOff = INI_OFF_PAD.slice(); UI.iniOrd = INI_ORD_PAD.slice(); } return _sp(); }; }
+/* ---------- mais rápido na aula e mais fiável ---------- */
+
+/* 4. Atalhos no ícone (manifesto: ?ir=aula | pres | obs) */
+function turmaDeAgora() { const {cur, next, all} = slotsAgora(); const x = cur || next || all[0]; return x ? x.t : turma(); }
+function irAtalho(k) {
+  const t = turmaDeAgora(); if (!t) return; UI.turma = t.id;
+  if (k === 'aula' || k === 'pres') { if (k === 'pres') UI.mstep = 'durante'; maulaAbrir(t, today()); if (k === 'pres') { UI.mstep = 'durante'; render(); } }
+  else if (k === 'obs') { render(); obsRapida(); }
+}
+(function atalho() {
+  const k = new URLSearchParams(location.search).get('ir'); if (!k) return;
+  if (typeof CFG === 'undefined' || !CFG || !S || !S.cfg) { setTimeout(atalho, 300); return; }
+  history.replaceState(null, '', location.pathname + location.hash); irAtalho(k);
+})();
+
+/* 5. Desfazer em vez de confirmar duas vezes (as ações perigosas continuam a pedir confirmação) */
+const CONFIRMA_SEMPRE = /^(gd-|od-|lk-|wipe|reset|restore|demo|cifra|arq|na-|sync-|snap-rest|dados-|apagar-tudo|imp-|ki-exit|pin-|diag-arrumar|obs-sug|obs-auto|ao-)/;
+const UNDO_K = ['turmas', 'aulas', 'aval', 'docs', 'hist'];
+function undoFoto() {
+  const s = {cfg:JSON.stringify(CFG), fotos:Object.assign({}, S.fotos)}; UNDO_K.forEach(k => { s[k] = {}; Object.values(S[k] || {}).forEach(o => { s[k][o.id] = JSON.stringify(o); }); }); return s;
+}
+function undoRepor(s) {
+  let n = 0;
+  UNDO_K.forEach(k => { const cur = S[k] || {};
+    Object.keys(cur).forEach(id => { if (!(id in s[k])) { delete cur[id]; Store.del(k, id); n++; } });
+    Object.entries(s[k]).forEach(([id, js]) => { if (!cur[id] || JSON.stringify(cur[id]) !== js) { cur[id] = JSON.parse(js); Store.save(k, cur[id]); n++; } }); });
+  Object.keys(S.fotos).forEach(id => { if (!(id in s.fotos)) { delete S.fotos[id]; Store.del('fotos', id); n++; } });
+  Object.entries(s.fotos).forEach(([id, f]) => { if (S.fotos[id] !== f) { S.fotos[id] = f; Store.save('fotos', f); n++; } });
+  if (JSON.stringify(CFG) !== s.cfg) { Object.keys(CFG).forEach(k => delete CFG[k]); Object.assign(CFG, JSON.parse(s.cfg)); Store.save('cfg', CFG); n++; }
+  return n;
+}
+function undoBarra(txt, s) {
+  let b = $('#undo-bar'); if (!b) { b = document.createElement('div'); b.id = 'undo-bar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  b.innerHTML = `<span>${esc(txt)}</span><button class="btn sm" data-a="undo-go">Desfazer</button>`; b.hidden = false; b._s = s;
+  clearTimeout(undoBarra.t); undoBarra.t = setTimeout(() => { b.hidden = true; b._s = null; }, 7000);
+}
+{ const _armed = armed; armed = function (el, label) {
+  const a = (el && el.dataset && el.dataset.a) || '';
+  if (CONFIRMA_SEMPRE.test(a) || el.dataset.armed) return _armed(el, label);
+  const s = undoFoto(), txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40) || 'Feito';
+  setTimeout(() => undoBarra(txt + ' · feito', s), 0); return true;
+}; }
+A['undo-go'] = () => { const b = $('#undo-bar'); if (!b || !b._s) return; const n = undoRepor(b._s); b._s = null; b.hidden = true; render(); toast(n ? 'Desfeito.' : 'Nada para desfazer.'); };
+
+/* 6. Observação rápida: fotografia → competência → ✓ ou ✗ (3 toques) */
+const OR = {aid:null, m:null};
+function orComps(t, aid, m) {
+  const v = avalOf(t.id, UI.p), tk = ((v.comp || {})[aid] || {})[m] || {}, ord = {I:0, E:1, A:2};
+  return compsOf(t.ciclo, m).filter(c => contaNivel(c) && !tk[c.id]).sort((a, b) => (ord[a.k] ?? 3) - (ord[b.k] ?? 3)).slice(0, 6);
+}
+function obsRapida() {
+  const t = turma(); if (!t) return; const ms = matsOf(t, UI.p); OR.m = OR.m && ms.includes(OR.m) ? OR.m : (udAtual(t, UI.p) || ms[0]);
+  const als = alunosOf(t).filter(al => { const a = aulasOf(t.id).find(x => x.data === today()); return !a || !['F', 'D'].includes((a.presencas || {})[al.id]); });
+  let body, foot = '';
+  if (!OR.m) body = `<p class="hint">Escolha primeiro as matérias do período (Turma › Planear).</p>`;
+  else if (!OR.aid) body = `<div class="or-mats chips">${ms.map(m => `<button class="chip ${m === OR.m ? 'on' : ''}" data-a="or-m" data-k="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+    <div class="or-grid">${als.map(al => `<button class="or-al" data-a="or-al" data-id="${esc(al.id)}">${avatar(al, 'lg')}<span>${esc(nome2(al.nome))}</span></button>`).join('')}</div>`;
+  else { const al = alunosOf(t).find(x => x.id === OR.aid), cs = orComps(t, OR.aid, OR.m), ev = evMap(avalOf(t.id, UI.p), OR.aid, OR.m);
+    body = `<div class="or-who">${avatar(al, 'lg')}<div><b>${esc(al.nome)}</b><div class="muted small">${esc(OR.m)} · ${esc(LVN[(lvOf(avalOf(t.id, UI.p), al.id, OR.m) || {}).l] || 'sem nível')}</div></div></div>
+      ${cs.length ? `<div class="list or-cs">${cs.map(c => { const h = (ev[c.id] || []).find(x => x[0] === today()); return `<div class="li or-c"><span class="who">${esc(cAluno(t.ciclo, OR.m, c))}</span>
+        <button class="btn or-ok${h && h[1] ? ' on' : ''}" data-a="or-ev" data-c="${esc(c.id)}" data-v="1" aria-label="Conseguiu">✓</button><button class="btn or-no${h && !h[1] ? ' on' : ''}" data-a="or-ev" data-c="${esc(c.id)}" data-v="0" aria-label="Ainda não">✗</button></div>`; }).join('')}</div>` : '<p class="hint">Já tem todas as competências desta matéria.</p>'}`;
+    foot = `<button class="btn" data-a="or-volta">‹ Outro aluno</button>`; }
+  const tit = 'Observação rápida';
+  if ($('#sheet').hidden) openSheet(tit, `<div class="form or">${body}</div>`, foot); else updSheet(`<div class="form or">${body}</div>`, foot);
+}
+Object.assign(A, {
+  'obs-rapida': () => { OR.aid = null; obsRapida(); },
+  'or-m': el => { OR.m = el.dataset.k; obsRapida(); },
+  'or-al': el => { OR.aid = el.dataset.id; obsRapida(); },
+  'or-volta': () => { OR.aid = null; obsRapida(); },
+  'or-ev': el => { const t = turma(); evAdd(t, today(), OR.aid, OR.m, el.dataset.c, +el.dataset.v); obsRapida(); }
+});
+// botão no Início (aula de agora) e na aula
+{ const _vi = vInicio; vInicio = function () { const h = _vi(); return turma() && (turma().alunos || []).length ? h.replace(/(<div class="card nowc">[\s\S]*?<div class="btn-row">)/, '$1<button class="btn" data-a="obs-rapida">Observação rápida</button>') : h; }; }
+
+/* 9. Aviso claro quando não há cópia há mais de 7 dias */
+function diasSemCopia() { const lb = lastBackup(); return lb ? Math.floor((new Date(today()) - new Date(lb)) / 864e5) : null; }
+{ const _vi = vInicio; vInicio = function () {
+  const h = _vi(); if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return h;
+  const d = diasSemCopia(); if (d !== null && d <= 7) return h;
+  const liga = typeof gdOn === 'function' && gdOn();
+  const aviso = `<div class="card copia-av"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b><p class="small">Se perder ou trocar de aparelho, perde o que não estiver copiado.</p>
+    <div class="btn-row">${liga ? '<button class="btn primary" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn primary" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="btn" data-a="backup">Guardar ficheiro</button>'}</div></div>`;
+  const j = h.indexOf('</h1></div>', h.indexOf('class="hello"')); if (j < 0) return h; const i = j + 11; return h.slice(0, i) + aviso + h.slice(i);
+}; }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>

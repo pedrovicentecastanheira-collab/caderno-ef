@@ -45,7 +45,8 @@ test('navegação: 4 separadores, período, definições por secções', async (
   await expect.poll(() => page.evaluate(() => UI.p)).toBe(2);
   await page.click('#top .gear');
   await expect(page.locator('h1.ptitle')).toHaveText('Definições');
-  await page.click('[data-a="dsec"][data-k="ver"]');
+  await expect(page.locator('.dgr .chip')).toHaveCount(4);   // 4 grupos
+  await page.click('.dgr .chip:has-text("Mais")'); await page.click('.dsub [data-a="dsec"][data-k="ver"]');
   await page.click('[data-a="ver"][data-k="zoom"][data-v="1.25"]');
   await page.click('[data-a="ver"][data-k="contrast"][data-v="high"]');
   await page.click('[data-a="ver"][data-k="theme"][data-v="dark"]');
@@ -707,8 +708,8 @@ test('privacidade: cópias cifradas, código de acesso, arquivo, exportação se
   await page.evaluate(() => arrumar());
   expect(await page.evaluate(() => !!S.aulas.orfa)).toBe(false);
   // diagnóstico e privacidade abrem
-  await page.click('#top .gear'); await page.click('[data-a="dsec"][data-k="diag"]'); await expect(page.locator('.diag')).toContainText('Versão');
-  await page.click('[data-a="dsec"][data-k="priv"]'); await expect(page.locator('ul.priv')).toBeVisible();
+  await page.click('#top .gear'); await page.click('.dgr .chip:has-text("Mais")'); await page.click('.dsub [data-a="dsec"][data-k="diag"]'); await expect(page.locator('.diag')).toContainText('Versão');
+  await page.click('.dgr .chip:has-text("Cópias")'); await page.click('.dsub [data-a="dsec"][data-k="priv"]'); await expect(page.locator('ul.priv')).toBeVisible();
   // código de acesso: ao voltar a abrir, pede o código
   await page.evaluate(async () => { const salt = crypto.getRandomValues(new Uint8Array(16)); localStorage.setItem('ef:pin', JSON.stringify({salt: b64(salt), hash: await pinHash('2468', salt), n: 4, min: 5})); });
   await page.reload(); await expect(page.locator('#lock .lk-pad')).toBeVisible();
@@ -727,7 +728,7 @@ test('visual: mapa de calor, pavilhão, evolução, selos, apresentação, iníc
   await page.evaluate(() => { const t = turma(); t.alunos.slice(0, 4).forEach(al => compsOf('3', 'Voleibol').filter(c => c.k === 'I' && contaNivel(c)).slice(0, 2).forEach(c => tickSet(t, 1, al.id, 'Voleibol', id => id === c.id, true))); UI.mapaM = 'Voleibol'; });
   await go(page, 'avaliar');
   // mapa de calor
-  await page.click('[data-a="g-lay"][data-k="mapa"]');
+  await page.click('[data-a="g-vistas"]'); await page.click('#sheet [data-a="g-lay"][data-k="mapa"]');
   await expect(page.locator('table.mapa tbody tr').first()).toBeVisible();
   expect(await page.locator('td.hm.s-dom').count()).toBeGreaterThan(0);
   expect(await page.locator('td.hm.s-dom').first().evaluate(e => getComputedStyle(e).display)).toBe('table-cell');
@@ -816,7 +817,7 @@ test('semana, fotografias, comparar turmas, diplomas, arrastar e gestos', async 
   const er = []; page.on('pageerror', e => er.push(e.message));
   await demo(page);
   // horário da semana no Início
-  await page.evaluate(() => { const t = turma(); t.horario = [{d:1, h:'08:30'}, {d:3, h:'10:15'}]; Store.save('turmas', t); UI.tab = 'inicio'; render(); });
+  await page.evaluate(() => { const t = turma(); t.horario = [{d:1, h:'08:30'}, {d:3, h:'10:15'}]; Store.save('turmas', t); UI.iniOff = []; UI.tab = 'inicio'; render(); });
   await expect(page.locator('.sem-b')).toHaveCount(2);
   // fotografias: «Quem é quem?» e sessão
   await page.evaluate(() => { const t = turma(); t.alunos.slice(0, 5).forEach(al => { S.fotos[al.id] = {id:al.id, d:'data:image/gif;base64,R0lGODlhAQABAAAAACw='}; }); UI.tab = 'turma'; UI.tsub = 'alunos'; UI.aluno = null; render(); });
@@ -1001,4 +1002,38 @@ test('rúbricas: níveis retirados, Conhecimentos repostos, rúbrica apagada, im
   expect(r.imp).toEqual(['Teste', 'Boa']); expect(r.d).toEqual(['não faz', '']);
   expect(new Set(r.ab).size).toBe(3); expect(r.kiosk).toBe(true);
   expect(er).toEqual([]);
+});
+
+test('mais objetiva: definições em 4 grupos, outras vistas, Início essencial, desfazer, observação rápida, atalhos e aviso de cópia', async ({page}) => {
+  await demo(page);
+  // Início: só o essencial; aviso de cópia porque nunca se fez nenhuma
+  await page.evaluate(() => { UI.tab = 'inicio'; render(); });
+  await expect(page.locator('.copia-av')).toContainText('Ainda não há nenhuma cópia');
+  await expect(page.locator('#main')).not.toContainText('Últimas aulas');
+  await page.evaluate(() => { localStorage.setItem('ef:lastBackup', today()); render(); });
+  await expect(page.locator('.copia-av')).toHaveCount(0);
+  // desfazer: eliminar um aluno é imediato e pode desfazer-se
+  const n0 = await page.evaluate(() => turma().alunos.length);
+  await page.evaluate(() => { const t = turma(); UI.draft = t.alunos[0]; const b = document.createElement('button'); b.dataset.a = 'aluno-del'; b.textContent = 'Remover'; A['aluno-del'](b); });
+  await expect.poll(() => page.evaluate(() => turma().alunos.length)).toBe(n0 - 1);
+  await page.click('#undo-bar [data-a="undo-go"]');
+  await expect.poll(() => page.evaluate(() => turma().alunos.length)).toBe(n0);
+  // as perigosas continuam a pedir confirmação
+  expect(await page.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'lk-apagar'; return armed(b, 'x'); })).toBe(false);
+  // observação rápida: fotografia → competência → ✓
+  await page.evaluate(() => { OR.aid = null; obsRapida(); });
+  await page.locator('#sheet .or-al').first().click();
+  await page.locator('#sheet [data-a="or-ev"][data-v="1"]').first().click();
+  await expect(page.locator('#sheet .or-ok.on')).toHaveCount(1);
+  expect(await page.evaluate(() => { const v = avalOf(turma().id, UI.p); return Object.values((v.ev || {})[OR.aid] || {}).length; })).toBe(1);
+  await page.evaluate(() => closeSheet());
+  // vista principal da avaliação
+  await go(page, 'avaliar'); await page.click('[data-a="g-vistas"]');
+  await expect(page.locator('#sheet .vistas .li')).toHaveCount(6);
+  await page.click('#sheet [data-a="g-lay"][data-k="cartoes"]'); await page.click('[data-a="g-vistas"]');
+  await page.click('#sheet [data-a="g-vista-pad"]');
+  expect(await page.evaluate(() => CFG.glayPadrao)).toBe('cartoes');
+  // atalho do ícone: presenças da aula de agora
+  await page.goto('/?ir=pres'); await page.waitForFunction(() => typeof UI !== 'undefined' && UI.tsub === 'aula');
+  expect(await page.evaluate(() => [UI.mstep, location.search])).toEqual(['durante', '']);
 });
