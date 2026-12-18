@@ -1196,6 +1196,62 @@ circle.evo-b{fill:var(--accent)}
 .gcnav:has(.gc-ic){grid-template-columns:44px 30px 1fr 44px}
 .gc-ic{display:grid;place-items:center}
 .gc-ic .si{width:24px;height:24px;margin:0}
+/* painel do período */
+.pp{display:flex;flex-direction:column;gap:6px}
+.pp-s{border-top:1px solid var(--line);padding:4px 0}
+.pp-s>summary{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;list-style:none}
+.pp-s>summary::-webkit-details-marker{display:none}
+.pp-s>summary::after{content:'›';margin-left:auto;color:var(--muted);transition:transform .15s}
+.pp-s[open]>summary::after{transform:rotate(90deg)}
+.pp-n{min-width:28px;height:28px;border-radius:999px;display:inline-grid;place-items:center;font-size:13px;font-weight:700;padding:0 6px}
+.pp-n.nx{background:var(--warn-soft);color:var(--warn)}
+.pp-n.ok{background:var(--ok-soft);color:var(--ok)}
+.pp-c{padding:0 0 8px 38px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.pp-l,.gs-l{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.pp-m{display:flex;flex-direction:column;gap:4px;width:100%}
+.gs{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+details.gs-d{margin:6px 0 10px}
+details.gs-d>summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent);min-height:40px;display:flex;align-items:center}
+
+/* observar: modos */
+.ob-modos{margin-bottom:10px}
+.ob-varios{margin-top:12px;min-height:40px}
+
+/* documentos dos alunos */
+.da .da-t{align-items:flex-start;gap:12px;cursor:pointer}
+.da .da-t input{margin-top:4px;width:20px;height:20px;flex:none}
+.da .da-t .who{display:flex;flex-direction:column;gap:2px}
+
+/* FITescola: zona e nota ao escrever */
+.fz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 2px;font-size:14px}
+.fz .zone{font-size:13px}
+.fz-apf{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* demonstração das competências (modo apresentação) */
+#proj>header{flex-wrap:wrap}
+.vd{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:16px;align-self:flex-start}
+.vd-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.vd .chip{background:rgba(255,255,255,.1);color:#fff;border-color:transparent}
+.vd .chip.on{background:#fff;color:#0B1730}
+.vd .seg{background:rgba(255,255,255,.1)}
+.vd .seg button{color:#fff}
+.vd .seg button.on{background:#fff;color:#0B1730}
+.vd .btn{background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+.vd .btn.primary{background:#2E6BEA}
+.vd-nav{display:flex;align-items:center;gap:12px}
+.vd-nav .btn{font-size:26px;min-width:52px;flex:none}
+.vd-txt{flex:1;margin:0;font-family:var(--f-display);font-size:clamp(20px,3vw,40px);line-height:1.2;text-align:center}
+.vd-pl{display:flex;justify-content:center}
+.vd-v{width:100%;aspect-ratio:16/9;max-height:62vh;border:0;border-radius:16px;background:#000}
+.vd-sem{width:100%;aspect-ratio:16/9;max-height:40vh;border:2px dashed rgba(255,255,255,.25);border-radius:16px;display:grid;place-items:center;text-align:center;opacity:.8;font-size:18px;padding:12px}
+.vd-n{text-align:center;opacity:.7;margin:0}
+.vd-ed{background:rgba(255,255,255,.06);border-radius:14px;padding:6px 14px}
+.vd-ed>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.vd-edc{display:flex;flex-direction:column;gap:10px;padding:4px 0 12px;align-items:flex-start}
+.vd-url{display:flex;gap:8px;width:100%}
+.vd-url input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;padding:0 12px;font:inherit}
+.vd-url input::placeholder{color:rgba(255,255,255,.6)}
+.pp{margin-bottom:12px}
 </style>
 
 <style>body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--surface)}</style>
@@ -6010,7 +6066,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'b3464e4e';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '3d7c2e5b';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -7622,4 +7678,243 @@ function gcolIcone() {
 }
 { const _r = render; render = function () { _r(); gcolIcone(); }; }
 { const _or = obsRapida; obsRapida = function () { _or(); const t = turma(); document.querySelectorAll('#sheet [data-a="or-m"]').forEach(b => { if (!b.querySelector('.si')) b.insertAdjacentHTML('afterbegin', subIcon(b.dataset.k, t ? anoOf(t) : 7)); }); }; }
+/* ---------- painel do período, grupos sugeridos, observar numa só janela, documentos dos alunos ---------- */
+
+/* 1. Grupos de nível sugeridos a partir da última aula observada */
+const GS_ORD = ['I', 'E', 'A'];
+function gsUltimaData(t, p, m) {
+  const v = avalOf(t.id, p); let d = '';
+  alunosOf(t).forEach(al => Object.values(evMap(v, al.id, m)).forEach(l => l.forEach(x => { if (x[0] <= today() && x[0] > d) d = x[0]; })));
+  return d;
+}
+// Para cada aluno: o grupo atual (do nível) e, se a última aula o justificar, o grupo sugerido.
+function gruposSug(t, m) {
+  const p = UI.p, v = avalOf(t.id, p), d = gsUltimaData(t, p, m), cs = compsOf(t.ciclo, m).filter(contaNivel), out = [];
+  if (!d || !cs.length) return {d, mov:[]};
+  alunosOf(t).forEach(al => {
+    if ((REG[regAt(al, p)] || REG.Normal).af === 0) return;
+    const l = (lvOf(v, al.id, m) || {}).l || aiLv(t, al.id, m), k = l ? DG[l] : 'I', i = GS_ORD.indexOf(k), ev = evMap(v, al.id, m);
+    const dia = c => { const x = (ev[c.id] || []).find(y => y[0] === d); return x ? x[1] : null; };
+    const prox = GS_ORD[i + 1], okProx = prox ? cs.filter(c => c.k === prox && dia(c) === 1).length : 0;
+    const proprias = cs.filter(c => c.k === k), ok = proprias.filter(c => dia(c) === 1).length, no = proprias.filter(c => dia(c) === 0).length;
+    if (prox && (okProx >= 2 || (ok >= 3 && !no))) out.push({al, de:k, para:prox, pq:okProx >= 2 ? `conseguiu ${okProx} competências de ${LVN[prox]}` : `conseguiu as ${ok} de ${LVN[k]} que tentou`});
+    else if (no >= 2 && !ok) out.push(i > 0 ? {al, de:k, para:GS_ORD[i - 1], pq:`não conseguiu ${no} competências de ${LVN[k]}`} : {al, de:k, para:k, pq:`a reforçar: falhou ${no} competências de ${LVN[k]}`});
+  });
+  return {d, mov:out};
+}
+// A sugestão aceite fica na turma e vale para as aulas dos 14 dias seguintes.
+const gsAtiva = (t, m, d) => { const g = t && t.gsug; return g && g.m === m && d >= g.d && d <= isoDe(new Date(new Date(g.d).getTime() + 14 * 864e5)) ? g : null; };
+{ const _dg = difGrupos; difGrupos = function (t, a, m) {
+  const r = _dg(t, a, m), g = gsAtiva(t, m, a.data || today()); if (!g) return r;
+  Object.entries(g.mov || {}).forEach(([aid, k]) => {
+    let al = null; GS_ORD.forEach(x => { const i = r.g[x].findIndex(y => y.id === aid); if (i >= 0) al = r.g[x].splice(i, 1)[0]; });
+    if (!al) { const i = r.sem.findIndex(y => y.id === aid); if (i >= 0) al = r.sem.splice(i, 1)[0]; }
+    if (al && r.g[k]) r.g[k].push(al);
+  });
+  return r; }; }
+function gsHtml(t, m, compacto) {
+  const {d, mov} = gruposSug(t, m), g = gsAtiva(t, m, today());
+  if (!d) return compacto ? '' : `<p class="small muted">Ainda não há observações em ${esc(m)} neste período.</p>`;
+  const muda = mov.filter(x => x.para !== x.de), ref = mov.filter(x => x.para === x.de);
+  if (!mov.length) return `<p class="small muted">Na última aula observada (${esc(fmtDate(d, {day:'numeric', month:'short'}))}) ninguém precisa de mudar de grupo em ${esc(m)}.</p>`;
+  const lin = x => `<li><b>${esc(nome2(x.al.nome))}</b> ${x.para === x.de ? '' : `${esc(LVN[x.de])} → <b>${esc(LVN[x.para])}</b> `}<span class="muted">· ${esc(x.pq)}</span></li>`;
+  return `<div class="gs"><p class="small" style="margin:0">A partir da aula de ${esc(fmtDate(d, {day:'numeric', month:'short'}))} em <b>${esc(m)}</b>:</p>
+    ${muda.length ? `<ul class="gs-l">${muda.map(lin).join('')}</ul>` : ''}${ref.length ? `<ul class="gs-l">${ref.map(lin).join('')}</ul>` : ''}
+    ${muda.length ? (g && g.d === today() ? '<p class="small ok-t">✓ Aplicado às próximas aulas (estações por grupo de nível).</p>' : `<button class="btn sm" data-a="gs-usar" data-m="${esc(m)}">Usar estes grupos nas próximas aulas</button>`) : ''}</div>`;
+}
+// na aula: dentro das estações por grupo de nível
+{ const _dh = difHtml; difHtml = function (t, a) {
+  const h = _dh(t, a), P = paOf(a); if (!P.dif || !P.dif.m) return h;
+  const s = gsHtml(t, P.dif.m, true); return s ? h.replace(/<div class="dif">/, `<details class="gs-d"><summary>Grupos sugeridos pela última aula</summary>${s}</details><div class="dif">`) : h; }; }
+
+/* 2. Painel do período (Turma › Aulas) */
+function ppAtrasos(t, p) {
+  const pl = planOf(t, p), per = CFG.per[p - 1] || {}; if (!pl.length || !per.ini || !per.fim) return [];
+  const ini = new Date(per.ini), fim = new Date(fimPer(t, p) || per.fim), f = Math.max(0, Math.min(1, (new Date(today()) - ini) / Math.max(1, fim - ini)));
+  let esperado = pl.reduce((s, u) => s + u.n, 0) * f; const out = [];
+  pl.forEach(u => { const e = Math.min(u.n, esperado); esperado = Math.max(0, esperado - u.n); const d = dadasOf(t, p, u.m);
+    if (d < Math.floor(e) - 1) out.push({m:u.m, d, e:Math.floor(e), n:u.n}); });
+  return out;
+}
+function vPainelPer(t) {
+  const p = UI.p; if (!(t.alunos || []).length || !aulasOf(t.id).some(a => periodOf(a.data) === p)) return '';
+  const falta = fechoItens(t, p).filter(x => !x.opc && x.n), ms = matsOf(t, p);
+  const semO = []; ms.forEach(m => semObs(t, p, m).filter(x => x.n >= 3).forEach(x => semO.push(Object.assign({m}, x))));
+  const atr = ppAtrasos(t, p), mAtual = udAtual(t, p) || ms[0], sug = mAtual ? gruposSug(t, mAtual).mov.filter(x => x.para !== x.de) : [];
+  const n = (falta.length ? 1 : 0) + (semO.length ? 1 : 0) + (atr.length ? 1 : 0) + (sug.length ? 1 : 0);
+  const sec = (tit, num, corpo, open) => `<details class="pp-s"${open ? ' open' : ''}><summary><span class="pp-n ${num ? 'nx' : 'ok'}">${num ? (num > 99 ? '99+' : num) : '✓'}</span><b>${esc(tit)}</b></summary><div class="pp-c">${corpo}</div></details>`;
+  const porM = {}; semO.forEach(x => (porM[x.m] = porM[x.m] || []).push(x));
+  return `<div class="card pp"><div class="sec-h" style="margin:0"><h2 style="font-size:18px">Painel do ${esc(perLabel(p, true))}</h2><span class="pill ${n ? 'bad' : 'ok'}">${n ? n + ' a tratar' : 'Em dia'}</span></div>
+    ${sec('Falta avaliar', falta.reduce((s, x) => s + x.n, 0), falta.length ? `<ul class="pp-l">${falta.map(x => `<li>${esc(x.t)}: <b>${x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)}</b></li>`).join('')}</ul><button class="btn sm" data-a="pp-fecho">Ver o fecho do período</button>` : '<p class="small muted">Tudo avaliado até agora.</p>')}
+    ${sec('Sem observação há 3 ou mais aulas', semO.length, semO.length ? Object.entries(porM).map(([m, xs]) => `<div class="pp-m"><span class="small muted">${esc(m)}</span><div class="chips">${xs.sort((a, b) => b.n - a.n).map(x => `<button class="chip" data-a="pp-obs" data-m="${esc(m)}" data-id="${esc(x.al.id)}">${esc(nome2(x.al.nome))} · ${x.n}</button>`).join('')}</div></div>`).join('') : '<p class="small muted">Todos os alunos foram observados nas últimas aulas.</p>')}
+    ${sec('Matérias atrasadas face ao plano', atr.length, atr.length ? `<ul class="pp-l">${atr.map(x => `<li><b>${esc(x.m)}</b>: ${x.d} de ${x.n} aulas dadas (já deviam ser ${x.e})</li>`).join('')}</ul><button class="btn sm" data-a="pp-plano">Rever o plano</button>` : planOf(t, p).length ? '<p class="small muted">O plano está a ser cumprido.</p>' : '<p class="small muted">Sem plano do período. <button class="link" data-a="pp-plano">Planear</button></p>')}
+    ${mAtual ? sec('Grupos para a próxima aula', sug.length, gsHtml(t, mAtual)) : ''}</div>`;
+}
+{ const _va = vAulas; vAulas = function (t) { return vPainelPer(t) + _va(t); }; }
+
+/* 3. Observar: uma só janela com quatro modos */
+const OB_MODOS = [['rapida', 'Rápida'], ['aluno', 'Um aluno'], ['grupos', 'Grupos'], ['turma', 'Turma']];
+const OBX = {d:null, ms:null, k:'rapida'};
+function obBarra(k) {
+  OBX.k = k; const b = $('#sheet .sh-b'); if (!b) return;
+  const h = $('#sheet .sh-h h2'); if (h) h.textContent = 'Observar' + (OBX.d && OBX.d !== today() ? ' · ' + fmtDate(OBX.d, {day:'numeric', month:'short'}) : '');
+  document.querySelectorAll('#sheet .obs > .seg.block').forEach(s => { if (s.querySelector('[data-a="obs-modo"]')) s.remove(); });
+  const old = b.querySelector('.ob-modos'); if (old) old.remove();
+  b.insertAdjacentHTML('afterbegin', `<div class="seg block ob-modos" role="group" aria-label="Modo de observar">${OB_MODOS.map(([x, n]) => `<button data-a="ob-modo" data-k="${x}" class="${x === k ? 'on' : ''}">${n}</button>`).join('')}</div>`);
+  if (k === 'grupos' && !b.querySelector('.ob-varios')) b.insertAdjacentHTML('beforeend', '<button class="link ob-varios" data-a="ob-modo" data-k="varios">Marcar as mesmas competências a vários alunos</button>');
+}
+{ const _so = sheetObs; sheetObs = function (d, ms) { OBX.d = d; OBX.ms = ms; _so(d, ms); }; }
+{ const _or = obsRender; obsRender = function (open) { _or(open); const m = UI.obs && UI.obs.modo; obBarra(m === 'grupo' ? 'grupos' : m === 'turma' ? 'turma' : 'aluno'); }; }
+{ const _sg = sheetGrupos; sheetGrupos = function (open) { _sg(open); if (!$('#sheet').hidden && $('#sheet .go')) obBarra('grupos'); }; }
+{ const _r = obsRapida; obsRapida = function () { _r(); if (!$('#sheet').hidden && $('#sheet .or')) obBarra('rapida'); }; }
+function obAulaHoje(t) { const a = S.aulas[UI.maula]; if (a && a.turmaId === t.id) return a; return aulasOf(t.id).filter(x => x.data === today()).pop() || null; }
+A['ob-modo'] = el => {
+  const t = turma(), k = el.dataset.k; if (!t) return; const d = OBX.d || today();
+  $('#sheet').hidden = true;
+  if (k === 'rapida') { OR.aid = null; obsRapida(); return; }
+  if (k === 'grupos') { const a = obAulaHoje(t); if (a) UI.maula = a.id; GO.g = null; sheetGrupos(true); return; }
+  if (!UI.obs || UI.obs.d !== d) sheetObs(d, OBX.ms);
+  UI.obs.modo = k === 'varios' ? 'grupo' : k; obsRender(true);
+};
+// um só botão «Observar» em todo o lado
+{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn primary" data-a="go-open">Observar por grupos</button>', '').replace('data-a="ma-obs">Observar competências</button>', 'data-a="ma-obs">Observar</button>'); }; }
+{ const _vi = vInicio; vInicio = function () { return _vi().replace('<button class="btn" data-a="obs-rapida">Observação rápida</button>', '<button class="btn" data-a="obs-rapida">Observar</button>'); }; }
+{ const _r = A['obs-rapida']; A['obs-rapida'] = el => { OBX.d = today(); OBX.ms = null; _r(el); }; }
+
+/* 4. Documentos dos alunos: um só sítio, escolhe-se o que incluir */
+const DA = {inc:{rel:true, pag:false, pass:false, des:false}, m:null, quem:'todos'};
+const DA_TIPOS = [['rel', 'Relatório para os encarregados de educação', 'Classificação, o que domina, FITescola, atitudes, assiduidade e observações.'],
+  ['pag', 'Página para o aluno', 'O que já consegue e o próximo passo em cada matéria, em linguagem simples.'],
+  ['pass', 'Passaporte de uma matéria', 'O caminho da matéria com as competências que já consegue assinaladas.'],
+  ['des', 'Cartão de desafio', 'O próximo desafio em cada matéria, com o código QR.']];
+function sheetDocAl() {
+  const t = turma(), als = alunosOf(t), ms = matsOf(t, UI.p).filter(m => compsOf(t.ciclo, m).length);
+  if (!ms.includes(DA.m)) DA.m = ms[0] || null;
+  const n = Object.values(DA.inc).filter(Boolean).length;
+  const body = `<div class="form da"><div class="list">${DA_TIPOS.map(([k, nm, d]) => `<label class="li da-t"><input type="checkbox" data-in="da-inc" data-k="${k}"${DA.inc[k] ? ' checked' : ''}${k === 'pass' && !ms.length ? ' disabled' : ''}><span class="who"><b>${esc(nm)}</b><span class="small muted">${esc(d)}</span></span></label>`).join('')}</div>
+    ${DA.inc.pass && ms.length ? `<div class="field"><label for="da-m">Matéria do passaporte</label><select id="da-m" data-in="da-m">${ms.map(m => `<option${m === DA.m ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></div>` : ''}
+    <div class="field"><label for="da-quem">Alunos</label><select id="da-quem" data-in="da-quem"><option value="todos">Todos (${als.length})</option>${als.map(al => `<option value="${esc(al.id)}"${DA.quem === al.id ? ' selected' : ''}>${esc(al.num ?? '')} · ${esc(al.nome)}</option>`).join('')}</select></div>
+    <p class="small muted" style="margin:0">Fica tudo junto, aluno a aluno, pronto a imprimir ou guardar em PDF. <button class="link" data-a="doc-dipl">Diplomas de unidade ›</button></p></div>`;
+  const foot = `<button class="btn primary" data-a="da-go"${n ? '' : ' disabled'}>Criar ${n > 1 ? n + ' documentos por aluno' : 'documento'}</button>`;
+  if ($('#sheet').hidden) openSheet('Documentos dos alunos', body, foot); else updSheet(body, foot);
+}
+async function daGerar() {
+  const t = turma(), p = UI.p, als = DA.quem === 'todos' ? alunosOf(t) : alunosOf(t).filter(al => al.id === DA.quem);
+  if (!als.length) return;
+  if (DA.inc.des && typeof qrCarregar === 'function') UI.qrOk = await qrCarregar();
+  let h = als.map(al => (DA.inc.rel ? relHtml(t, p, al) : '') + (DA.inc.pag ? relAlunoHtml(t, p, al) : '') + (DA.inc.pass && DA.m ? passDoc(t, p, [al], DA.m) : '')).join('');
+  if (DA.inc.des) h += cartoesHtml(Object.assign({}, t, {alunos:als}), p);
+  closeSheet(); printDoc(als.length === 1 ? 'Documentos · ' + als[0].nome : 'Documentos dos alunos · ' + als.length, h);
+}
+Object.assign(A, {
+  'da-open': () => sheetDocAl(),
+  'da-go': () => daGerar(),
+  'gs-usar': el => { const t = turma(), m = el.dataset.m, {mov} = gruposSug(t, m); t.gsug = {m, d:today(), mov:Object.fromEntries(mov.filter(x => x.para !== x.de).map(x => [x.al.id, x.para]))}; Store.save('turmas', t); toast('Grupos atualizados para as próximas aulas.'); render(); if (UI.draft && typeof paRefresh === 'function' && !$('#sheet').hidden) paRefresh(); },
+  'pp-fecho': () => { UI.tab = 'relatorios'; UI.pview = 'fecho'; render(); window.scrollTo(0, 0); },
+  'pp-plano': () => { UI.tsub = 'planear'; render(); window.scrollTo(0, 0); },
+  'pp-obs': el => { OBX.d = today(); sheetObs(today(), [el.dataset.m]); UI.obs.modo = 'aluno'; UI.obs.aid = el.dataset.id; obsRender(true); }
+});
+document.addEventListener('change', e => { const el = e.target, k = el.dataset && el.dataset.in; if (!k || !k.startsWith('da-')) return;
+  if (k === 'da-inc') DA.inc[el.dataset.k] = el.checked; else if (k === 'da-m') DA.m = el.value; else if (k === 'da-quem') DA.quem = el.value; sheetDocAl(); });
+// Relatórios › Documentos: os quatro cartões dão lugar a um só
+{ const _vd = vDocs; vDocs = function (t) {
+  let h = _vd(t); ['doc-rel-alunos', 'doc-pass', 'doc-des', 'doc-dipl'].forEach(a => { h = h.replace(new RegExp(`<button class="card doc" data-a="${a}">[\\s\\S]*?</button>`), ''); });
+  return h.replace(/<button class="card doc" data-a="doc-rel-all">[\s\S]*?<\/button>/, `<button class="card doc" data-a="da-open"><b>Documentos dos alunos</b><span class="hint">Relatório, página para o aluno, passaporte e cartão de desafio: escolha o que incluir, para a turma ou para um aluno.</span></button>`); }; }
+/* ---------- FITescola: zona e nota ao escrever; vídeos de demonstração das competências ---------- */
+
+/* 1. FITescola: ao escrever o resultado, mostra logo a zona e a nota de Aptidão Física */
+function fzHtml(t, al, f) {
+  const v = avalOf(t.id, UI.p), age = idadeDe(al), z = zoneOf(f, al, age, v), r = calc(t, UI.p, al);
+  const nz = FIT.filter(x => r.zones[x.k] != null && r.zones[x.k] >= 1).length, nt = FIT.filter(x => r.zones[x.k] != null).length;
+  return `<span class="zone ${z != null ? 'z' + z : ''}">${z != null ? ZN[z] : 'Sem zona'}</span><span class="fz-n">Aptidão física: <b class="num-t">${r.APF == null ? '—' : f1(r.APF)}</b><span class="muted"> · ${nz} de ${nt} ${nt === 1 ? 'teste' : 'testes'} na Zona Saudável</span></span>`;
+}
+function fzAtualizar() {
+  const el = $('#fz'), t = turma(); if (!el || !t) return;
+  if (el.dataset.aid) { const al = (t.alunos || []).find(x => x.id === el.dataset.aid), f = FIT.find(x => x.k === el.dataset.f); if (al && f) el.innerHTML = fzHtml(t, al, f); }
+}
+// grelha do Avaliar: por baixo do campo do resultado
+{ const _ge = gEditor; gEditor = function () {
+  _ge(); const t = turma(); if (!t || !SEL || UI.tab !== 'avaliar') return;
+  const col = gCols(t, gCtx(t).v).find(x => x.k === SEL.k), al = (t.alunos || []).find(x => x.id === SEL.aid), el = $('#ged .wrap');
+  if (!col || !col.f || !al || !el || !gEditable(col, al)) return;
+  const ref = el.querySelector('.ged-num, .gbr'); if (!ref) return;
+  ref.insertAdjacentHTML('afterend', `<div class="fz" id="fz" data-aid="${esc(al.id)}" data-f="${col.f.k}" role="status" aria-live="polite">${fzHtml(t, al, col.f)}</div>`);
+  document.documentElement.style.setProperty('--ged-h', $('#ged').offsetHeight + 'px'); }; }
+{ const _gs = gSet; gSet = function (c, col, al, val) { const r = _gs(c, col, al, val); if (col && col.f) setTimeout(fzAtualizar, 0); return r; }; }
+// lista por domínio (Aptidão física): a nota ao lado da zona
+{ const _fs = fitSet; fitSet = function (aid, k, val) { const r = _fs(aid, k, val); setTimeout(() => { const el = document.getElementById('apf-' + aid), t = turma(), al = t && (t.alunos || []).find(x => x.id === aid); if (el && al) { const n = calc(t, UI.p, al).APF; el.textContent = n == null ? 'Nota —' : 'Nota ' + f1(n); } }, 0); return r; }; }
+{ const _va = vAvaliar; vAvaliar = function (t) {
+  const h = _va(t); if (UI.avTab !== 'fit' || UI.avMode !== 'dominio') return h;
+  return h.replace(/(<span class="zone [^"]*" id="z-([^"]+)">[^<]*<\/span>)/g, (m0, span, aid) => { const al = (t.alunos || []).find(x => esc(x.id) === aid); if (!al) return m0; const n = calc(t, UI.p, al).APF; return span + `<span class="fz-apf num-t" id="apf-${aid}">${n == null ? 'Nota —' : 'Nota ' + f1(n)}</span>`; }); }; }
+
+/* 2. Vídeos de demonstração das competências, para mostrar aos alunos no modo apresentação */
+// A ligação (YouTube, Vimeo, Google Drive…) fica nas definições e sincroniza; um ficheiro de vídeo fica só neste aparelho.
+const VID = {m:null, k:null, c:null, url:null};
+const vidKey = (m, cid) => m + '|' + cid;
+const vidOf = (m, cid) => (CFG.vids || {})[vidKey(m, cid)] || null;
+let _vidDb = null;
+function vidDb() { return _vidDb || (_vidDb = new Promise((ok, ko) => { const r = indexedDB.open('caderno-ef-videos', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); }
+async function vidIdb(op, k, val) { const db = await vidDb(); return new Promise((ok, ko) => { const tx = db.transaction('v', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('v'), r = op === 'get' ? st.get(k) : op === 'put' ? st.put(val, k) : st.delete(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
+function vidEmbed(u) {
+  let m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/.exec(u); if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0';
+  m = /vimeo\.com\/(?:video\/)?(\d+)/.exec(u); if (m) return 'https://player.vimeo.com/video/' + m[1];
+  m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(u); if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+  return null;
+}
+const vidBusca = (m, txt) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(m + ' ' + txt + ' educação física');
+function vidMats(t) { const a = t && aulasOf(t.id).filter(x => x.data === today()).pop(), ms = (a && (a.materias || []).length ? a.materias : matsOf(t, UI.p)); return ms.filter(m => compsOf(t.ciclo, m).some(contaNivel)); }
+function vidCorpo() {
+  const t = turma(); if (!t) return '<p class="pj-vazio">Escolha primeiro uma turma.</p>';
+  const ms = vidMats(t); if (!ms.length) return '<p class="pj-vazio">A turma ainda não tem matérias com competências neste período.</p>';
+  if (!ms.includes(VID.m)) { VID.m = ms[0]; VID.k = null; VID.c = null; }
+  const cs = compsOf(t.ciclo, VID.m).filter(contaNivel), ks = GS_ORD.filter(k => cs.some(c => c.k === k));
+  if (!ks.includes(VID.k)) VID.k = ks.includes(nivelTurma(t, VID.m)) ? nivelTurma(t, VID.m) : ks[0];
+  const xs = cs.filter(c => c.k === VID.k); if (!xs.some(c => c.id === VID.c)) VID.c = xs[0] && xs[0].id;
+  const c = xs.find(x => x.id === VID.c), vd = c && vidOf(VID.m, c.id), txt = c ? cAluno(t.ciclo, VID.m, c) : '';
+  let player = '';
+  if (vd && vd.f) player = `<video class="vd-v" id="vd-v" controls playsinline loop aria-label="Demonstração"></video>`;
+  else if (vd && vd.u) { const e = vidEmbed(vd.u); player = e ? `<iframe class="vd-v" src="${esc(e)}" title="Demonstração" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<a class="btn primary big" href="${esc(vd.u)}" target="_blank" rel="noopener">Abrir o vídeo ›</a>`; }
+  else player = `<div class="vd-sem"><p>Ainda sem vídeo para esta competência.</p></div>`;
+  const i = xs.findIndex(x => x.id === VID.c);
+  return `<div class="vd"><div class="vd-top"><div class="chips">${ms.map(m => `<button class="chip ${m === VID.m ? 'on' : ''}" data-a="vd-m" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('')}</div>
+      <div class="seg">${ks.map(k => `<button data-a="vd-k" data-k="${k}" class="${k === VID.k ? 'on' : ''}">${LVN[k]}</button>`).join('')}</div></div>
+    <div class="vd-main"><div class="vd-nav"><button class="btn big" data-a="vd-c" data-d="-1" aria-label="Competência anterior"${i <= 0 ? ' disabled' : ''}>‹</button><h2 class="vd-txt">${esc(txt)}</h2><button class="btn big" data-a="vd-c" data-d="1" aria-label="Competência seguinte"${i >= xs.length - 1 ? ' disabled' : ''}>›</button></div>
+      <div class="vd-pl">${player}</div><p class="vd-n small">${i + 1} de ${xs.length} · ${esc(VID.m)} · ${esc(LVN[VID.k])}</p></div>
+    <details class="vd-ed"${vd ? '' : ' open'}><summary>${vd ? 'Trocar o vídeo' : 'Juntar um vídeo'}</summary><div class="vd-edc">
+      <a class="btn" href="${esc(vidBusca(VID.m, txt))}" target="_blank" rel="noopener">Procurar no YouTube</a>
+      <div class="vd-url"><input type="url" id="vd-url" placeholder="Colar a ligação (YouTube, Vimeo, Google Drive…)" aria-label="Ligação do vídeo" value="${esc(vd && vd.u || '')}"><button class="btn primary" data-a="vd-gu">Guardar</button></div>
+      <button class="btn" data-a="vd-f">Usar um vídeo deste aparelho</button>${vd ? '<button class="btn" data-a="vd-del">Retirar o vídeo</button>' : ''}
+      <p class="small muted" style="margin:0">A ligação passa para os seus outros aparelhos. Um vídeo do aparelho fica só aqui.</p></div></details></div>`;
+}
+async function vidCarregar() {
+  const el = $('#vd-v'), t = turma(); if (!el || !t) return; if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; }
+  try { const b = await vidIdb('get', vidKey(VID.m, VID.c)); if (b && $('#vd-v') === el) { VID.url = URL.createObjectURL(b); el.src = VID.url; } else if (!b) el.outerHTML = '<div class="vd-sem"><p>O vídeo foi guardado noutro aparelho.</p></div>'; } catch (e) {}
+}
+{ const _pr = projRender; projRender = function () {
+  if (PROJ.sec !== 'vid') { _pr(); } else {
+    const el = $('#proj'); if (!el) return;
+    el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['eq', 'Equipas']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b">${vidCorpo()}</div>`;
+    vidCarregar();
+  }
+  const s = $('#proj .pj-h .seg'); if (s && !s.querySelector('[data-k="vid"]')) s.insertAdjacentHTML('beforeend', `<button data-a="pj-sec" data-k="vid" class="${PROJ.sec === 'vid' ? 'on' : ''}">Demonstração</button>`);
+}; }
+Object.assign(A, {
+  'vd-open': () => projAbrir('vid'),
+  'vd-m': el => { VID.m = el.dataset.m; VID.k = null; VID.c = null; projRender(); },
+  'vd-k': el => { VID.k = el.dataset.k; VID.c = null; projRender(); },
+  'vd-c': el => { const t = turma(), xs = compsOf(t.ciclo, VID.m).filter(c => contaNivel(c) && c.k === VID.k), i = xs.findIndex(c => c.id === VID.c) + +el.dataset.d; if (xs[i]) { VID.c = xs[i].id; projRender(); } },
+  'vd-gu': () => { const u = ($('#vd-url') || {}).value || ''; if (!/^https?:\/\/\S+$/i.test(u.trim())) { toast('Cole uma ligação que comece por https://', 'bad'); return; }
+    CFG.vids = CFG.vids || {}; const old = CFG.vids[vidKey(VID.m, VID.c)]; if (old && old.f) vidIdb('del', vidKey(VID.m, VID.c)).catch(() => {});
+    CFG.vids[vidKey(VID.m, VID.c)] = {u:u.trim()}; Store.save('cfg', CFG); toast('Vídeo guardado.'); projRender(); },
+  'vd-f': () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*';
+    i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; if (f.size > 80 * 1024 * 1024) { toast('Vídeo demasiado grande: use um com menos de 80 MB ou uma ligação.', 'bad'); return; }
+      try { await vidIdb('put', vidKey(VID.m, VID.c), f); CFG.vids = CFG.vids || {}; CFG.vids[vidKey(VID.m, VID.c)] = {f:1, n:f.name.slice(0, 60)}; Store.save('cfg', CFG); toast('Vídeo guardado neste aparelho.'); projRender(); }
+      catch (e) { toast('Não foi possível guardar o vídeo neste aparelho.', 'bad'); } };
+    i.click(); },
+  'vd-del': el => { if (!armed(el, 'Retirar?')) return; delete (CFG.vids || {})[vidKey(VID.m, VID.c)]; Store.save('cfg', CFG); projRender(); }
+});
+// entrada na aula: «Mostrar aos alunos»
+{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn" data-a="proj">Projetar no quadro</button>', '<button class="btn" data-a="proj">Projetar no quadro</button><button class="btn" data-a="vd-open">Mostrar aos alunos</button>'); }; }
+// ao sair da apresentação, larga o vídeo da memória
+{ const _ps = A['pj-sair']; A['pj-sair'] = el => { if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; } _ps(el); }; }
 </script>

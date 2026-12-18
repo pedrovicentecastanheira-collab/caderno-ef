@@ -297,7 +297,7 @@ test('avaliação formativa: evidências, próximo desafio, estações por níve
   for (let i = 0; i < 3; i++) await page.locator('#sheet input[data-in="obs-tk"]').nth(i).click();
   await expect(page.locator('#sheet .obs-nav .lvpill')).toBeVisible();
   // por competência: várias colunas, ✓/✗ por célula
-  await page.click('[data-a="obs-modo"][data-k="turma"]');
+  await page.click('[data-a="ob-modo"][data-k="turma"]');
   await page.locator('[data-a="obs-cell"]').first().click();
   await expect(page.locator('[data-a="obs-cell"]').first()).toHaveClass(/ok/);
   // segunda evidência positiva noutra data: a competência passa a dominada e é assinalada
@@ -829,7 +829,7 @@ test('semana, fotografias, comparar turmas, diplomas, arrastar e gestos', async 
   // diplomas
   const n = await page.evaluate(() => diplomados(turma(), 1, 'Voleibol', 'I').length); expect(n).toBeGreaterThan(0);
   await page.evaluate(() => { UI.tab = 'relatorios'; UI.pview = 'rel'; UI.dip = {m:'Voleibol', k:'I'}; render(); });
-  await page.click('[data-a="doc-dipl"]'); await page.click('#sheet [data-a="dip-go"]');
+  await page.click('[data-a="da-open"]'); await page.click('#sheet [data-a="doc-dipl"]'); await page.click('#sheet [data-a="dip-go"]');
   await expect(page.locator('#print .dipl')).toHaveCount(n); await page.evaluate(() => A['print-close']());
   // arrastar no plano do período (rato) e com o teclado
   await page.evaluate(() => { const t = turma(); t.plano = {1:[{m:'Voleibol', n:8}, {m:'Atletismo', n:6}, {m:'Ginástica de Solo', n:6}]}; Store.save('turmas', t); A['plano-edit'](); });
@@ -875,7 +875,7 @@ test('agenda, observação por grupos, banco de perguntas partilhado e gráfico 
   await page.evaluate(() => { UI.iniOff = ['agenda']; render(); }); await expect(page.locator('.agenda')).toHaveCount(0);
   // observação por grupos no modo aula
   await page.evaluate(() => { const a = aulasOf(turma().id)[3]; UI.maula = a.id; UI.tab = 'turma'; UI.tsub = 'aula'; UI.mstep = 'durante'; render(); });
-  await page.click('[data-a="go-open"]'); await expect(page.locator('#sheet .go-t')).toBeVisible();
+  await page.click('[data-a="ma-obs"]'); await page.click('#sheet [data-a="ob-modo"][data-k="grupos"]'); await expect(page.locator('#sheet .go-t')).toBeVisible();
   const c0 = page.locator('#sheet .go-c').first();
   await c0.click(); await expect(page.locator('#sheet .go-c').first()).toHaveClass(/ok/);
   await page.locator('#sheet .go-c').first().click(); await expect(page.locator('#sheet .go-c').first()).toHaveClass(/no/);
@@ -1068,4 +1068,77 @@ test('fotografias maiores ligam-se sozinhas com metade da turma fotografada e í
   expect(await page.evaluate(() => document.body.classList.contains('fotog'))).toBe(false);
   await page.evaluate(() => { UI.tab = 'avaliar'; UI.avMode = 'grelha'; UI.glay = 'coluna'; UI.gcol = 'm:Voleibol'; render(); });
   await expect(page.locator('.gcnav .gc-ic svg')).toHaveCount(1);
+});
+
+test('painel do período, grupos sugeridos pela última aula e observar numa só janela', async ({page}) => {
+  await demo(page);
+  await go(page, 'turma');
+  await expect(page.locator('.pp')).toContainText('Falta avaliar');
+  // a última aula mostra que dois alunos do grupo Introdução já conseguem competências de Elementar
+  const r = await page.evaluate(() => {
+    const t = turma(), m = 'Voleibol', p = UI.p, v = avalOf(t.id, p), d = aulasOf(t.id).filter(a => periodOf(a.data) === p && a.data <= today()).pop().data;
+    const als = alunosOf(t).filter(al => DG[(lvOf(v, al.id, m) || {}).l || aiLv(t, al.id, m) || 'NI'] === 'I').slice(0, 2);
+    const es = compsOf(t.ciclo, m).filter(c => contaNivel(c) && c.k === 'E').slice(0, 2);
+    als.forEach(al => es.forEach(c => evAdd(t, d, al.id, m, c.id, 1)));
+    const g = gruposSug(t, m); return {ids:als.map(x => x.id), mov:g.mov.filter(x => x.para === 'E' && x.de === 'I').map(x => x.al.id)};
+  });
+  expect(r.ids.length).toBe(2); r.ids.forEach(id => expect(r.mov).toContain(id));
+  await page.evaluate(() => { const t = turma(); t.plano = {[UI.p]:[{m:'Voleibol', n:6}]}; Store.save('turmas', t); render(); });
+  await page.locator('.pp-s', {hasText:'Grupos para a próxima aula'}).locator('summary').click();
+  await page.click('.pp [data-a="gs-usar"]');
+  expect(await page.evaluate(ids => { const t = turma(), {g} = difGrupos(t, {data:today(), presencas:{}}, 'Voleibol'); return ids.every(id => g.E.some(al => al.id === id)); }, r.ids)).toBe(true);
+  // uma só janela de observar com quatro modos
+  await page.evaluate(() => A['obs-rapida']());
+  await expect(page.locator('#sheet .ob-modos button')).toHaveText(['Rápida', 'Um aluno', 'Grupos', 'Turma']);
+  await expect(page.locator('#sheet .or-grid')).toBeVisible();
+  await page.click('#sheet [data-a="ob-modo"][data-k="aluno"]'); await expect(page.locator('#sheet .obs-cl')).toBeVisible();
+  await page.click('#sheet [data-a="ob-modo"][data-k="turma"]'); await expect(page.locator('#sheet .obs-t')).toBeVisible();
+  await page.click('#sheet [data-a="ob-modo"][data-k="grupos"]'); await expect(page.locator('#sheet .go')).toBeVisible();
+  await page.click('#sheet [data-a="ob-modo"][data-k="varios"]'); await expect(page.locator('#sheet .og-als')).toBeVisible();
+  await expect(page.locator('#sheet .ob-modos button.on')).toHaveText('Grupos');
+});
+
+test('documentos dos alunos num só sítio; FITescola mostra a zona e a nota ao escrever', async ({page}) => {
+  await demo(page);
+  await go(page, 'relatorios'); await page.click('[data-a="pview"][data-k="rel"]');
+  await expect(page.locator('[data-a="doc-rel-alunos"], [data-a="doc-pass"], [data-a="doc-des"]')).toHaveCount(0);
+  await page.click('[data-a="da-open"]');
+  await page.locator('#sheet [data-in="da-inc"][data-k="pag"]').check();
+  await page.locator('#sheet [data-in="da-inc"][data-k="pass"]').check();
+  await page.selectOption('#da-quem', {index:1});
+  await page.click('#sheet [data-a="da-go"]');
+  await expect(page.locator('#print .relal')).toHaveCount(1); await expect(page.locator('#print .pass')).toHaveCount(1);
+  await expect(page.locator('#print section.rel')).toHaveCount(3);
+  await page.evaluate(() => A['print-close']());
+  // FITescola: ao escrever o resultado aparece logo a zona e a nota de Aptidão Física
+  const al = await page.evaluate(() => { const t = turma(), v = avalOf(t.id, UI.p); v.fit = {}; touchAval(v); const al = alunosOf(t).find(x => x.sexo && fitRef('vaivem', x.sexo, idadeDe(x))); return {id:al.id, zs:fitRef('vaivem', al.sexo, idadeDe(al)).zs}; });
+  await page.evaluate(id => { UI.tab = 'avaliar'; UI.avMode = 'grelha'; UI.glay = 'tabela'; SEL = {aid:id, k:'f:vaivem'}; render(); }, al.id);
+  await expect(page.locator('#fz')).toContainText('Sem zona');
+  await page.fill('#ged-num', String(al.zs + 1));
+  await expect(page.locator('#fz .zone')).toHaveText(/Zona (Saudável|Atlética)/);
+  await expect(page.locator('#fz')).toContainText(/Aptidão física: \d/);
+  await page.fill('#ged-num', '1');
+  await expect(page.locator('#fz .zone')).toHaveText('Fora da ZS');
+  // lista por domínio: a nota ao lado da zona
+  await page.evaluate(() => { SEL = null; UI.avMode = 'dominio'; UI.avTab = 'fit'; UI.fit = 'vaivem'; render(); });
+  await expect(page.locator('#apf-' + al.id)).toContainText('Nota');
+  await page.fill('#fit-' + al.id, String(al.zs + 1));
+  await expect(page.locator('#z-' + al.id)).not.toHaveText('Fora da ZS');
+});
+
+test('demonstração das competências para mostrar aos alunos: ligação de vídeo por competência', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { const a = aulasOf(turma().id)[3]; UI.maula = a.id; UI.tab = 'turma'; UI.tsub = 'aula'; UI.mstep = 'durante'; render(); });
+  await page.click('[data-a="vd-open"]');
+  await expect(page.locator('#proj [data-a="pj-sec"][data-k="vid"]')).toHaveClass(/on/);
+  await expect(page.locator('#proj .vd-txt')).not.toBeEmpty();
+  await expect(page.locator('#proj .vd-ed a')).toHaveAttribute('href', /youtube\.com\/results/);
+  await page.fill('#vd-url', 'https://www.youtube.com/watch?v=abcdefghijk');
+  await page.click('#proj [data-a="vd-gu"]');
+  await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0');
+  await page.click('#proj [data-a="vd-c"][data-d="1"]'); await expect(page.locator('#proj .vd-sem')).toBeVisible();
+  await page.click('#proj [data-a="vd-c"][data-d="-1"]'); await expect(page.locator('#proj iframe.vd-v')).toBeVisible();
+  expect(await page.evaluate(() => Object.values(CFG.vids).length)).toBe(1);
+  await page.click('#proj [data-a="pj-sec"][data-k="crono"]'); await expect(page.locator('#proj .pj-num')).toBeVisible();
+  await page.click('#proj [data-a="pj-sair"]'); await expect(page.locator('#proj')).toBeHidden();
 });
