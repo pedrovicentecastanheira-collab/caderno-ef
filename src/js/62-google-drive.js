@@ -8,14 +8,17 @@
 const GD_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth', GD_API = 'https://www.googleapis.com/drive/v3/', GD_UP = 'https://www.googleapis.com/upload/drive/v3/files';
 const GD_SC = 'https://www.googleapis.com/auth/drive.file email', GD_PASTA = 'Caderno EF';
 const GD = {t:null, a:false, ultimo:null, erro:null, tm:null, ids:{}};
-const gdOn = () => Store.mode !== 'cloud' && !!(CFG && CFG.gdCid) && !!GD.t;
+// GD_CID_APP: ID de cliente do próprio Caderno EF. Preenchido, ninguém precisa de ir à consola da Google: basta um toque em cada aparelho.
+const GD_CID_APP = '';
+const gdCid = () => (CFG && CFG.gdCid) || GD_CID_APP;
+const gdOn = () => Store.mode !== 'cloud' && !!gdCid() && !!GD.t;
 function gdLoad() { try { GD.t = JSON.parse(localStorage.getItem('ef:gd') || 'null'); GD.ultimo = localStorage.getItem('ef:gdUlt'); GD.ids = JSON.parse(localStorage.getItem('ef:gdids') || '{}'); } catch (e) {} }
 function gdSave() { try { if (GD.t) localStorage.setItem('ef:gd', JSON.stringify(GD.t)); else localStorage.removeItem('ef:gd'); localStorage.setItem('ef:gdids', JSON.stringify(GD.ids)); } catch (e) {} }
 async function gdEntrar(silencioso) {
   const st = b64u(crypto.getRandomValues(new Uint8Array(16)));
   try { sessionStorage.setItem('ef:gdst', JSON.stringify({st, silencioso:!!silencioso})); if (silencioso) localStorage.setItem('ef:gdtent', String(Date.now())); } catch (e) {}
   Store.flush(); try { await Promise.race([Promise.all(Object.values(Store.q)), new Promise(r => setTimeout(r, 3000))]); } catch (e) {}   // só sai depois de tudo gravado (no máximo 3 s)
-  const p = {client_id:CFG.gdCid, redirect_uri:odRedirect(), response_type:'token', scope:GD_SC, include_granted_scopes:'true', state:st};
+  const p = {client_id:gdCid(), redirect_uri:odRedirect(), response_type:'token', scope:GD_SC, include_granted_scopes:'true', state:st};
   if (silencioso) { p.prompt = 'none'; if (GD.t && GD.t.email) p.login_hint = GD.t.email; } else p.prompt = 'consent';
   location.href = GD_AUTH + '?' + new URLSearchParams(p);
 }
@@ -113,37 +116,15 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(() => { if (document.visibilityState === 'visible' && gdOn() && !GD.a) gdPuxar(); }, 5 * 60000);
 
-function vGoogleDrive() {
-  if (Store.mode === 'cloud') return '';
-  const ult = GD.ultimo ? fmtDate(GD.ultimo.slice(0, 10), {day:'numeric', month:'long'}) + ' às ' + new Date(GD.ultimo).toTimeString().slice(0, 5) : 'ainda não';
-  let h = `<div class="sec-h"><h2>Cópia automática no Google Drive</h2></div><div class="card form">`;
-  if (GD.t) h += `<p class="small" style="margin:0"><b class="ok-t">Ligado</b>${GD.t.email ? ' · ' + esc(GD.t.email) : ''} · última cópia: ${esc(ult)}</p>
-      ${GD.a || GD.erro ? `<p class="note warn" style="margin:0">${esc(GD.erro || 'A ligação ao Google Drive expirou.')}</p>` : ''}
-      <p class="hint" style="margin:0">Guarda sozinho 2 minutos depois de cada alteração e ao sair, na pasta <b>Caderno EF</b> do seu Google Drive. Os outros aparelhos ligados à mesma conta juntam as alterações deste.</p>
-      <div class="btn-row">${GD.a ? '<button class="btn primary" data-a="gd-entrar">Voltar a ligar</button>' : '<button class="btn primary" data-a="gd-agora">Guardar agora</button>'}<button class="btn" data-a="gd-rec">Recuperar do Google Drive</button><button class="btn" data-a="gd-sair">Desligar</button></div>`;
-  else h += `<p class="small" style="margin:0">O caderno guarda sozinho uma cópia no seu Google Drive e junta as alterações do telemóvel e do computador. É preciso criar uma vez um «ID de cliente» na sua conta Google (gratuito, sem cartão, cerca de 10 minutos) e colá-lo aqui.</p>
-      <details class="desc"><summary>Como criar o ID de cliente (uma vez)</summary><ol class="small sync-ol">
-        <li>No computador, abra <b>console.cloud.google.com</b> e entre com a sua conta Gmail. Aceite os termos.</li>
-        <li>No topo, <b>Selecionar projeto › Novo projeto</b>. Nome: <b>Caderno EF</b>. Criar e selecionar o projeto.</li>
-        <li>Na pesquisa do topo escreva <b>Google Drive API</b> e carregue em <b>Ativar</b>.</li>
-        <li>Na pesquisa escreva <b>Google Auth Platform</b> (ou «Ecrã de consentimento OAuth») e carregue em <b>Começar</b>: nome da app <b>Caderno EF</b>, o seu email; público <b>Externo</b>; aceite e crie.</li>
-        <li>Em <b>Público</b> (Audience), em <b>Utilizadores de teste</b>, junte o seu próprio email Gmail.</li>
-        <li>Em <b>Clientes › Criar cliente</b>: tipo <b>Aplicação Web</b>, nome <b>Caderno EF</b>. Em <b>Origens JavaScript autorizadas</b> junte <code>${esc(location.origin)}</code>; em <b>URIs de redirecionamento autorizados</b> junte <code>${esc(odRedirect())}</code>. Criar.</li>
-        <li>Copie o <b>ID de cliente</b> (termina em <i>.apps.googleusercontent.com</i>), cole-o abaixo e toque em <b>Ligar ao Google Drive</b>. A Google avisa que a app não está verificada: toque em <b>Continuar</b> (a app é sua) e autorize o acesso aos ficheiros do Caderno EF.</li>
-      </ol><p class="hint">Use o mesmo ID em todos os aparelhos. Se abrir o caderno noutro endereço (por exemplo, terminado em /app/), junte também esse endereço aos URIs de redirecionamento.</p></details>
-      <div class="sync-url"><input type="text" id="gd-cid" data-in="gd-cid" placeholder="ID de cliente (…apps.googleusercontent.com)" value="${esc(CFG.gdCid || '')}" aria-label="ID de cliente Google"><button class="btn primary" data-a="gd-entrar">Ligar ao Google Drive</button></div>`;
-  return h + '</div>';
-}
-{ const _vc = vCopias; vCopias = function () { return vGoogleDrive() + _vc(); }; }
 Object.assign(A, {
   'gd-entrar': () => {
     // Dentro de outra página (por exemplo, a versão no Claude) a Google não deixa entrar: tem de ser no endereço próprio do caderno.
     let dentro = false; try { dentro = window.top !== window.self; } catch (e) { dentro = true; }
     if (dentro || !/^https:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) { toast('Para ligar o Google Drive abra o caderno no seu endereço próprio (…github.io/caderno-ef/) no navegador, não dentro do Claude.', 'bad'); return; }
-    const v = (($('#gd-cid') || {}).value || CFG.gdCid || '').replace(/\s+/g, '');
+    const v = (($('#gd-cid') || {}).value || gdCid()).replace(/\s+/g, '');
     if (!v) { toast('Cole primeiro o ID de cliente que copiou da consola da Google.', 'bad'); $('#gd-cid') && $('#gd-cid').focus(); return; }
     if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(v)) { toast(/GOCSPX/.test(v) ? 'Isso é a «chave secreta» do cliente: copie antes o «ID de cliente», que termina em .apps.googleusercontent.com.' : 'O ID de cliente termina em .apps.googleusercontent.com: copie-o da consola da Google.', 'bad'); return; }
-    if (v !== CFG.gdCid) { CFG.gdCid = v; Store.save('cfg', CFG); } toast('A abrir a página da Google…'); gdEntrar(false); },
+    if (v !== gdCid()) { CFG.gdCid = v; Store.save('cfg', CFG); } toast('A abrir a página da Google…'); gdEntrar(false); },
   'gd-agora': () => gdGuardar(true),
   'gd-rec': el => { if (!armed(el, 'Juntar a cópia do Google Drive?')) return; gdRecuperar(); },
   'gd-sair': el => { if (!armed(el, 'Desligar?')) return; GD.t = null; GD.a = false; GD.ids = {}; gdSave(); try { localStorage.removeItem('ef:gdvistos'); } catch (e) {} render(); toast('Google Drive desligado neste aparelho.'); }
