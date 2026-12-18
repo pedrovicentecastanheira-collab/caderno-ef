@@ -1372,6 +1372,27 @@ body.semmov *,body.semmov *::before,body.semmov *::after{animation:none!importan
 /* aplicar a vários */
 .av-acoes{flex-wrap:wrap}
 .avv select{width:100%;min-height:44px}
+/* acessibilidade (2), dados protegidos e eficiência (2) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+table.gt2 td.c:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.vleg i.gp-ris{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.75) 0 2px,transparent 2px 5px)}
+.vleg i.gp-pts{background-image:radial-gradient(rgba(0,0,0,.45) 1.2px,transparent 1.4px);background-size:5px 5px}
+#pv button:not(.tts){min-height:56px}
+#pv .pv-nav button{min-width:56px}
+.ee-ler{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.5;break-inside:avoid}
+.ee-ler ul{margin:4px 0 0;padding-left:18px}
+.tts-rel{margin:0}
+.rep-a .btn{width:100%}
+.fe-guia{border-left:4px solid var(--accent)}
+.fe-guia.ok{border-left-color:var(--ok)}
+.fe-guia b{display:block;font-size:16px;margin-top:2px}
+.atalhos kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:600 13px/1.4 inherit;text-align:center;background:var(--surface)}
+#dz{position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top));z-index:60;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font:600 15px inherit;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+#dz[hidden]{display:none}
+#rede{margin:0 0 10px;padding:6px 12px;border-radius:10px;background:var(--warn-soft);color:var(--ink);font-size:12.5px;text-align:center;border:1px solid var(--warn)}
+#rede[hidden]{display:none}
+.cdl-st{margin-top:8px!important}
+.sau-e ul{margin:6px 0;padding-left:18px}
 </style>
 </head>
 <body>
@@ -6185,7 +6206,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '37490559';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '9244e5ed';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -8293,12 +8314,26 @@ function letraDoAparelho() { try { const p = document.createElement('div'); p.st
   if (!UI.zoom) { const f = letraDoAparelho(); if (f > 1.05) b.style.zoom = String(Math.min(1.4, f)); }
   b.classList.toggle('lin-amplo', UI.esp === 'amplo'); b.classList.toggle('simb', UI.simb !== 'nao');
   b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches); }; }
+/* Ganchos partilhados (em vez de uma camada nova por módulo):
+   aposRender(fn) corre depois de cada ecrã; APAR_OPC junta opções à Aparência. */
+const POS_RENDER = [];
+const aposRender = fn => POS_RENDER.push(fn);
+let RENDER_MS = 0;
+{ const _r = render; render = function () { const t0 = performance.now(); _r(); POS_RENDER.forEach(f => { try { f(); } catch (e) { console.error(e); } }); RENDER_MS = Math.round(performance.now() - t0); }; }
+// cada opção: {k, n (título), ops:[[valor, nome]], pad (valor por omissão), dica, on/set (opcional, para valores fora do UI)}
+const APAR_OPC = [
+  {k:'esp', n:'Espaço entre linhas', ops:[['', 'Normal'], ['amplo', 'Amplo (mais fácil de ler)']]},
+  {k:'simb', n:'Símbolos além da cor', ops:[['sim', 'Sim (✓ ✗ ★)'], ['nao', 'Só cor']], pad:'sim', dica:'Zonas do FITescola, notas negativas e gráficos também com símbolo ou padrão, para quem não distingue cores ou ao sol.'},
+  {k:'mov', n:'Animações', ops:[['', 'Normais'], ['reduzido', 'Reduzidas']]}
+];
+function aparOpcHtml(o) {
+  const cur = o.on ? o.on() : (UI[o.k] || o.pad || '');
+  return `<div class="field"><span class="lbl">${esc(o.n)}</span><div class="seg block">${o.ops.map(([v, n]) => `<button ${o.set ? `data-a="apar-set" data-k="${o.k}"` : `data-a="ver" data-k="${o.k}"`} data-v="${v}" class="${cur === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${o.dica ? `<p class="hint" style="margin:4px 0 0">${esc(o.dica)}</p>` : ''}</div>`;
+}
+A['apar-set'] = el => { const o = APAR_OPC.find(x => x.k === el.dataset.k); if (o && o.set) o.set(el.dataset.v); render(); };
 { const _va = vAparencia; vAparencia = function () {
-  const opt = (k, v, n, pad) => `<button data-a="ver" data-k="${k}" data-v="${v}" class="${(UI[k] || pad || '') === v ? 'on' : ''}">${n}</button>`;
-  return _va().replace(/(<p class="hint" style="margin:0">Estas opções)/, `<div class="field"><span class="lbl">Espaço entre linhas</span><div class="seg block">${opt('esp', '', 'Normal')}${opt('esp', 'amplo', 'Amplo (mais fácil de ler)')}</div></div>
-    <div class="field"><span class="lbl">Símbolos além da cor</span><div class="seg block">${opt('simb', 'sim', 'Sim (✓ ✗ ★)', 'sim')}${opt('simb', 'nao', 'Só cor', 'sim')}</div><p class="hint" style="margin:4px 0 0">Zonas do FITescola e notas negativas também com símbolo, para quem não distingue cores ou ao sol.</p></div>
-    <div class="field"><span class="lbl">Animações</span><div class="seg block">${opt('mov', '', 'Normais')}${opt('mov', 'reduzido', 'Reduzidas')}</div></div>
-    <p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. $1`).replace('Estas opções ficam guardadas só neste aparelho.', 'Estas opções ficam só neste aparelho.'); }; }
+  return _va().replace(/(<p class="hint" style="margin:0">Estas opções)/, () => APAR_OPC.map(aparOpcHtml).join('') + '<p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. Estas opções')
+    .replace('Estas opções ficam guardadas só neste aparelho.', 'Estas opções ficam só neste aparelho.'); }; }
 
 /* 3. Janelas acessíveis: o foco entra, fica lá dentro (Tab), Esc fecha e o foco volta ao botão que a abriu */
 const FOC = {de:null};
@@ -8476,6 +8511,342 @@ function comExcel(fn) {
 }
 ['grupo-xlsx', 'xls-model', 'xlsx', 'ee-go', 'xls-import'].forEach(k => { if (A[k]) A[k] = comExcel(A[k]); });
 (window.requestIdleCallback || (f => setTimeout(f, 1)))(() => setTimeout(() => xlsxCarregar().catch(() => {}), 6000), {timeout: 8000});
+/* ---------- dados protegidos: cifra no aparelho, cópias automáticas verificadas, saúde da app ---------- */
+
+/* 14. Com código de acesso, os dados guardados neste aparelho ficam cifrados (AES-GCM).
+   Uma chave aleatória cifra os dados; essa chave fica guardada cifrada com o código (PBKDF2).
+   Sem o código, o que está no IndexedDB é ilegível. */
+const CDL = {dk:null, esp:null, erro:false};
+function cdlCfg() { try { return JSON.parse(localStorage.getItem('ef:cdl') || 'null'); } catch (e) { return null; } }
+async function cdlKek(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:310000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']);
+}
+async function cdlGuardarChave(pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), kek = await cdlKek(pin, salt);
+  const raw = await crypto.subtle.exportKey('raw', CDL.dk), wk = await crypto.subtle.encrypt({name:'AES-GCM', iv}, kek, raw);
+  localStorage.setItem('ef:cdl', JSON.stringify({salt:b64(salt), iv:b64(iv), wk:b64(wk), v:1}));
+}
+async function cdlAbrirChave(pin) {
+  const c = cdlCfg(); if (!c) return false;
+  try { const kek = await cdlKek(pin, unb64(c.salt)), raw = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(c.iv)}, kek, unb64(c.wk));
+    CDL.dk = await crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['encrypt', 'decrypt']); return true; } catch (e) { return false; }
+}
+async function cdlCifrar(obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); return {_e:1, iv, d:await crypto.subtle.encrypt({name:'AES-GCM', iv}, CDL.dk, te.encode(JSON.stringify(obj)))}; }
+async function cdlDecifrar(x) { return JSON.parse(tdec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:x.iv}, CDL.dk, x.d))); }
+const cdlOn = () => Store.mode === 'idb' && !!CDL.dk;
+// regrava tudo o que está em memória (cifrado se houver chave, normal se não)
+async function cdlRegravar() { const ps = []; KINDS.forEach(k => Object.values(S[k] || {}).forEach(o => { if (o && o.id) ps.push(Store._write(k, o.id, () => clone(o))); })); await Promise.all(ps); }
+
+{ const _la = Store.loadAll.bind(Store); Store.loadAll = async function () {
+  if (this.mode === 'idb' && cdlCfg() && !CDL.dk) {
+    if (pinCfg()) await new Promise(res => { CDL.esp = res; });
+    else CDL.erro = true;   // não devia acontecer: cifra sem código
+  }
+  const out = await _la(); if (this.mode !== 'idb') return out;
+  let falhou = 0;
+  for (const k of KINDS) for (const [id, x] of Object.entries(out[k])) if (x && x._e) {
+    if (!CDL.dk) { delete out[k][id]; falhou++; continue; }
+    try { out[k][id] = await cdlDecifrar(x); } catch (e) { delete out[k][id]; falhou++; }
+  }
+  if (falhou) setTimeout(() => toast(`${falhou} ${falhou === 1 ? 'registo cifrado não abriu' : 'registos cifrados não abriram'}. Reponha de uma cópia se faltar alguma coisa.`, 'bad'), 800);
+  return out; }; }
+{ const _w = Store._write.bind(Store); Store._write = function (k, id, get) {
+  if (!cdlOn()) return _w(k, id, get);
+  const key = k + ':' + id, prev = this.q[key] || Promise.resolve();
+  const p = prev.then(async () => { const body = get ? get() : null; await idbReq(body ? this.tx(true).put(await cdlCifrar(body), key) : this.tx(true).delete(key)); })
+    .catch(e => { const c = e && (e.code || e.name); toast(c === 'QuotaExceededError' ? 'Não foi possível guardar: o espaço disponível está cheio.' : 'Não foi possível guardar. Tente de novo.', 'bad'); });
+  this.q[key] = p; return p; }; }
+// o desbloqueio no arranque abre a chave com o código que acabou de ser aceite
+{ const _db = desbloquear; desbloquear = function () {
+  if (CDL.esp && !CDL.dk && LOCK.dig) {
+    const pin = LOCK.dig, el = $('#lock .lk p'); LOCK.dig = ''; if (el) el.textContent = 'A abrir o caderno…';
+    cdlAbrirChave(pin).then(ok => { if (!ok) toast('A chave dos dados não abriu: reponha de uma cópia.', 'bad'); const r = CDL.esp; CDL.esp = null; _db(); r(); });
+    return;
+  }
+  _db(); }; }
+// definir ou mudar o código: cifra os dados (ou volta a cifrar a chave com o novo código)
+{ const _pg = A['pin-guardar']; A['pin-guardar'] = async el => {
+  const pin = ($('#pin-a') || {}).value || '', antes = JSON.stringify(pinCfg()); await _pg(el);
+  if (JSON.stringify(pinCfg()) === antes || Store.mode !== 'idb' || !crypto.subtle) return;
+  try {
+    if (CDL.dk) { await cdlGuardarChave(pin); return; }
+    CDL.dk = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, true, ['encrypt', 'decrypt']);
+    await cdlGuardarChave(pin); Store.flush(); await cdlRegravar(); render(); toast('Código definido. Os dados deste aparelho ficaram cifrados.');
+  } catch (e) { toast('Não foi possível cifrar os dados.', 'bad'); }
+}; }
+{ const _pt = A['pin-tirar']; A['pin-tirar'] = async el => {
+  _pt(el); if (pinCfg() || !CDL.dk) return;
+  const dk = CDL.dk; CDL.dk = null; Store.flush();
+  try { await cdlRegravar(); localStorage.removeItem('ef:cdl'); toast('Código retirado. Os dados deste aparelho deixaram de estar cifrados.'); render(); }
+  catch (e) { CDL.dk = dk; toast('Não foi possível decifrar os dados.', 'bad'); }
+}; }
+{ const _vp = vPrivacidade; vPrivacidade = function () {
+  const h = _vp(), on = cdlOn(), txt = Store.mode !== 'idb' ? '' : on
+    ? '<p class="small cdl-st" style="margin:0"><b class="ok-t">🔒 Dados cifrados neste aparelho.</b> Sem o código, o que está guardado é ilegível. Um código de 6 algarismos protege mais do que um de 4.</p>'
+    : pinCfg() ? '<p class="small cdl-st" style="margin:0">Para cifrar os dados deste aparelho, mude o código (Mudar o código).</p>' : '<p class="small cdl-st" style="margin:0">Ao definir um código, os dados deste aparelho passam a ficar cifrados.</p>';
+  return txt ? h.replace(/<\/div>(\s*<div class="sec-h"><h2>Cópias cifradas<\/h2>)/, txt + '</div>$1') : h; }; }
+
+{ const _la = A['lk-apagar']; A['lk-apagar'] = el => { if (el.dataset.armed) try { indexedDB.deleteDatabase('caderno-ef-copias'); } catch (e) {} return _la(el); }; }
+
+/* 16. Cópia automática semanal guardada no aparelho (até 4), verificada depois de gravada */
+const CPA = {db:null};
+function cpaDb() { return CPA.db ? Promise.resolve(CPA.db) : new Promise((ok, f) => { const r = indexedDB.open('caderno-ef-copias', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => { CPA.db = r.result; ok(CPA.db); }; r.onerror = () => f(r.error); }); }
+const cpaSt = async rw => (await cpaDb()).transaction('c', rw ? 'readwrite' : 'readonly').objectStore('c');
+const cpaDados = () => ({app:'Caderno EF', versao:1, exportado:new Date().toISOString(), cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval, fotos:S.fotos, docs:S.docs, hist:S.hist});
+const cpaConta = d => ['turmas', 'aulas', 'aval'].map(k => Object.keys(d[k] || {}).length).join('/');
+async function cpaLista() { try { const st = await cpaSt(); const [ks, vs] = await Promise.all([idbReq(st.getAllKeys()), idbReq(st.getAll())]); return ks.map((k, i) => ({k, at:vs[i].at, n:vs[i].n, ok:vs[i].ok, z:vs[i].z})).sort((a, b) => b.k.localeCompare(a.k)); } catch (e) { return []; } }
+async function cpaFazer(forcar) {
+  if (!Store.local || !window.indexedDB || !S || !Object.keys(S.turmas).length) return null;
+  const lst = await cpaLista(), dia = today();
+  if (!forcar && lst[0] && (new Date(dia) - new Date(lst[0].k.slice(0, 10))) / 864e5 < 7) return null;
+  Store.flush(); const dados = cpaDados(), txt = JSON.stringify(dados), n = cpaConta(dados);
+  const reg = {at:new Date().toISOString(), n, z:txt.length, ok:false, d:CDL.dk ? await cdlCifrar(dados) : txt};
+  const k = dia + '-' + Date.now();
+  await idbReq((await cpaSt(true)).put(reg, k));
+  // verificação: volta a ler, abre e confere as contagens
+  try { const r = await idbReq((await cpaSt()).get(k)); const d = typeof r.d === 'string' ? JSON.parse(r.d) : await cdlDecifrar(r.d); reg.ok = cpaConta(d) === n; } catch (e) { reg.ok = false; }
+  await idbReq((await cpaSt(true)).put(reg, k));
+  const velhas = (await cpaLista()).slice(4); for (const x of velhas) await idbReq((await cpaSt(true)).delete(x.k));
+  if (!reg.ok) toast('A cópia automática não passou na verificação. Faça uma cópia manual (Definições › Cópias).', 'bad');
+  return reg;
+}
+async function cpaRepor(k) {
+  const r = await idbReq((await cpaSt()).get(k)); if (!r) return;
+  const d = typeof r.d === 'string' ? JSON.parse(r.d) : await cdlDecifrar(r.d);
+  saveFile('caderno-ef-copia-automatica-' + k.slice(0, 10) + '.json', new Blob([JSON.stringify(d)], {type:'application/json'}));
+  toast('Cópia guardada como ficheiro: abra-a em Definições › Cópias › Repor.');
+}
+const CPAV = {l:null};
+{ const _vc = vCopias; vCopias = function () {
+  const h = _vc(); if (Store.mode === 'cloud') return h;
+  if (CPAV.l === null) { CPAV.l = []; cpaLista().then(l => { CPAV.l = l; if (UI.tab === 'defs') render(); }); }
+  const l = CPAV.l || [];
+  return h + `<div class="sec-h"><h2>Cópias automáticas neste aparelho</h2></div><div class="card form cpa">
+    <p class="small" style="margin:0">Uma vez por semana o caderno guarda uma cópia completa neste aparelho (as últimas 4), e confirma que a cópia abre. Protege contra apagar por engano; não substitui uma cópia fora do aparelho.</p>
+    ${l.length ? `<div class="list">${l.map(x => `<div class="li"><span class="fe-i ${x.ok ? 'ok' : 'nx'}">${x.ok ? '✓' : '!'}</span><span class="who col"><b>${esc(fmtDate(x.k.slice(0, 10), {day:'numeric', month:'long'}))}</b><span class="small muted">${x.ok ? 'Verificada' : 'Não passou na verificação'} · ${esc(x.n.replace(/\//g, ' · '))} (turmas · aulas · avaliações)</span></span><button class="btn sm" data-a="cpa-get" data-k="${esc(x.k)}">Guardar como ficheiro</button></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Ainda sem cópias automáticas.</p>'}
+    <button class="btn" data-a="cpa-agora">Fazer uma cópia agora</button></div>`; }; }
+Object.assign(A, {
+  'cpa-agora': async () => { const r = await cpaFazer(true); CPAV.l = await cpaLista(); render(); if (r && r.ok) toast('Cópia feita e verificada.'); },
+  'cpa-get': el => cpaRepor(el.dataset.k).catch(() => toast('Não foi possível abrir essa cópia.', 'bad'))
+});
+setTimeout(() => { const ir = () => cpaFazer(false).catch(() => {}); (window.requestIdleCallback || setTimeout)(ir); }, 9000);
+
+/* 12. Sem rede: o que está guardado e há quanto tempo não há cópia fora do aparelho */
+function semCopiaDias() {
+  const datas = [lastBackup()]; try { datas.push((localStorage.getItem('ef:lastSync') || '').slice(0, 10)); } catch (e) {}
+  if (typeof OD !== 'undefined' && OD.ultimo) datas.push(OD.ultimo.slice(0, 10));
+  const d = datas.filter(Boolean).sort().pop(); return d ? Math.floor((new Date(today()) - new Date(d)) / 864e5) : null;
+}
+function redeEstado() {
+  const m = $('#main'); if (!m) return; let el = $('#rede');
+  if (navigator.onLine !== false || !CFG || Store.mode === 'cloud') { if (el) el.hidden = true; return; }
+  if (!el || el.parentNode !== m) { if (el) el.remove(); el = document.createElement('p'); el.id = 'rede'; el.setAttribute('role', 'status'); m.prepend(el); }
+  const d = semCopiaDias();
+  el.textContent = 'Sem internet · tudo fica guardado neste aparelho' + (d == null ? ' · ainda sem cópia fora do aparelho' : d > 0 ? ` · última cópia fora há ${d} ${d === 1 ? 'dia' : 'dias'}` : ' · cópia de hoje feita');
+  el.hidden = false;
+}
+addEventListener('online', redeEstado); addEventListener('offline', redeEstado);
+aposRender(redeEstado);
+
+/* 17. Saúde da app: erros recentes, cifra, cópias e rapidez, nas Definições › Diagnóstico */
+const SAU = {erros:[]};
+try { SAU.erros = JSON.parse(localStorage.getItem('ef:erros') || '[]'); } catch (e) {}
+function sauErro(msg) { SAU.erros.unshift({at:new Date().toISOString(), m:String(msg).slice(0, 160)}); SAU.erros = SAU.erros.slice(0, 10); try { localStorage.setItem('ef:erros', JSON.stringify(SAU.erros)); } catch (e) {} }
+addEventListener('error', e => sauErro(e.message || 'erro'));
+addEventListener('unhandledrejection', e => sauErro((e.reason && e.reason.message) || 'promessa rejeitada'));
+{ const _vd = vDiagnostico; vDiagnostico = function () {
+  const d = semCopiaDias(), l = CPAV.l || [];
+  const linhas = [
+    ['Cifra dos dados', Store.mode === 'cloud' ? 'Conta Claude (área privada)' : cdlOn() ? '🔒 Ativa' : 'Desligada (defina um código de acesso)'],
+    ['Cópia fora do aparelho', d == null ? 'Nunca' : d === 0 ? 'Hoje' : `Há ${d} ${d === 1 ? 'dia' : 'dias'}${d > 7 ? ' ⚠' : ''}`],
+    ['Cópias automáticas', Store.mode === 'cloud' ? '—' : l.length ? `${l.length} · ${l[0].ok ? 'a última foi verificada' : 'a última falhou ⚠'}` : 'Ainda nenhuma'],
+    ['Rapidez do último ecrã', RENDER_MS + ' ms'],
+    ['Erros recentes', SAU.erros.length ? String(SAU.erros.length) : 'Nenhum']
+  ];
+  const sau = `<div class="sec-h"><h2>Saúde da app</h2></div><div class="card"><div class="diag">${linhas.map(([a, b]) => `<span>${esc(a)}</span><b>${esc(b)}</b>`).join('')}</div>
+    ${SAU.erros.length ? `<details class="sau-e"><summary>Ver os erros</summary><ul class="small">${SAU.erros.map(x => `<li>${esc(fmtDate(x.at.slice(0, 10), {day:'numeric', month:'short'}))} ${esc(x.at.slice(11, 16))} · ${esc(x.m)}</li>`).join('')}</ul><button class="btn sm" data-a="sau-limpar">Limpar a lista</button></details>` : ''}</div>`;
+  if (CPAV.l === null) { CPAV.l = []; cpaLista().then(x => { CPAV.l = x; if (UI.tab === 'defs') render(); }); }
+  const h = _vd(), i = h.indexOf('<div class="sec-h"><h2>Verificação dos dados</h2>'); return i < 0 ? h + sau : h.slice(0, i) + sau + h.slice(i); }; }
+A['sau-limpar'] = () => { SAU.erros = []; try { localStorage.removeItem('ef:erros'); } catch (e) {} render(); };
+/* ---------- acessibilidade (2): gráficos em tabela e com padrões, grelha por teclado, vibração, relatórios claros e ouvidos ---------- */
+
+// zona de anúncios para o leitor de ecrã
+function anunciar(txt) { let el = $('#anunciar'); if (!el) { el = document.createElement('div'); el.id = 'anunciar'; el.className = 'sr-only'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); } el.textContent = ''; setTimeout(() => { el.textContent = txt; }, 30); }
+
+/* 1. Todos os gráficos com «Ver em tabela» (os que ainda não tinham), a partir dos valores de cada barra ou ponto */
+function grTabelas(raiz) {
+  raiz.querySelectorAll('figure.vfig').forEach(f => {
+    if (f.querySelector('.vtab, .gr-tab')) return;
+    const tips = [...new Set([...f.querySelectorAll('[data-tip]')].map(x => x.getAttribute('data-tip')).filter(Boolean))];
+    const lbl = [...f.querySelectorAll('svg[aria-label]')].map(x => x.getAttribute('aria-label')).filter(Boolean);
+    if (!tips.length) { if (lbl.length && !f.querySelector('.gr-desc')) f.insertAdjacentHTML('beforeend', `<p class="sr-only gr-desc">${esc(lbl.join('. '))}</p>`); return; }
+    const linhas = tips.map(t => { const i = t.indexOf(':'); return i > 0 ? [t.slice(0, i), t.slice(i + 1).trim()] : [t, '']; });
+    f.insertAdjacentHTML('beforeend', `<details class="vtab gr-tab"><summary>Ver em tabela</summary><div class="tbl-wrap"><table><thead><tr><th class="l">Item</th><th>Valor</th></tr></thead><tbody>${linhas.map(([a, b]) => `<tr><td class="l">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div></details>`);
+  });
+}
+
+/* 3. Gráficos legíveis sem distinguir cores: riscas no vermelho, pontos no cinzento (com «Símbolos além da cor») */
+const GR_PAD = {'var(--st-crit)':'gp-ris', 'var(--v-none)':'gp-pts'};
+function grPadroes(raiz) {
+  if (!document.body.classList.contains('simb')) return;
+  if (!$('#gr-defs')) document.body.insertAdjacentHTML('beforeend', `<svg id="gr-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <pattern id="gp-ris" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="transparent"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.75)" stroke-width="2.4"/></pattern>
+    <pattern id="gp-pts" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="rgba(0,0,0,.45)"/></pattern></defs></svg>`);
+  raiz.querySelectorAll('svg.viz, svg.evol').forEach(s => {
+    if (s.dataset.pad) return; s.dataset.pad = '1';
+    s.querySelectorAll('[fill]').forEach(el => { const p = GR_PAD[el.getAttribute('fill')]; if (!p) return; const c = el.cloneNode(false); c.setAttribute('fill', `url(#${p})`); c.removeAttribute('data-tip'); c.setAttribute('pointer-events', 'none'); el.after(c); });
+  });
+  raiz.querySelectorAll('.vleg i').forEach(i => { const st = i.getAttribute('style') || ''; Object.entries(GR_PAD).forEach(([cor, p]) => { if (st.includes(cor)) i.classList.add(p); }); });
+}
+
+/* 2. Grelha de avaliação por teclado e leitor de ecrã: Tab entra na grelha, setas mudam de célula, Enter escolhe; cada célula diz aluno, coluna e valor */
+function grelhaAcessivel(raiz) {
+  const tb = raiz.querySelector('table.gt2'); if (!tb) return;
+  const ths = [...tb.querySelectorAll('thead tr.cols th')], cols = ths.map(th => th.getAttribute('title') || th.textContent.trim());
+  let primeiro = null, sel = null;
+  tb.querySelectorAll('tbody tr').forEach(tr => {
+    const nome = (tr.querySelector('th.rh') || {}).title || ''; let i = 0;
+    tr.querySelectorAll('td.c').forEach(td => { const v = td.textContent.trim(); td.setAttribute('aria-label', `${nome}, ${cols[i] || ''}: ${v || 'vazio'}`); td.tabIndex = -1; if (!primeiro) primeiro = td; if (td.classList.contains('sel')) sel = td; i++; });
+  });
+  const alvo = sel || primeiro; if (alvo) alvo.tabIndex = 0;
+  if (sel) { const ae = document.activeElement; if (!ae || ae === document.body) sel.focus({preventScroll:true}); }
+}
+document.addEventListener('keydown', e => {
+  const td = e.target; if (!td || !td.matches || !td.matches('table.gt2 td.c') || (e.key !== 'Enter' && e.key !== ' ')) return;
+  if (SEL && SEL.aid === td.dataset.aid && SEL.k === td.dataset.k) return;   // já escolhida: o teclado da grelha trata
+  e.preventDefault(); e.stopPropagation(); td.click();
+}, true);
+let _grSel = '';
+function grelhaAnunciar() {
+  if (!SEL || UI.tab !== 'avaliar') { _grSel = ''; return; }
+  const td = document.querySelector('table.gt2 td.c.sel'); if (!td) return;
+  const k = SEL.aid + '|' + SEL.k + '|' + td.textContent.trim(); if (k === _grSel) return; _grSel = k; anunciar(td.getAttribute('aria-label') || '');
+}
+
+aposRender(() => { const m = $('#main'); if (!m) return; grTabelas(m); grPadroes(m); grelhaAcessivel(m); grelhaAnunciar(); });
+{ const _pd = printDoc; printDoc = function (l, h) { _pd(l, h); const p = $('#print'); if (p) { grTabelas(p); grPadroes(p); } }; }
+
+/* 5. Vibração curta a confirmar cada registo (presença, nível, competência), para não ter de olhar */
+const vibrar = (ms = 12) => { if (UI.vib === 'nao') return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+['ma-ps', 'pv-ps', 'lv', 'ma-allp', 'av-go'].forEach(k => { const f = A[k]; if (f) A[k] = (...a) => { const r = f(...a); vibrar(); return r; }; });
+{ const _ea = evAdd; evAdd = function (...a) { const r = _ea(...a); vibrar(a[5] ? 12 : [8, 40, 8]); return r; }; }
+APAR_OPC.push({k:'vib', n:'Vibrar ao registar', ops:[['sim', 'Sim'], ['nao', 'Não']], pad:'sim', dica:'Uma vibração curta confirma cada presença ou nível, sem olhar para o ecrã.'});
+
+/* 6. Relatório para os encarregados de educação: «Como ler este relatório», sem siglas */
+function eeLer(t) {
+  const e5 = t.escala === '1-5';
+  return `<div class="ee-ler"><b>Como ler este relatório</b><ul>
+    <li><b>Classificação</b>: ${e5 ? 'de 1 a 5; a partir de 3 é positiva' : 'de 0 a 20; a partir de 10 é positiva'}.</li>
+    <li><b>Níveis nas matérias</b>: Introdutório (está a aprender o básico), Elementar (já faz bem o essencial) e Avançado (domina e aplica em jogo).</li>
+    <li><b>Aptidão física (FITescola)</b>: a Zona Saudável é o valor recomendado para a idade e o sexo; «fora da zona» quer dizer que vale a pena treinar esse aspeto.</li>
+    <li><b>Atitudes</b>: pontualidade, material, respeito, empenho e entreajuda nas aulas.</li>
+    <li>Para qualquer dúvida, fale com ${CFG.prof ? 'o professor ' + esc(CFG.prof) : 'o professor de Educação Física'}.</li></ul></div>`;
+}
+const EE_SIGLAS = [[/\bAF\b/g, 'Atividades Físicas'], [/\bZS\b/g, 'Zona Saudável'], [/\bZA\b/g, 'Zona Atlética'], [/\bAE\b/g, 'Aprendizagens Essenciais'], [/\bEE\b/g, 'Encarregado de Educação']];
+function semSiglas(html) { return html.replace(/>([^<]+)</g, (m, txt) => '>' + EE_SIGLAS.reduce((s, [re, n]) => s.replace(re, n), txt) + '<'); }
+{ const _rh = relHtml; relHtml = function (t, p, al) { const h = _rh(t, p, al); return semSiglas(h).replace(/<\/section>\s*$/, eeLer(t) + '</section>'); }; }
+
+/* 7. Ouvir o relatório do aluno (na ficha e no modo aluno), com a voz do aparelho */
+function relAlunoTexto(t, p, al) { const d = document.createElement('div'); d.innerHTML = relAlunoHtml(t, p, al); d.querySelectorAll('img, svg, script, style').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); }
+A['tts-rel'] = el => { const t = turma(), al = t && (t.alunos || []).find(x => x.id === el.dataset.id); if (al) falar(relAlunoTexto(t, UI.p, al)); };
+A['tts-parar'] = () => { try { speechSynthesis.cancel(); } catch (e) {} };
+const ttsRelBtn = al => ttsOk() ? `<div class="btn-row tts-rel"><button class="btn" data-a="tts-rel" data-id="${esc(al.id)}">🔊 Ouvir o relatório do aluno</button><button class="btn ghost" data-a="tts-parar">Parar</button></div>` : '';
+{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { const h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo' || !ttsOk()) return h; const i = h.indexOf('<div class="card form sg-card"'); return i < 0 ? h : h.slice(0, i) + ttsRelBtn(al) + h.slice(i); }; }
+{ const _kr = kiRender; kiRender = function () { _kr(); const el = typeof kiEl === 'function' ? kiEl() : null; if (!el || el.querySelector('[data-a="tts-rel"]') || !ttsOk() || typeof KI === 'undefined' || !KI.aid) return; const t = turma(), al = t && (t.alunos || []).find(x => x.id === KI.aid); const h = el.querySelector('.ki-t'); if (al && h) h.insertAdjacentHTML('afterend', ttsRelBtn(al)); }; }
+/* ---------- eficiência (2): aula automática, repetir a aula, atalhos, desfazer geral, fecho guiado ---------- */
+
+/* 8. Aula automática pelo horário: ao abrir a app (ou voltar a ela) durante uma aula do horário, abre essa aula pronta */
+const AUTO = {feito:null, saiu:0};
+function aulaAuto() {
+  if (!CFG || CFG.aulaAuto === false || UI.tab !== 'inicio' || !$('#sheet').hidden || (typeof LOCK !== 'undefined' && LOCK.bloq)) return;
+  const {cur} = slotsAgora(); if (!cur) return;
+  const k = today() + '|' + cur.t.id + '|' + cur.h; if (AUTO.feito === k) return; AUTO.feito = k;
+  UI.turma = cur.t.id; maulaAbrir(cur.t, today()); toast(`Aula de ${cur.t.nome} (${cur.h}) aberta pelo horário.`);
+}
+{ let _1 = false; aposRender(() => { if (!_1 && CFG && S) { _1 = true; setTimeout(aulaAuto, 300); } }); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') AUTO.saiu = Date.now(); else if (Date.now() - AUTO.saiu > 20 * 60000) setTimeout(aulaAuto, 300); });
+APAR_OPC.push({k:'aauto', n:'Abrir a aula pelo horário', ops:[['1', 'Sim'], ['0', 'Não']], dica:'Ao abrir a app durante uma aula do horário, essa aula aparece pronta.', on:() => CFG.aulaAuto === false ? '0' : '1', set:v => { CFG.aulaAuto = v === '1'; Store.save('cfg', CFG); }});
+
+/* 9. Repetir a aula anterior desta turma: plano, matérias e papéis com um toque */
+function aulaAnteriorCom(t, a) { return aulasOf(t.id).filter(x => x.id !== a.id && x.data < a.data && (x.plano || (x.materias || []).length)).pop(); }
+{ const _vma = vModoAula; vModoAula = function (t) {
+  const h = _vma(t), a = S.aulas[UI.maula]; if (!a || (UI.mstep || 'antes') !== 'antes' || a.plano) return h;
+  const ant = aulaAnteriorCom(t, a); if (!ant || !ant.plano) return h;
+  const b = `<div class="card rep-a"><b>Repetir a aula anterior?</b><p class="small muted" style="margin:2px 0 8px">${esc(fmtDate(ant.data, {weekday:'long', day:'numeric', month:'short'}))} · ${esc((ant.materias || []).join(' · ') || 'sem matéria')}</p><button class="btn primary" data-a="rep-aula" data-id="${esc(ant.id)}">Usar o mesmo plano</button></div>`;
+  return h.replace('<div class="card empty"><h3>Ainda sem plano</h3>', b + '<div class="card empty"><h3>Ainda sem plano</h3>'); }; }
+A['rep-aula'] = el => {
+  const a = S.aulas[UI.maula], ant = S.aulas[el.dataset.id]; if (!a || !ant) return;
+  a.plano = clone(ant.plano); if (!(a.materias || []).length) a.materias = (ant.materias || []).slice(); if (ant.papeis && !a.papeis) a.papeis = clone(ant.papeis);
+  maSave(a); render(); toast('Plano da aula anterior copiado: pode ajustar.');
+};
+
+/* 11. Desfazer geral: qualquer alteração feita à mão pode ser desfeita (botão que aparece uns segundos, Ctrl+Z ou «desfazer» na pesquisa) */
+const DZ = {ult:{}, pilha:[], toque:0, aplicar:false, pronto:false, tm:null};
+const DZ_K = ['turmas', 'aulas', 'aval'];
+['click', 'input', 'change', 'keydown'].forEach(ev => document.addEventListener(ev, e => { if (e.isTrusted) DZ.toque = Date.now(); }, true));
+function dzIniciar() { if (DZ.pronto || !S) return; DZ_K.forEach(k => Object.values(S[k] || {}).forEach(o => { if (o && o.id) DZ.ult[k + ':' + o.id] = JSON.stringify(o); })); DZ.pronto = true; }
+setTimeout(() => (window.requestIdleCallback || setTimeout)(dzIniciar), 1500);
+{ const _sv = Store.save.bind(Store); Store.save = function (k, obj, keep) {
+  const r = _sv(k, obj, keep);
+  if (DZ_K.includes(k) && DZ.pronto && obj && obj.id) {
+    const key = k + ':' + obj.id, antes = DZ.ult[key] ?? null, agora = JSON.stringify(obj); DZ.ult[key] = agora;
+    if (!DZ.aplicar && antes !== agora && Date.now() - DZ.toque < 1500) {
+      const topo = DZ.pilha[DZ.pilha.length - 1], agoraT = Date.now();
+      if (topo && agoraT - topo.at < 700) { if (!topo.it.some(x => x.key === key)) topo.it.push({key, k, id:obj.id, antes}); topo.at = agoraT; }
+      else DZ.pilha.push({at:agoraT, it:[{key, k, id:obj.id, antes}]});
+      if (DZ.pilha.length > 30) DZ.pilha.shift();
+      dzMostrar();
+    }
+  }
+  return r; }; }
+{ const _dl = Store.del.bind(Store); Store.del = function (k, id) {
+  const key = k + ':' + id;
+  if (DZ_K.includes(k) && DZ.pronto && !DZ.aplicar && DZ.ult[key] && Date.now() - DZ.toque < 1500) { DZ.pilha.push({at:Date.now(), it:[{key, k, id, antes:DZ.ult[key]}]}); dzMostrar(); }
+  delete DZ.ult[key]; return _dl(k, id); }; }
+function dzMostrar() {
+  let el = $('#dz'); if (!el) { el = document.createElement('button'); el.id = 'dz'; el.type = 'button'; el.dataset.a = 'desfazer'; document.body.appendChild(el); }
+  el.textContent = '↶ Desfazer'; el.setAttribute('aria-label', 'Desfazer a última alteração'); el.hidden = false;
+  clearTimeout(DZ.tm); DZ.tm = setTimeout(() => { el.hidden = true; }, 6000);
+}
+function desfazer() {
+  const p = DZ.pilha.pop(); if (!p) { toast('Não há nada para desfazer.'); return; }
+  DZ.aplicar = true;
+  try {
+    p.it.slice().reverse().forEach(({key, k, id, antes}) => {
+      if (antes == null) { delete S[k][id]; Store.del(k, id); delete DZ.ult[key]; }
+      else { const o = JSON.parse(antes); S[k][id] = o; if (k === 'aval' && typeof SHADOW !== 'undefined' && !SHADOW[id]) SHADOW[id] = clone(o); Store.save(k, o); DZ.ult[key] = antes; }
+    });
+  } finally { DZ.aplicar = false; }
+  const el = $('#dz'); if (el) el.hidden = true;
+  render(); toast(DZ.pilha.length ? `Desfeito. Ainda pode desfazer mais ${DZ.pilha.length}.` : 'Desfeito.');
+}
+A['desfazer'] = () => desfazer();
+
+/* 10. Atalhos de teclado (computador) e a lista com «?» */
+const ATALHOS = [['i', 'Início', () => A.tab({dataset:{t:'inicio'}})], ['t', 'Turma', () => A.tab({dataset:{t:'turma'}})], ['a', 'Avaliar', () => A.tab({dataset:{t:'avaliar'}})], ['r', 'Relatórios', () => A.tab({dataset:{t:'relatorios'}})],
+  ['p', 'Presenças da aula de hoje', () => { const t = turma(); if (!t) return; maulaAbrir(t, today()); UI.mstep = 'durante'; render(); }],
+  ['o', 'Observar', () => { if (turma()) sheetObs(today()); }], ['v', 'Aplicar a vários', () => { if (turma()) A['av-open'](); }],
+  ['/', 'Pesquisar', null], ['z', 'Desfazer (com Ctrl ou ⌘)', null], ['?', 'Esta lista', () => atalhosLista()]];
+function atalhosLista() { openSheet('Atalhos de teclado', `<div class="form"><div class="diag atalhos">${ATALHOS.map(([k, n]) => `<span><kbd>${esc(k === 'z' ? 'Ctrl + Z' : k)}</kbd></span><b>${esc(n)}</b>`).join('')}<span><kbd>Esc</kbd></span><b>Fechar a janela</b></div><p class="hint" style="margin:0">Os atalhos não funcionam enquanto escreve num campo.</p></div>`); }
+document.addEventListener('keydown', e => {
+  const tg = e.target, aEscrever = tg && (/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName) || tg.isContentEditable);
+  if (!CFG || (typeof LOCK !== 'undefined' && LOCK.bloq) || aEscrever) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key || '').toLowerCase() === 'z') { if (SEL && UI.tab === 'avaliar') return; e.preventDefault(); desfazer(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || !$('#sheet').hidden || document.body.classList.contains('printing') || ($('#pv') && !$('#pv').hidden) || ($('#kiosk') && $('#kiosk').innerHTML && !$('#kiosk').hidden)) return;
+  if (SEL && UI.tab === 'avaliar') return;   // a grelha usa as teclas
+  const a = ATALHOS.find(x => x[0] === e.key && x[2]); if (!a) return; e.preventDefault(); a[2]();
+});
+// «desfazer» também na pesquisa
+{ const _pr = pesqRes; pesqRes = function (q) { const out = _pr(q); if (/^desfaz/.test(norm(q).trim()) && DZ.pilha.length) out.unshift({k:'cmd', txt:'Desfazer a última alteração', sub:'', f:() => desfazer()}); return out; }; }
+
+/* 13. Fecho do período guiado: o próximo passo, por ordem, e o tempo que falta (estimativa) */
+const FE_MIN = {mat:.3, fit:1, con:.3, av:.5, cons:1, sum:.5, obs:1};
+{ const _vf = vFecho; vFecho = function (t) {
+  const h = _vf(t), its = fechoItens(t, UI.p).filter(x => x.n && !x.opc); if (!its.length) return h.replace('<div class="list fecho">', '<div class="card fe-guia ok"><b>✓ Tudo pronto para o fecho.</b><p class="small muted" style="margin:2px 0 0">Gere os documentos abaixo.</p></div><div class="list fecho">');
+  const min = Math.max(1, Math.round(its.reduce((s, x) => s + x.n * (FE_MIN[x.k] || .5), 0))), x = its[0];
+  const g = `<div class="card fe-guia"><span class="eyebrow">Próximo passo · ${its.length} por fazer · cerca de ${min} min no total</span><b>${esc(x.t)}</b><p class="small muted" style="margin:2px 0 8px">${x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)}</p><button class="btn primary" data-a="fe-go" data-k="${esc(x.k)}">Fazer agora</button></div>`;
+  return h.replace('<div class="list fecho">', g + '<div class="list fecho">'); }; }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>
