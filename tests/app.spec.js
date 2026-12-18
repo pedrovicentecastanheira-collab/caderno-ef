@@ -1142,3 +1142,67 @@ test('demonstração das competências para mostrar aos alunos: ligação de ví
   await page.click('#proj [data-a="pj-sec"][data-k="crono"]'); await expect(page.locator('#proj .pj-num')).toBeVisible();
   await page.click('#proj [data-a="pj-sair"]'); await expect(page.locator('#proj')).toBeHidden();
 });
+
+test('aula no pavilhão: presenças, observar, tempo e alerta de saúde num ecrã de botões grandes', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { const t = turma(); t.alunos[1].saude = 'Asma: traz inalador'; Store.save('turmas', t); render(); });
+  await page.evaluate(() => { const a = aulasOf(turma().id)[3]; UI.maula = a.id; UI.tab = 'turma'; UI.tsub = 'aula'; UI.mstep = 'durante'; render(); });
+  await page.click('[data-a="pv-open"]');
+  await expect(page.locator('#pv .pv-alerta')).toContainText('Asma');
+  const aid = await page.evaluate(() => alunosOf(turma())[0].id);
+  await page.click(`#pv [data-a="pv-ps"][data-aid="${aid}"]`);
+  expect(await page.evaluate(id => aulasOf(turma().id).filter(a => a.data === today()).pop().presencas[id], aid)).toBe('F');
+  await expect(page.locator('#pv .pv-sum')).toContainText('1 falta');
+  await page.click('#pv [data-a="pv-sec"][data-k="obs"]');
+  await page.locator('#pv [data-a="pv-al"]').first().click();
+  await page.locator('#pv [data-a="pv-ev"][data-v="1"]').first().click();
+  await expect(page.locator('#pv .pv-ok.on')).toHaveCount(1);
+  await page.click('#pv [data-a="pv-sec"][data-k="crono"]'); await page.click('#pv [data-a="pv-dur"][data-s="30"]');
+  await expect(page.locator('#pv-num')).toHaveText('0:30');
+  await page.click('#pv [data-a="pv-sair"]'); await expect(page.locator('#pv')).toBeHidden();
+});
+
+test('avaliação por voz: «nome, competência, consegue», faltas e desfazer', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => {
+    const t = turma(), m = 'Voleibol', al = alunosOf(t)[3], pn = al.nome.split(' ')[0];
+    const c = compsOf(t.ciclo, m).filter(contaNivel).find(x => /serve/i.test(cAluno(t.ciclo, m, x)));
+    const a = vozInterpretar(t, pn + ', serviço por baixo, consegue', m), b = vozInterpretar(t, pn + ' ainda não serve por baixo', m), f = vozInterpretar(t, pn + ' falta', m), x = vozInterpretar(t, 'Zacarias consegue', m);
+    const u = vozAplicar(t, a); const st1 = (evMap(avalOf(t.id, periodOf(today())), al.id, m)[a.c.id] || []).find(y => y[0] === today());
+    u.desfazer(); const st2 = (evMap(avalOf(t.id, periodOf(today())), al.id, m)[a.c.id] || []).find(y => y[0] === today());
+    vozAplicar(t, f); const pf = aulasOf(t.id).filter(y => y.data === today()).pop().presencas[al.id];
+    return {al:a.al.id === al.id, c:/serve/i.test(cAluno(t.ciclo, m, a.c)), ok:a.ok, nok:b.ok, f:[f.tipo, f.v], x:!!x.erro, st1:st1 && st1[1], st2:!!st2, pf};
+  });
+  expect(r).toEqual({al:true, c:true, ok:1, nok:0, f:['pres', 'F'], x:true, st1:1, st2:false, pf:'F'});
+  // primeiro uso: aviso de privacidade antes do microfone
+  await page.evaluate(() => { window.webkitSpeechRecognition = window.webkitSpeechRecognition || function () {}; A['pv-open'](); PV.sec = 'voz'; pvRender(); });
+  await expect(page.locator('#pv .vz-aviso')).toContainText('Google');
+  await page.click('#pv [data-a="vz-aceito"]'); await expect(page.locator('#pv .vz-mic')).toBeVisible();
+});
+
+test('segurança e ocorrências, material emprestado, saúde na ficha do aluno e tarefas com vídeo', async ({page}) => {
+  await demo(page);
+  const aid = await page.evaluate(() => { UI.tab = 'turma'; UI.tsub = 'alunos'; UI.aluno = alunosOf(turma())[2].id; UI.atab = 'resumo'; render(); return UI.aluno; });
+  await page.fill(`[data-in="sg-saude"][data-id="${aid}"]`, 'Não faz impactos até março'); await page.locator(`[data-in="sg-saude"][data-id="${aid}"]`).blur();
+  expect(await page.evaluate(id => turma().alunos.find(a => a.id === id).saude, aid)).toBe('Não faz impactos até março');
+  await page.evaluate(() => { UI.tab = 'relatorios'; UI.pview = 'rel'; render(); });
+  await page.click('[data-a="oc-open"]');
+  await page.selectOption('#oc-al-sh', aid); await page.click('#sheet [data-a="oc-tipo"][data-k="Mal-estar"]');
+  await page.fill('#oc-txt-sh', 'Tonturas no aquecimento'); await page.fill('#oc-med-sh', 'Repouso e água'); await page.locator('#sheet [data-in="oc-ee"]').check();
+  await page.click('#sheet [data-a="oc-gravar"]');
+  await expect(page.locator('#sheet .oc-li')).toHaveCount(1); await expect(page.locator('#sheet .sg-al, #sheet .card')).toContainText(['Não faz impactos']);
+  await page.locator('#sheet .emp-f select').selectOption(aid); await page.fill('#sheet #emp-item', 'Sapatilhas'); await page.click('#sheet [data-a="emp-add"]');
+  await expect(page.locator('#sheet [data-a="emp-dev"]')).toHaveCount(1);
+  await page.click('#sheet [data-a="emp-dev"]'); await expect(page.locator('#sheet [data-a="emp-dev"]')).toHaveCount(0);
+  await page.click('#sheet [data-a="oc-print"]');
+  await expect(page.locator('#print')).toContainText('Tonturas no aquecimento'); await expect(page.locator('#print')).toContainText('Avisado');
+  await page.evaluate(() => A['print-close']());
+  // tarefas com vídeo na demonstração
+  await page.evaluate(() => projAbrir('vid'));
+  await page.click('#proj [data-a="vd-modo"][data-k="tar"]');
+  await expect(page.locator('#proj .vd-txt')).not.toBeEmpty();
+  await page.fill('#vd-url', 'https://vimeo.com/123456'); await page.click('#proj [data-a="vd-gu"]');
+  await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', 'https://player.vimeo.com/video/123456');
+  expect(await page.evaluate(() => Object.keys(CFG.vids).some(k => k.includes('|ex:')))).toBe(true);
+  await page.click('#proj [data-a="vd-modo"][data-k="comp"]'); await expect(page.locator('#proj .vd-sem')).toBeVisible();
+});
