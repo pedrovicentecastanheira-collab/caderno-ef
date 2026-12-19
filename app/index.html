@@ -6206,7 +6206,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '9244e5ed';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '1e436bd6';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -7406,7 +7406,7 @@ const GD_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth', GD_API = 'https:
 const GD_SC = 'https://www.googleapis.com/auth/drive.file email', GD_PASTA = 'Caderno EF';
 const GD = {t:null, a:false, ultimo:null, erro:null, tm:null, ids:{}};
 // GD_CID_APP: ID de cliente do próprio Caderno EF. Preenchido, ninguém precisa de ir à consola da Google: basta um toque em cada aparelho.
-const GD_CID_APP = '';
+const GD_CID_APP = '245364390757-rj18q2lt2bcjlhht1e4spilpsk74sn5f.apps.googleusercontent.com';
 const gdCid = () => (CFG && CFG.gdCid) || GD_CID_APP;
 const gdOn = () => Store.mode !== 'cloud' && !!gdCid() && !!GD.t;
 function gdLoad() { try { GD.t = JSON.parse(localStorage.getItem('ef:gd') || 'null'); GD.ultimo = localStorage.getItem('ef:gdUlt'); GD.ids = JSON.parse(localStorage.getItem('ef:gdids') || '{}'); } catch (e) {} }

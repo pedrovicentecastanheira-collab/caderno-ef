@@ -218,10 +218,12 @@ test('dados antigos do localStorage passam para o IndexedDB e são migrados', as
   });
   await page.reload();
   await expect.poll(() => page.evaluate(() => Store.mode)).toBe('idb');
+  await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && S.turmas.t1);   // espera que os dados acabem de carregar
   expect(await page.evaluate(() => [S.turmas.t1.ano, S.turmas.t1.alunos[0].disp.length, CFG.schema, Object.keys(localStorage).filter(k => /^ef:(turmas|aval):/.test(k)).length])).toEqual([8, 0, 4, 0]);
   // versão 3: Judo/Luta passa a Luta; as competências assinaladas com a numeração antiga saem
   expect(await page.evaluate(() => [S.aval.t1_1.materias, S.aval.t1_1.af.a1.Luta, Object.keys(S.aval.t1_1.comp.a1)])).toEqual([['Voleibol', 'Luta'], 'E', []]);
   await page.waitForTimeout(700); await page.reload();
+  await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && S.aval.t1_1);
   expect(await page.evaluate(() => S.aval.t1_1.af.a1.Voleibol)).toBe('I');
 });
 
@@ -588,13 +590,12 @@ test('Google Drive: ligar (início de sessão simulado), guardar sozinho, juntar
   });
   await demo(page);
   await page.click('#top .gear'); await page.click('[data-a="dsec"][data-k="sync"]');
-  await page.click('[data-a="gd-entrar"]'); await expect(page.locator('#toast')).toContainText('Cole primeiro');
-  await page.fill('#gd-cid', 'GOCSPX-segredo'); await page.click('[data-a="gd-entrar"]'); await expect(page.locator('#toast')).toContainText('chave secreta');
-  await page.fill('#gd-cid', ' 123-abc.apps.googleusercontent.com ');
-  await page.click('[data-a="gd-entrar"]');
+  // o ID de cliente do Caderno EF já vem na app: um só botão, sem campos nem consola da Google
+  await expect(page.locator('#gd-cid')).toHaveCount(0);
+  await page.click('.gd-acts [data-a="gd-entrar"]');
   await expect.poll(() => pedidoAuth).not.toBeNull();
   await page.waitForFunction(() => typeof GD !== 'undefined' && GD.t && !location.hash.includes('access_token'));
-  expect(pedidoAuth.client_id).toBe('123-abc.apps.googleusercontent.com');
+  expect(pedidoAuth.client_id).toBe('245364390757-rj18q2lt2bcjlhht1e4spilpsk74sn5f.apps.googleusercontent.com');
   expect(pedidoAuth.response_type).toBe('token');
   expect(pedidoAuth.scope).toContain('drive.file');
   await expect.poll(() => Object.values(F).filter(f => f.content).length, {timeout: 15000}).toBe(3);   // aparelho, mais recente e cópia do dia

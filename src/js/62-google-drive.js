@@ -9,7 +9,7 @@ const GD_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth', GD_API = 'https:
 const GD_SC = 'https://www.googleapis.com/auth/drive.file email', GD_PASTA = 'Caderno EF';
 const GD = {t:null, a:false, ultimo:null, erro:null, tm:null, ids:{}};
 // GD_CID_APP: ID de cliente do próprio Caderno EF. Preenchido, ninguém precisa de ir à consola da Google: basta um toque em cada aparelho.
-const GD_CID_APP = '';
+const GD_CID_APP = '245364390757-rj18q2lt2bcjlhht1e4spilpsk74sn5f.apps.googleusercontent.com';
 const gdCid = () => (CFG && CFG.gdCid) || GD_CID_APP;
 const gdOn = () => Store.mode !== 'cloud' && !!gdCid() && !!GD.t;
 function gdLoad() { try { GD.t = JSON.parse(localStorage.getItem('ef:gd') || 'null'); GD.ultimo = localStorage.getItem('ef:gdUlt'); GD.ids = JSON.parse(localStorage.getItem('ef:gdids') || '{}'); } catch (e) {} }
