@@ -1347,3 +1347,38 @@ test('acessibilidade (2): gráficos em tabela, grelha por teclado, vibração, r
   await page.click('[data-a="tts-rel"]');
   expect(await page.evaluate(() => window._fala.length)).toBeGreaterThan(20);
 });
+
+test('FITescola: todos os testes com zona de referência oficial (9 a 18+ anos); tabelas antigas atualizadas sem perder alterações', async ({page}) => {
+  await demo(page);
+  const z = await page.evaluate(() => {
+    const F = k => FIT.find(f => f.k === k), M = {sexo: 'M'}, Fm = {sexo: 'F'};
+    return {
+      semRef: FIT.filter(f => !f.bool).flatMap(f => ['M', 'F'].flatMap(sx => [9, 10, 12, 14, 16, 18].filter(a => !fitRef(f.k, sx, a)).map(a => f.k + sx + a))),
+      agil: [autoZone(F('agil'), M, 13, 12.5), autoZone(F('agil'), M, 13, 11.5), autoZone(F('agil'), M, 13, 10.8)],
+      vel: [autoZone(F('vel'), Fm, 14, 7.4), autoZone(F('vel'), Fm, 14, 7.9)],
+      imp: [fitRef('imp', 'F', 14).zs, fitRef('imp', 'M', 9).zs, autoZone(F('imp'), M, 15, 170)],
+      senta: fitRef('senta', 'F', 11).zs,
+      za: FIT.filter(f => !f.bool).flatMap(f => ['M', 'F'].flatMap(sx => [9, 10, 13, 18].filter(a => fitRef(f.k, sx, a).za == null).map(a => f.k + sx + a)))
+    };
+  });
+  expect(z.semRef).toEqual([]);
+  expect(z.agil).toEqual([0, 1, 2]);   // menos é melhor: 12,0 s ZS e 10,9 s Perfil Atlético aos 13 anos
+  expect(z.za).toEqual([]);
+  expect(z.vel).toEqual([1, 0]);
+  expect(z.imp).toEqual([121.8, 102.1, 1]);
+  expect(await page.evaluate(() => [fitRef('vaivem', 'F', 18).za, fitRef('vaivem', 'M', 9).zs, fitRef('flex', 'M', 15).za])).toEqual([50, 13, 27]);
+  expect(z.senta).toBe(25.4);
+  // caderno antigo: velocidade vazia e senta e alcança arredondado passam aos oficiais; uma alteração do professor mantém-se
+  const m = await page.evaluate(() => {
+    const D = {cfg: {geral: clone(CFG)}}, f = D.cfg.geral.fit;
+    f.vel = {src: 'Por preencher', M: {zs: N9(), za: N9()}, F: {zs: N9(), za: N9()}};
+    f.senta.F.zs = [23, 25.5, 25.5, 25.5, 25.5, 30.5, 30.5, 30.5, 30.5]; delete f.senta.F.n9;
+    f.abd.M.zs = [13, 15, 18, 21, 24, 24, 24, 24, 24];
+    migrate(D, false);
+    return [f.vel.M.zs[4], f.vel.src, f.senta.F.zs[1], f.senta.F.n9[0], f.abd.M.zs[0]];
+  });
+  expect(m).toEqual([6.76, 'FITescola (DGE) · 40 m', 25.4, 22.9, 13]);
+  // o editor das tabelas tem a linha dos 9 anos e a origem oficial
+  await page.evaluate(() => { UI.tab = 'defs'; UI.fitref = 'agil'; render(); });
+  expect(await page.evaluate(() => (UI.dsec = 'fit', vDefs(turma())))).toContain('data-i="-1"');
+});

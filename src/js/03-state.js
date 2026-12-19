@@ -42,8 +42,8 @@ function counts(t, p, aid) {
 const idxFromCount = n => n >= 4 ? 0 : n >= 2 ? 1 : n === 1 ? 2 : 3;
 
 function fitRef(k, sexo, age) {
-  const r = CFG.fit[k] && CFG.fit[k][sexo]; if (!r || age == null || age < 10) return null;
-  const i = Math.min(age, 18) - 10; const zs = r.zs[i], za = r.za[i];
+  const r = CFG.fit[k] && CFG.fit[k][sexo]; if (!r || age == null || age < 9) return null;
+  const i = Math.min(age, 18) - 10, n9 = r.n9 || [], zs = age === 9 ? n9[0] : r.zs[i], za = age === 9 ? n9[1] : r.za[i];
   if (zs == null || zs === '') return null;
   return {zs:+zs, za:(za == null || za === '') ? null : +za};
 }
