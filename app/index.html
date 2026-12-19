@@ -1440,15 +1440,19 @@ const FIT = [
 ];
 const ZN = ['Fora da ZS','Zona Saudável','Zona Atlética'];
 const N9 = () => Array(9).fill(null);
+// Valores de referência oficiais do FITescola (fitescola.eduqa.pt, ficha de cada teste: Zona Saudável e Perfil Atlético).
+// zs/za: idades 10 a 18+ (índice 0 = 10 anos); n9: [ZS, ZA] aos 9 anos.
 const FITREF = {
-  vaivem:{src:'FITescola (DGE)',M:{zs:[16,20,23,28,36,42,47,50,53],za:[50,54,59,67,77,85,91,94,96]},F:{zs:[16,20,22,25,27,29,32,35,37],za:[35,39,43,45,47,48,50,51,52]}},
-  abd:{src:'FITescola (DGE)',M:{zs:[12,15,18,21,24,24,24,24,24],za:[47,54,60,66,71,71,71,71,71]},F:{zs:[12,15,18,18,18,18,18,18,18],za:[39,46,53,57,59,62,63,65,66]}},
-  senta:{src:'FITescola (DGE)',M:{zs:[20,20,20,20,20,20,20,20,20],za:N9()},F:{zs:[23,25.5,25.5,25.5,25.5,30.5,30.5,30.5,30.5],za:N9()}},
-  flex:{src:'Provisório (FITNESSGRAM) — confirmar',M:{zs:[7,8,10,12,14,16,18,18,18],za:N9()},F:{zs:[7,7,7,7,7,7,7,7,7],za:N9()}},
-  vel:{src:'Por preencher',M:{zs:N9(),za:N9()},F:{zs:N9(),za:N9()}},
-  agil:{src:'Por preencher',M:{zs:N9(),za:N9()},F:{zs:N9(),za:N9()}},
-  imp:{src:'Por preencher',M:{zs:N9(),za:N9()},F:{zs:N9(),za:N9()}}
+  vaivem:{src:'FITescola (DGE)',M:{zs:[16,20,23,28,36,42,47,50,53],za:[50,54,59,67,77,85,91,94,96],n9:[13,47]},F:{zs:[16,20,22,25,27,29,32,35,37],za:[35,39,43,45,47,48,50,51,50],n9:[13,32]}},
+  abd:{src:'FITescola (DGE)',M:{zs:[12,15,18,21,24,24,24,24,24],za:[47,54,60,66,71,71,71,71,71],n9:[9,47]},F:{zs:[12,15,18,18,18,18,18,18,18],za:[39,46,53,57,59,62,63,65,66],n9:[9,39]}},
+  senta:{src:'FITescola (DGE)',M:{zs:[20.3,20.3,20.3,20.3,20.3,20.3,20.3,20.3,20.3],za:[29.3,28.9,28.8,29.2,30.4,31.9,33.5,34.5,35.0],n9:[20.3,29.3]},F:{zs:[22.9,25.4,25.4,25.4,25.4,30.5,30.5,30.5,30.5],za:[31.2,31.4,32.1,33.3,34.6,35.3,35.6,36.0,36.3],n9:[22.9,31.2]}},
+  flex:{src:'FITescola (DGE)',M:{zs:[7,8,10,12,14,16,18,18,18],za:[21,21,21,22,24,27,29,32,34],n9:[6,17]},F:{zs:[7,7,7,7,7,7,7,7,7],za:[15,15,15,16,16,17,18,19,19],n9:[6,14]}},
+  vel:{src:'FITescola (DGE) · 40 m',M:{zs:[7.94,7.63,7.33,7.04,6.76,6.49,6.24,6.00,5.77],za:[6.92,6.66,6.41,6.18,5.97,5.77,5.59,5.42,5.27],n9:[8.27,7.19]},F:{zs:[8.23,7.97,7.77,7.62,7.52,7.49,7.51,7.58,7.72],za:[7.23,7.00,6.82,6.69,6.61,6.58,6.60,6.67,6.79],n9:[8.55,7.51]}},
+  agil:{src:'FITescola (DGE)',M:{zs:[12.80,12.50,12.20,12.00,11.70,11.20,10.90,10.90,10.40],za:[11.65,11.38,11.11,10.90,10.60,10.20,9.90,9.90,9.49],n9:[13.10,11.98]},F:{zs:[13.10,13.00,12.90,12.80,12.70,12.70,12.60,12.60,12.60],za:[11.67,11.61,11.55,11.50,11.40,11.40,11.30,11.40,11.40],n9:[13.20,11.73]}},
+  imp:{src:'FITescola (DGE)',M:{zs:[110.2,119.0,128.4,135.4,151.5,165.4,175.9,184.2,203.2],za:[170.2,180.4,190.6,197.3,213.3,224.4,231.8,239.0,251.7],n9:[102.1,160.0]},F:{zs:[110.8,113.3,115.8,118.1,121.8,123.0,126.0,129.5,131.9],za:[172.4,173.8,175.3,176.4,179.6,179.0,180.4,183.4,184.2],n9:[108.4,170.9]}}
 };
+// Valores que as versões anteriores traziam por omissão: se o professor não os alterou, passam para os oficiais.
+const FITREF_ANTIGO = {senta:{M:{zs:[20,20,20,20,20,20,20,20,20]}, F:{zs:[23,25.5,25.5,25.5,25.5,30.5,30.5,30.5,30.5]}}, vaivem:{F:{za:[35,39,43,45,47,48,50,51,52]}}};
 
 /* ---------- competências oficiais por matéria e nível ---------- */
 // Gerado por tools/extrair_anexos.py a partir dos Anexos 2, 3 e 4 das Aprendizagens Essenciais de Educação Física (DGE, março de 2026).
@@ -1657,8 +1661,8 @@ function counts(t, p, aid) {
 const idxFromCount = n => n >= 4 ? 0 : n >= 2 ? 1 : n === 1 ? 2 : 3;
 
 function fitRef(k, sexo, age) {
-  const r = CFG.fit[k] && CFG.fit[k][sexo]; if (!r || age == null || age < 10) return null;
-  const i = Math.min(age, 18) - 10; const zs = r.zs[i], za = r.za[i];
+  const r = CFG.fit[k] && CFG.fit[k][sexo]; if (!r || age == null || age < 9) return null;
+  const i = Math.min(age, 18) - 10, n9 = r.n9 || [], zs = age === 9 ? n9[0] : r.zs[i], za = age === 9 ? n9[1] : r.za[i];
   if (zs == null || zs === '') return null;
   return {zs:+zs, za:(za == null || za === '') ? null : +za};
 }
@@ -2383,9 +2387,9 @@ function vMais(t) {
     <div class="chips">${FIT.filter(x => !x.bool).map(x => `<button class="chip ${x.k === f.k ? 'on' : ''}" data-a="fitref-sel" data-k="${x.k}">${esc(x.n)}</button>`).join('')}</div>
     <p class="hint">${esc(f.n)} (${esc(f.u)}) · ${f.dir > 0 ? 'mais é melhor' : 'menos é melhor'} · origem: <b>${esc(ref.src || '—')}</b></p>
     <div class="tbl-wrap"><table class="ref"><thead><tr><th>Idade</th><th>Rapazes ZS</th><th>Rapazes ZA</th><th>Raparigas ZS</th><th>Raparigas ZA</th></tr></thead><tbody>
-    ${[0,1,2,3,4,5,6,7,8].map(i => `<tr><td><b>${i === 8 ? '18+' : 10 + i}</b></td>${['M','F'].map(sx => ['zs','za'].map(z => `<td><input type="text" inputmode="decimal" data-in="fitref" data-k="${f.k}" data-sx="${sx}" data-z="${z}" data-i="${i}" value="${esc(ref[sx][z][i] ?? '')}" aria-label="${sx === 'M' ? 'Rapazes' : 'Raparigas'} ${z.toUpperCase()} ${10 + i} anos"></td>`).join('')).join('')}</tr>`).join('')}
+    ${[-1,0,1,2,3,4,5,6,7,8].map(i => `<tr><td><b>${i === 8 ? '18+' : 10 + i}</b></td>${['M','F'].map(sx => ['zs','za'].map(z => `<td><input type="text" inputmode="decimal" data-in="fitref" data-k="${f.k}" data-sx="${sx}" data-z="${z}" data-i="${i}" value="${esc((i < 0 ? (ref[sx].n9 || [])[z === 'zs' ? 0 : 1] : ref[sx][z][i]) ?? '')}" aria-label="${sx === 'M' ? 'Rapazes' : 'Raparigas'} ${z.toUpperCase()} ${10 + i} anos"></td>`).join('')).join('')}</tr>`).join('')}
     </tbody></table></div>
-    <p class="note warn">Confirme com a tabela oficial do FITescola. Flexões provisórias; velocidade, agilidade e impulsão por preencher.</p></div>`;
+    <p class="hint">Valores oficiais do FITescola (fitescola.eduqa.pt). ZA = Perfil Atlético, quando o FITescola o publica. Pode ajustar se a escola usar outros.</p></div>`;
   h += `<div class="sec-h"><h2>Todas as turmas</h2></div><div class="card form"><p class="hint" style="margin:0">Todas as turmas lado a lado: médias, aptos, aptidão física e faltas.</p><button class="btn" data-a="grupo">Painel de todas as turmas · ${perLabel(UI.p)}</button></div>`;
   h += `<div class="sec-h"><h2>Horário semanal</h2></div><div class="card form">${vHorarioSemana()}<p class="hint" style="margin:0">Com o horário definido, o ecrã das aulas mostra as turmas do dia e abre a aula certa com um toque.</p></div>`;
   const nv = CFG.niv || [4, 10, 14, 18];
@@ -2867,7 +2871,9 @@ document.addEventListener('input', e => {
   } else if (k === 'imp-tname') {
     IMP.newName = el.value;
   } else if (k === 'fitref') {
-    const r = CFG.fit[el.dataset.k][el.dataset.sx][el.dataset.z]; r[+el.dataset.i] = parseNum(el.value); Store.save('cfg', CFG);
+    const R = CFG.fit[el.dataset.k][el.dataset.sx], i = +el.dataset.i;
+    if (i < 0) { R.n9 = R.n9 || [null, null]; R.n9[el.dataset.z === 'zs' ? 0 : 1] = parseNum(el.value); } else R[el.dataset.z][i] = parseNum(el.value);
+    Store.save('cfg', CFG);
   }
 });
 $('#file-import').addEventListener('change', e => {
@@ -6206,7 +6212,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '1e436bd6';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'e775912f';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -8847,6 +8853,30 @@ const FE_MIN = {mat:.3, fit:1, con:.3, av:.5, cons:1, sum:.5, obs:1};
   const min = Math.max(1, Math.round(its.reduce((s, x) => s + x.n * (FE_MIN[x.k] || .5), 0))), x = its[0];
   const g = `<div class="card fe-guia"><span class="eyebrow">Próximo passo · ${its.length} por fazer · cerca de ${min} min no total</span><b>${esc(x.t)}</b><p class="small muted" style="margin:2px 0 8px">${x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)}</p><button class="btn primary" data-a="fe-go" data-k="${esc(x.k)}">Fazer agora</button></div>`;
   return h.replace('<div class="list fecho">', g + '<div class="list fecho">'); }; }
+/* ---------- FITescola: valores de referência oficiais em todos os testes ---------- */
+// Quem já tinha o caderno guardou as tabelas antigas (velocidade, agilidade e impulsão vazias, senta e alcança arredondado).
+// Passam para os valores oficiais, exceto o que o professor tiver alterado à mão.
+const FIT_SRC_ANTIGA = ['Por preencher', 'Provisório (FITNESSGRAM) — confirmar'];
+function fitAtualizar(fit) {
+  if (!fit) return false; let mudou = false;
+  Object.entries(FITREF).forEach(([k, def]) => {
+    const st = fit[k]; if (!st) return;
+    ['M', 'F'].forEach(sx => {
+      const a = st[sx] = st[sx] || {zs:N9(), za:N9()}, d = def[sx];
+      ['zs', 'za'].forEach(z => {
+        const arr = a[z], vazio = !Array.isArray(arr) || arr.every(x => x == null || x === ''), ant = ((FITREF_ANTIGO[k] || {})[sx] || {})[z], antigo = !!ant && JSON.stringify(arr) === JSON.stringify(ant);
+        if ((vazio || antigo) && d[z].some(x => x != null)) { a[z] = clone(d[z]); mudou = true; }
+      });
+      if (d.n9 && (!Array.isArray(a.n9) || a.n9.every(x => x == null || x === ''))) { a.n9 = clone(d.n9); mudou = true; }
+    });
+    if (FIT_SRC_ANTIGA.includes(st.src) || (st.src === 'FITescola (DGE)' && def.src !== st.src)) { st.src = def.src; mudou = true; }
+  });
+  return mudou;
+}
+{ const _mg = migrate; migrate = function (D, persist) {
+  const r = _mg(D, persist), cfg = D && D.cfg && D.cfg.geral;
+  if (cfg && fitAtualizar(cfg.fit) && persist) Store.save('cfg', cfg, true);
+  return r; }; }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>

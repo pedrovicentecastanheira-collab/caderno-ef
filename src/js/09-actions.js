@@ -373,7 +373,9 @@ document.addEventListener('input', e => {
   } else if (k === 'imp-tname') {
     IMP.newName = el.value;
   } else if (k === 'fitref') {
-    const r = CFG.fit[el.dataset.k][el.dataset.sx][el.dataset.z]; r[+el.dataset.i] = parseNum(el.value); Store.save('cfg', CFG);
+    const R = CFG.fit[el.dataset.k][el.dataset.sx], i = +el.dataset.i;
+    if (i < 0) { R.n9 = R.n9 || [null, null]; R.n9[el.dataset.z === 'zs' ? 0 : 1] = parseNum(el.value); } else R[el.dataset.z][i] = parseNum(el.value);
+    Store.save('cfg', CFG);
   }
 });
 $('#file-import').addEventListener('change', e => {

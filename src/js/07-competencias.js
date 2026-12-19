@@ -406,9 +406,9 @@ function vMais(t) {
     <div class="chips">${FIT.filter(x => !x.bool).map(x => `<button class="chip ${x.k === f.k ? 'on' : ''}" data-a="fitref-sel" data-k="${x.k}">${esc(x.n)}</button>`).join('')}</div>
     <p class="hint">${esc(f.n)} (${esc(f.u)}) · ${f.dir > 0 ? 'mais é melhor' : 'menos é melhor'} · origem: <b>${esc(ref.src || '—')}</b></p>
     <div class="tbl-wrap"><table class="ref"><thead><tr><th>Idade</th><th>Rapazes ZS</th><th>Rapazes ZA</th><th>Raparigas ZS</th><th>Raparigas ZA</th></tr></thead><tbody>
-    ${[0,1,2,3,4,5,6,7,8].map(i => `<tr><td><b>${i === 8 ? '18+' : 10 + i}</b></td>${['M','F'].map(sx => ['zs','za'].map(z => `<td><input type="text" inputmode="decimal" data-in="fitref" data-k="${f.k}" data-sx="${sx}" data-z="${z}" data-i="${i}" value="${esc(ref[sx][z][i] ?? '')}" aria-label="${sx === 'M' ? 'Rapazes' : 'Raparigas'} ${z.toUpperCase()} ${10 + i} anos"></td>`).join('')).join('')}</tr>`).join('')}
+    ${[-1,0,1,2,3,4,5,6,7,8].map(i => `<tr><td><b>${i === 8 ? '18+' : 10 + i}</b></td>${['M','F'].map(sx => ['zs','za'].map(z => `<td><input type="text" inputmode="decimal" data-in="fitref" data-k="${f.k}" data-sx="${sx}" data-z="${z}" data-i="${i}" value="${esc((i < 0 ? (ref[sx].n9 || [])[z === 'zs' ? 0 : 1] : ref[sx][z][i]) ?? '')}" aria-label="${sx === 'M' ? 'Rapazes' : 'Raparigas'} ${z.toUpperCase()} ${10 + i} anos"></td>`).join('')).join('')}</tr>`).join('')}
     </tbody></table></div>
-    <p class="note warn">Confirme com a tabela oficial do FITescola. Flexões provisórias; velocidade, agilidade e impulsão por preencher.</p></div>`;
+    <p class="hint">Valores oficiais do FITescola (fitescola.eduqa.pt). ZA = Perfil Atlético, quando o FITescola o publica. Pode ajustar se a escola usar outros.</p></div>`;
   h += `<div class="sec-h"><h2>Todas as turmas</h2></div><div class="card form"><p class="hint" style="margin:0">Todas as turmas lado a lado: médias, aptos, aptidão física e faltas.</p><button class="btn" data-a="grupo">Painel de todas as turmas · ${perLabel(UI.p)}</button></div>`;
   h += `<div class="sec-h"><h2>Horário semanal</h2></div><div class="card form">${vHorarioSemana()}<p class="hint" style="margin:0">Com o horário definido, o ecrã das aulas mostra as turmas do dia e abre a aula certa com um toque.</p></div>`;
   const nv = CFG.niv || [4, 10, 14, 18];
