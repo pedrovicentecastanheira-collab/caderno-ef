@@ -839,14 +839,14 @@ test('semana, fotografias, comparar turmas, diplomas, arrastar e gestos', async 
   await page.click('[data-a="da-open"]'); await page.click('#sheet [data-a="doc-dipl"]'); await page.click('#sheet [data-a="dip-go"]');
   await expect(page.locator('#print .dipl')).toHaveCount(n); await page.evaluate(() => A['print-close']());
   // arrastar no plano do período (rato) e com o teclado
-  await page.evaluate(() => { const t = turma(); t.plano = {1:[{m:'Voleibol', n:8}, {m:'Atletismo', n:6}, {m:'Ginástica de Solo', n:6}]}; Store.save('turmas', t); A['plano-edit'](); });
+  await page.evaluate(() => { const t = turma(); t.plano = {1:[{m:'Voleibol', n:8}, {m:'Salto em Altura', n:6}, {m:'Ginástica de Solo', n:6}]}; Store.save('turmas', t); A['plano-edit'](); });
   const hs = page.locator('#sheet .drag-h'); await expect(hs).toHaveCount(3);
   const a = await hs.nth(0).boundingBox(), b = await page.locator('#sheet .pl-ed').nth(1).boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
   await page.mouse.move(a.x + a.width / 2, b.y + b.height - 2, {steps:6}); await page.mouse.up();
-  expect(await page.evaluate(() => UI.draft.map(u => u.m))).toEqual(['Atletismo', 'Voleibol', 'Ginástica de Solo']);
+  expect(await page.evaluate(() => UI.draft.map(u => u.m))).toEqual(['Salto em Altura', 'Voleibol', 'Ginástica de Solo']);
   await page.locator('#sheet .drag-h').nth(1).focus(); await page.keyboard.press('ArrowDown');
-  expect(await page.evaluate(() => UI.draft.map(u => u.m))).toEqual(['Atletismo', 'Ginástica de Solo', 'Voleibol']);
+  expect(await page.evaluate(() => UI.draft.map(u => u.m))).toEqual(['Salto em Altura', 'Ginástica de Solo', 'Voleibol']);
   await page.click('#sheet .sh-h [data-a="sh-close"]');
   // calendário: mudar uma lição de dia
   const mv = await page.evaluate(() => { const a = aulasOf(turma().id)[0]; const ok = calMover(a.id, '2026-09-17'); return [ok, S.aulas[a.id].data]; });
@@ -1547,4 +1547,30 @@ test('notas: percentagens de cada critério editáveis e nota de cada matéria a
   await n.fill('25'); await n.press('Tab'); await expect(n).toHaveValue('20');
   await n.fill(''); await n.press('Tab');
   expect(await page.evaluate(({aid, m}) => avalOf(turma().id, UI.p).mn[aid][m], {aid:ctx.aid, m})).toEqual({c:'Excelente atitude no jogo'});
+});
+
+test('trampolins só com minitrampolim e reuther; atletismo em três matérias', async ({ page }) => {
+  await demo(page);
+  const r = await page.evaluate(() => {
+    const tx = c => ['I', 'E', 'A'].flatMap(k => compsOf(c, 'Ginástica de Aparelhos (Trampolins)').filter(x => x.k === k)).map(x => (x.ctx + ' ' + x.txt).toLowerCase());
+    const out = {};
+    ['2', '3', 'S'].forEach(c => { out['t' + c] = tx(c); out['m' + c] = MATS[c].filter(m => /Atletismo|Resist|Velocidade|Salto em Altura/.test(m)); });
+    out.vel = compsOf('3', 'Corrida de Velocidade').map(x => x.id);
+    out.alt = compsOf('3', 'Salto em Altura').map(x => x.id);
+    out.res = ['I', 'E', 'A'].map(k => compsOf('S', 'Corrida de Resistência').filter(x => x.k === k).length);
+    out.sub = ['Corrida de Resistência', 'Corrida de Velocidade', 'Salto em Altura'].map(m => SUBD[m]);
+    out.desc = descHtml('3', 'Corrida de Resistência', true).includes('proposta do Caderno EF');
+    out.opt = matOpts(turma(), 'Atletismo').startsWith('<option selected>Atletismo');
+    return out;
+  });
+  for (const c of ['2', '3', 'S']) {
+    expect(r['t' + c].length).toBeGreaterThan(3);
+    for (const x of r['t' + c]) { expect(x).not.toMatch(/trave|barra fixa|paralelas/); expect(x).toMatch(/trampolim|reuther|coopera/); }
+    expect(r['m' + c]).toEqual(['Corrida de Resistência', 'Corrida de Velocidade', 'Salto em Altura']);
+  }
+  expect(r.vel).toEqual(['I1', 'I2', 'I3', 'I4', 'E1', 'E2', 'E3', 'E4', 'A1', 'A2', 'A3', 'A4', 'A5']);
+  expect(r.alt).toEqual(['I1', 'I6', 'E1', 'E6', 'A1', 'A2', 'A7']);
+  expect(r.res).toEqual([4, 4, 4]);
+  expect(r.sub).toEqual(['ATL', 'ATL', 'ATL']);
+  expect(r.desc).toBe(true); expect(r.opt).toBe(true);
 });
