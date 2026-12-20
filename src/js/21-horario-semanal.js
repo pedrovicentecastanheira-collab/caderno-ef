@@ -8,7 +8,7 @@ function vHoje() {
 }
 function vHorarioSemana() {
   const sl = Object.values(S.turmas).flatMap(t => (t.horario || []).filter(h => h.h).map(h => ({t, d:+h.d, h:h.h})));
-  if (!sl.length) return '<p class="hint">Defina o horário em cada turma (Mais → turma → Horário).</p>';
+  if (!sl.length) return '<p class="hint">Defina o horário em cada turma (⚙ Definições › Turmas › a turma › Horário semanal).</p>';
   const hs = [...new Set(sl.map(x => x.h))].sort(), ds = [1, 2, 3, 4, 5, 6].filter(d => d < 6 || sl.some(x => x.d === 6));
   return `<div class="tbl-wrap"><table><thead><tr><th>Hora</th>${ds.map(d => `<th>${DIAS[d]}</th>`).join('')}</tr></thead><tbody>${hs.map(h => `<tr><td><b>${h}</b></td>${ds.map(d => `<td>${sl.filter(x => x.d === d && x.h === h).map(x => esc(x.t.nome)).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }

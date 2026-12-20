@@ -1830,7 +1830,7 @@ function vAulas(t) {
   const al = nAl ? alertsOf(t, UI.p) : [];
   if (al.length) h += `<div class="card alerts"><span class="eyebrow">Atenção</span>${al.slice(0, UI.allAlerts ? 99 : 3).map(x => `<button class="alrt ${x.k}" data-a="alert-go" data-k="${esc(x.a)}"><span class="ai" aria-hidden="true">${x.k === 'bad' ? '!' : x.k === 'warn' ? '•' : 'i'}</span><span>${esc(x.txt)}</span></button>`).join('')}${al.length > 3 && !UI.allAlerts ? `<button class="link" style="align-self:flex-start" data-a="alerts-all">Ver mais ${al.length - 3}</button>` : ''}</div>`;
   h += vPlano(t);
-  if (Store.local && all.length >= 3) { const lb = lastBackup(); const days = lb ? (new Date(today()) - new Date(lb)) / 864e5 : 999; if (days > 7 && !odOn()) h += `<div class="note warn">${lb ? 'A última cópia fora deste aparelho tem mais de uma semana.' : 'Ainda não fez nenhuma cópia fora deste aparelho.'} Se o caderno for apagado, perde os dados. <button class="link" data-a="sync-env">Enviar cópia agora</button> · <button class="link" data-a="dsec-go" data-k="sync">Guardar sozinho no OneDrive</button></div>`; }
+  if (Store.local && all.length >= 3) { const lb = lastBackup(); const days = lb ? (new Date(today()) - new Date(lb)) / 864e5 : 999; if (days > 7 && !odOn() && !(typeof gdOn === 'function' && gdOn())) h += `<div class="note warn">${lb ? 'A última cópia fora deste aparelho tem mais de uma semana.' : 'Ainda não fez nenhuma cópia fora deste aparelho.'} Se o caderno for apagado, perde os dados. <button class="link" data-a="sync-env">Enviar cópia agora</button> · <button class="link" data-a="dsec-go" data-k="sync">Guardar sozinho no Google Drive</button></div>`; }
   h += `<div class="sec-h"><h2>Aulas · ${perLabel(UI.p, true)}</h2><span class="muted small num-t">${list.length} ${list.length === 1 ? 'aula' : 'aulas'} · <button class="link" data-a="sum-open">Copiar sumários</button>${(() => { const n = aulasEmFalta(t).length; return n ? ` · <button class="link" data-a="af-open">${n} por registar</button>` : ''; })()}</span></div>`;
   if (!nAl) h += `<div class="note warn">Esta turma ainda não tem alunos. Adicione-os no separador Alunos para registar presenças.</div>`;
   if (!list.length) h += `<div class="card empty">${ART}<h3>Sem aulas neste período</h3><p>Registe a primeira aula: data, matérias, sumário e presenças, tudo no mesmo ecrã.</p></div>`;
@@ -3528,7 +3528,7 @@ function vHoje() {
 }
 function vHorarioSemana() {
   const sl = Object.values(S.turmas).flatMap(t => (t.horario || []).filter(h => h.h).map(h => ({t, d:+h.d, h:h.h})));
-  if (!sl.length) return '<p class="hint">Defina o horário em cada turma (Mais → turma → Horário).</p>';
+  if (!sl.length) return '<p class="hint">Defina o horário em cada turma (⚙ Definições › Turmas › a turma › Horário semanal).</p>';
   const hs = [...new Set(sl.map(x => x.h))].sort(), ds = [1, 2, 3, 4, 5, 6].filter(d => d < 6 || sl.some(x => x.d === 6));
   return `<div class="tbl-wrap"><table><thead><tr><th>Hora</th>${ds.map(d => `<th>${DIAS[d]}</th>`).join('')}</tr></thead><tbody>${hs.map(h => `<tr><td><b>${h}</b></td>${ds.map(d => `<td>${sl.filter(x => x.d === d && x.h === h).map(x => esc(x.t.nome)).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -3620,7 +3620,7 @@ const aeShort = (ae, x) => x === 'na' ? 'n/a' : x == null ? '—' : x === 2 ? ae
 const aeCls = x => x === 2 ? 'ae2' : x === 1 ? 'ae1' : x === 0 ? 'ae0' : '';
 function aeBox(t) {
   const ano = anoOf(t), A = AE[ano];
-  if (!A) return `<p class="hint">Aprendizagens Essenciais: indique o ano de escolaridade da turma (5.º ao 12.º) em Mais → turma.</p>`;
+  if (!A) return `<p class="hint">Aprendizagens Essenciais: indique o ano de escolaridade da turma (5.º ao 12.º) em ⚙ Definições › Turmas › a turma.</p>`;
   return `<div class="aebox"><b>Aprendizagens Essenciais · ${ano}.º ano</b> <span class="muted small">(DGE, março de 2026)</span>
     <div><span class="ae1 pill">Proficiente</span> ${esc(afTxt(A.af.p))}.</div><div><span class="ae2 pill">${esc(aeTop(A))}</span> ${esc(afTxt(A.af.e))}.</div>
     <div class="hint">Para a avaliação contam os melhores níveis: ${esc(A.sel.txt)}</div></div>`;
@@ -3881,7 +3881,7 @@ function vInicio() {
   h += '<!--S:agora-->';
   const {cur, next, all} = slotsAgora(), slot = (x, lbl) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row"><button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button><button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
   if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora') : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula') : ''}${all.length > (cur ? 1 : 0) + (next ? 1 : 0) ? `<p class="hint" style="margin:0">Hoje: ${all.map(x => esc(x.h + ' ' + x.t.nome)).join(' · ')}</p>` : ''}</div>`;
-  else h += `<div class="card"><p style="margin:0">${all.length ? 'Já não há mais aulas hoje.' : 'Não há aulas de Educação Física no horário de hoje.'}</p>${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : '<p class="hint" style="margin:6px 0 0">Defina o horário de cada turma (Mais → turma) para ver aqui a aula de agora e a seguinte.</p>'}</div>`;
+  else h += `<div class="card"><p style="margin:0">${all.length ? 'Já não há mais aulas hoje.' : 'Não há aulas de Educação Física no horário de hoje.'}</p>${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : '<p class="hint" style="margin:6px 0 0">Defina o horário de cada turma (⚙ Definições › Turmas › a turma) para ver aqui a aula de agora e a seguinte.</p>'}</div>`;
   // Turmas: avaliação e assiduidade
   h += '<!--S:agenda-->' + (typeof vAgendaIni === 'function' ? vAgendaIni() : '');
   h += '<!--S:semana-->' + (typeof vSemanaIni === 'function' ? vSemanaIni() : '');
@@ -5486,14 +5486,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function vSync() {
   const cloud = Store.mode === 'cloud', q = SYNC.quando ? fmtDate(SYNC.quando.slice(0, 10), {day:'numeric', month:'long'}) + ' às ' + SYNC.quando.slice(11, 16) : 'nunca';
   let h = `<div class="sec-h"><h2>Sincronizar</h2></div>
-    <div class="card sync-st ${cloud ? 'ok' : 'warn'}"><b>${cloud ? 'Este caderno sincroniza sozinho' : 'Este caderno só existe neste aparelho'}</b><p class="small" style="margin:4px 0 0">${cloud ? 'Está guardado na sua conta Claude: é o mesmo no telemóvel e no computador, sempre que o abrir com a sua conta.' : 'O que registar aqui não aparece noutro aparelho até sincronizar. Escolha uma das formas abaixo.'}</p></div>`;
-  if (!cloud) h += `<div class="card form"><b>1. Usar a versão sincronizada (recomendado)</b><p class="small" style="margin:0">Guarda tudo na conta Claude. Para levar o que já tem:</p>
-      <ol class="small sync-ol"><li>Toque em <b>Enviar para o outro aparelho</b> (abaixo) e guarde o ficheiro.</li><li>Abra o Caderno EF na sua conta Claude${CFG.syncUrl ? '' : ' (guarde aqui o endereço para o abrir com um toque)'}.</li><li>Lá, em Definições › Sincronizar, toque em <b>Receber de outro aparelho</b> e escolha o ficheiro.</li></ol>
-      <div class="sync-url"><input type="url" id="sync-url" data-in="sync-url" placeholder="Endereço da versão na conta Claude" value="${esc(CFG.syncUrl || '')}" aria-label="Endereço da versão sincronizada">${CFG.syncUrl ? `<a class="btn" href="${esc(CFG.syncUrl)}" target="_blank" rel="noopener">Abrir</a>` : ''}</div></div>`;
-  h += `<div class="card form"><b>${cloud ? '' : '2. '}Enviar e receber entre aparelhos</b><p class="small" style="margin:0">Envie um ficheiro (email, WhatsApp…). Ao receber, fica o mais recente de cada registo.</p>
+    <div class="card sync-st ${cloud ? 'ok' : 'warn'}"><b>${cloud ? 'Este caderno sincroniza sozinho' : 'Este caderno só existe neste aparelho'}</b><p class="small" style="margin:4px 0 0">${cloud ? 'Está guardado na sua conta Claude: é o mesmo no telemóvel e no computador, sempre que o abrir com a sua conta.' : 'O que registar aqui não aparece noutro aparelho até sincronizar. O mais simples é ligar o Google Drive (acima); também pode usar as formas abaixo.'}</p></div>`;
+  h += `<div class="card form"><b>${cloud ? '' : '1. '}Enviar e receber entre aparelhos</b><p class="small" style="margin:0">Envie um ficheiro (email, WhatsApp…). Ao receber, fica o mais recente de cada registo.</p>
     <div class="btn-row"><button class="btn primary" data-a="sync-env">Enviar para o outro aparelho</button><button class="btn" data-a="sync-rec">Receber de outro aparelho</button></div>
     <p class="hint" style="margin:0">Última sincronização neste aparelho: ${esc(q)}.</p></div>`;
-  if (fsOk()) h += `<div class="card form"><b>3. Ficheiro ligado (computador)</b><p class="small" style="margin:0">O caderno grava sozinho um ficheiro numa pasta do Drive deste computador.</p>
+  if (fsOk()) h += `<div class="card form"><b>2. Ficheiro ligado (computador)</b><p class="small" style="margin:0">O caderno grava sozinho um ficheiro numa pasta do Drive deste computador.</p>
     ${SYNC.h ? `<p class="small" style="margin:0"><b>Ligado a:</b> ${esc(SYNC.h.name)} · ${SYNC.ok ? '<span class="ok-t">a sincronizar</span>' : '<span class="bad-t">precisa de autorização</span>'}</p><div class="btn-row">${SYNC.ok ? '<button class="btn" data-a="sync-fs-go">Sincronizar agora</button>' : '<button class="btn primary" data-a="sync-fs-auth">Autorizar e sincronizar</button>'}<button class="btn ghost" data-a="sync-fs-off">Desligar</button></div>` : '<button class="btn" data-a="sync-fs">Ligar a um ficheiro</button>'}</div>`;
   return h;
 }
@@ -6177,7 +6174,7 @@ function vPrivacidade() {
     <div class="sec-h"><h2>Partilhar resultados sem nomes</h2></div><div class="card form"><p class="small" style="margin:0">Resultados de todas as turmas em Excel, sem nomes.</p><button class="btn" data-a="anon-csv">Exportar resultados sem nomes (${esc(perLabel(UI.p, true))})</button></div>
     <div class="sec-h"><h2>Onde estão os dados</h2></div><div class="card"><ul class="small priv">
       <li><b>Neste aparelho</b>: ${Store.mode === 'cloud' ? 'na versão da conta Claude, os dados ficam na sua área privada da conta (só o professor os vê).' : 'no armazenamento do navegador (IndexedDB). Não vão para nenhum servidor do Caderno EF: não existe servidor.'}</li>
-      <li><b>Cópias</b>: só onde as enviar (OneDrive da sua conta Microsoft, ficheiros que guardar ou partilhar). Com a cifra ativa, ilegíveis sem a sua palavra-passe.</li>
+      <li><b>Cópias</b>: só onde as enviar (o Google Drive da sua conta, se o ligar, e os ficheiros que guardar ou partilhar). Com a cifra ativa, ilegíveis sem a sua palavra-passe.</li>
       <li><b>Que dados</b>: nomes, número, sexo, idade e n.º de processo dos alunos; presenças, avaliações, aptidão física, observações, medidas de suporte, lesões e atestados que registar; fotografias, se as juntar.</li>
       <li><b>Quem vê</b>: só o professor. O modo aluno mostra a cada aluno apenas a sua própria informação.</li>
       <li><b>Quanto tempo</b>: até arquivar ou apagar. Recomenda-se arquivar as turmas no fim do ano letivo e apagar os arquivos quando já não forem necessários (regras da escola e RGPD).</li></ul></div>`;
@@ -6212,7 +6209,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'e775912f';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '8dd34833';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];

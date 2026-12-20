@@ -66,7 +66,7 @@ const aeShort = (ae, x) => x === 'na' ? 'n/a' : x == null ? '—' : x === 2 ? ae
 const aeCls = x => x === 2 ? 'ae2' : x === 1 ? 'ae1' : x === 0 ? 'ae0' : '';
 function aeBox(t) {
   const ano = anoOf(t), A = AE[ano];
-  if (!A) return `<p class="hint">Aprendizagens Essenciais: indique o ano de escolaridade da turma (5.º ao 12.º) em Mais → turma.</p>`;
+  if (!A) return `<p class="hint">Aprendizagens Essenciais: indique o ano de escolaridade da turma (5.º ao 12.º) em ⚙ Definições › Turmas › a turma.</p>`;
   return `<div class="aebox"><b>Aprendizagens Essenciais · ${ano}.º ano</b> <span class="muted small">(DGE, março de 2026)</span>
     <div><span class="ae1 pill">Proficiente</span> ${esc(afTxt(A.af.p))}.</div><div><span class="ae2 pill">${esc(aeTop(A))}</span> ${esc(afTxt(A.af.e))}.</div>
     <div class="hint">Para a avaliação contam os melhores níveis: ${esc(A.sel.txt)}</div></div>`;
