@@ -1,0 +1,21 @@
+/* Marcas do atletismo: tabela, tentativas, coluna da grelha e cronómetro de pista */
+.mk-cfg{padding:8px 12px;margin:4px 0 8px}
+.mk-cfg summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.mk-t td,.mk-t th{padding:3px 4px}
+.mk-t .mk-ti{width:62px;min-width:0;flex:none;padding:6px 4px;text-align:center}
+.mk-cn{align-items:center;margin:8px 0 4px}
+.mk-at,.mk-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.mk-at .mk-in,.mk-g .mk-in{width:150px;min-width:0;flex:none}
+.mk-x{min-height:36px}
+.mk-ev{margin:0 0 4px;color:var(--muted)}
+.mk-ev.ok,.mk-up{color:var(--ok)}
+.mk-evl{margin:6px 0 0;padding-left:18px}
+.pista-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 12px}
+.pista-t{font-size:44px;font-weight:700;min-width:170px;font-variant-numeric:tabular-nums}
+.pista-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pista-a{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.pista-a .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pista-a .pt{font-weight:700}
+.pista-l .pista-a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pista-l .pista-a.on .av{box-shadow:0 0 0 2px var(--accent-ink)}
+.pista-a[aria-disabled="true"]:not(.on){opacity:.75}
