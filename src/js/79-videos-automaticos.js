@@ -25,7 +25,7 @@ const vidCompsAtuais = t => compsOf(t.ciclo, VID.m).filter(contaNivel).filter(c 
 
 { const _o = vidCorpo; vidCorpo = function () {
   let h = _o.apply(this, arguments); const t = turma(); if (!t || !VID.m || !VID.c) return h;
-  const vd = vidOf(VID.m, VID.c), key = ytChave(), xs = vidCompsAtuais(t), falta = xs.filter(c => !vidOf(VID.m, c.id)).length;
+  const vd = vidOf(VID.m, VID.c), key = ytChave(), xs = vidCompsAtuais(t), falta = xs.filter(c => !vidMeu(VID.m, c.id)).length;
   const info = vd && vd.t ? `<p class="small vd-inf">${esc(vd.t)}${vd.ch ? ` · <span class="muted">${esc(vd.ch)}</span>` : ''}</p>` : '';
   const alts = vd && (vd.alt || []).length ? `<div class="vd-alts" role="group" aria-label="Outros vídeos encontrados"><span class="small muted">Outras opções:</span>${vd.alt.map((x, i) => `<button class="vd-alt" data-a="vd-alt" data-i="${i}" title="${esc(x.t)}" aria-label="Usar o vídeo: ${esc(x.t)}"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(x.t)}</span></button>`).join('')}</div>` : '';
   const auto = key ? `<div class="btn-row vd-autob">${falta ? `<button class="btn primary" data-a="vd-auto">Encontrar vídeos para ${esc(LVN[VID.k] || VID.k)} (${falta} sem vídeo)</button>` : ''}<button class="btn" data-a="vd-auto1">${vd ? 'Procurar outro para esta competência' : 'Procurar para esta competência'}</button></div>` : '';
@@ -40,7 +40,7 @@ Object.assign(A, {
   'vd-key': () => { const v = (($('#vd-key') || {}).value || '').trim(); if (v && !/^[\w-]{20,60}$/.test(v)) { toast('A chave tem um formato estranho: confirme que copiou só a chave.', 'bad'); return; }
     CFG.ytKey = v; Store.save('cfg', CFG); toast(v ? 'Pesquisa automática ligada.' : 'Pesquisa automática desligada.'); projRender(); },
   'vd-auto': async el => {
-    const t = turma(); if (!t || !ytChave()) return; const xs = vidCompsAtuais(t).filter(c => !vidOf(VID.m, c.id)); if (!xs.length) return;
+    const t = turma(); if (!t || !ytChave()) return; const xs = vidCompsAtuais(t).filter(c => !vidMeu(VID.m, c.id)); if (!xs.length) return;
     if (el) { el.disabled = true; el.textContent = 'A procurar…'; }
     let n = 0, erro = false;
     try { for (const c of xs) { if (await ytParaComp(t, VID.m, c)) n++; if (el && el.isConnected) el.textContent = `A procurar… ${n} de ${xs.length}`; } }

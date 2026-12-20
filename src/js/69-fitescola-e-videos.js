@@ -32,7 +32,7 @@ function fzAtualizar() {
 // A ligação (YouTube, Vimeo, Google Drive…) fica nas definições e sincroniza; um ficheiro de vídeo fica só neste aparelho.
 const VID = {m:null, k:null, c:null, url:null};
 const vidKey = (m, cid) => m + '|' + cid;
-const vidOf = (m, cid) => (CFG.vids || {})[vidKey(m, cid)] || null;
+function vidOf(m, cid) { return (CFG.vids || {})[vidKey(m, cid)] || null; }
 let _vidDb = null;
 function vidDb() { return _vidDb || (_vidDb = new Promise((ok, ko) => { const r = indexedDB.open('caderno-ef-videos', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); }
 async function vidIdb(op, k, val) { const db = await vidDb(); return new Promise((ok, ko) => { const tx = db.transaction('v', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('v'), r = op === 'get' ? st.get(k) : op === 'put' ? st.put(val, k) : st.delete(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }

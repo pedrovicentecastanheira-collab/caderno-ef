@@ -13,6 +13,9 @@ test.beforeEach(async ({page}) => {
   // Sem internet nos testes: a biblioteca do Excel vem do node_modules e os tipos de letra não são carregados.
   await page.route(/cdnjs\.cloudflare\.com.*xlsx/, r => r.fulfill({path: XLSX_FILE, contentType: 'application/javascript'}));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  // Os vídeos sugeridos aparecem logo: o leitor do YouTube e as miniaturas são simulados (sem rede nem erros do leitor).
+  await page.route(/youtube-nocookie\.com|player\.vimeo\.com/, r => r.fulfill({body:'<html></html>', contentType:'text/html'}));
+  await page.route(/i\.ytimg\.com/, r => r.fulfill({status:204}));
 });
 test.afterEach(() => expect(errs, 'erros de JavaScript na página').toEqual([]));
 
@@ -1136,12 +1139,16 @@ test('demonstração das competências para mostrar aos alunos: ligação de ví
   await page.click('[data-a="vd-open"]');
   await expect(page.locator('#proj [data-a="pj-sec"][data-k="vid"]')).toHaveClass(/on/);
   await expect(page.locator('#proj .vd-txt')).not.toBeEmpty();
+  // sem vídeo próprio aparece o vídeo sugerido pelo Caderno EF; o editor abre-se em «Trocar o vídeo»
+  await expect(page.locator('#proj .vb-tag')).toBeVisible();
+  await page.click('#proj .vd-ed summary');
   await expect(page.locator('#proj .vd-ed a')).toHaveAttribute('href', /youtube\.com\/results/);
   await page.fill('#vd-url', 'https://www.youtube.com/watch?v=abcdefghijk');
   await page.click('#proj [data-a="vd-gu"]');
   await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0');
-  await page.click('#proj [data-a="vd-c"][data-d="1"]'); await expect(page.locator('#proj .vd-sem')).toBeVisible();
-  await page.click('#proj [data-a="vd-c"][data-d="-1"]'); await expect(page.locator('#proj iframe.vd-v')).toBeVisible();
+  await expect(page.locator('#proj .vb-tag')).toHaveCount(0);
+  await page.click('#proj [data-a="vd-c"][data-d="1"]'); await expect(page.locator('#proj .vb-tag')).toBeVisible();
+  await page.click('#proj [data-a="vd-c"][data-d="-1"]'); await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', /abcdefghijk/);
   expect(await page.evaluate(() => Object.values(CFG.vids).length)).toBe(1);
   await page.click('#proj [data-a="pj-sec"][data-k="crono"]'); await expect(page.locator('#proj .pj-num')).toBeVisible();
   await page.click('#proj [data-a="pj-sair"]'); await expect(page.locator('#proj')).toBeHidden();
@@ -1208,7 +1215,7 @@ test('segurança e ocorrências, material emprestado, saúde na ficha do aluno e
   await page.fill('#vd-url', 'https://vimeo.com/123456'); await page.click('#proj [data-a="vd-gu"]');
   await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', 'https://player.vimeo.com/video/123456');
   expect(await page.evaluate(() => Object.keys(CFG.vids).some(k => k.includes('|ex:')))).toBe(true);
-  await page.click('#proj [data-a="vd-modo"][data-k="comp"]'); await expect(page.locator('#proj .vd-sem')).toBeVisible();
+  await page.click('#proj [data-a="vd-modo"][data-k="comp"]'); await expect(page.locator('#proj .vb-tag')).toBeVisible();
 });
 
 test('acessibilidade: aparência, janelas com teclado, ouvir, leitura fácil, aplicar a vários e pesquisa que faz', async ({page}) => {
@@ -1454,6 +1461,7 @@ test('vídeos: com a chave da YouTube Data API a app encontra um vídeo para cad
   await demo(page);
   await page.evaluate(() => { projAbrir(); PROJ.sec = 'vid'; projRender(); });
   await expect(page.locator('#proj')).toContainText('Pesquisa automática');
+  await page.click('#proj .vd-ed summary');
   await page.locator('#vd-key').fill('AIzaTESTE_chave_de_teste_123456789');
   await page.locator('[data-a="vd-key"]').click();
   await page.locator('[data-a="vd-auto"]').click();
@@ -1468,4 +1476,26 @@ test('vídeos: com a chave da YouTube Data API a app encontra um vídeo para cad
   await page.locator('#proj .vd-alt').first().click();
   await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', /embed\/vid1x1/);
   await expect(page.locator('#proj .vd-alt')).toHaveCount(2);
+});
+
+test('vídeos sugeridos: cada competência mostra um vídeo escolhido pelo Caderno EF, com alternativas, até o professor juntar o seu', async ({page}) => {
+  await page.route('https://www.youtube-nocookie.com/**', r => r.fulfill({body:'<html></html>', contentType:'text/html'}));
+  await page.route('https://i.ytimg.com/**', r => r.fulfill({status:204}));
+  await demo(page);
+  // todas as matérias do programa têm vídeos e cada competência encontra um
+  const r = await page.evaluate(() => { let comps = 0, sem = 0; const ms = [...new Set(Object.values(MATS).flat())];
+    const t = turma(), ciclo0 = t.ciclo; const semTab = ms.filter(m => !VB[m]);
+    for (const ci of ['1', '2', '3', 'S']) { t.ciclo = ci; for (const m of MATS[ci]) for (const c of compsOf(ci, m)) { comps++; if (!vidBase(m, c.id)) sem++; } }
+    t.ciclo = ciclo0; return {comps, sem, semTab}; });
+  expect(r.semTab).toEqual([]); expect(r.comps).toBeGreaterThan(100); expect(r.sem).toBe(0);
+  await page.evaluate(() => { projAbrir(); PROJ.sec = 'vid'; projRender(); });
+  await expect(page.locator('#proj .vb-tag')).toContainText('Sugerido pelo Caderno EF');
+  await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/[\w-]{11}\?rel=0/);
+  await expect(page.locator('#proj [data-a="vd-del"]')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(CFG.vids || {}).length)).toBe(0);
+  // trocar por uma das outras opções passa a ser um vídeo do professor (guardado e sincronizado)
+  const n = await page.locator('#proj .vd-alt').count(); expect(n).toBeGreaterThan(0);
+  await page.locator('#proj .vd-alt').first().click();
+  await expect(page.locator('#proj .vb-tag')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.values(CFG.vids).filter(v => v.u && !v.base).length)).toBe(1);
 });
