@@ -13,6 +13,9 @@ test.beforeEach(async ({page}) => {
   // Sem internet nos testes: a biblioteca do Excel vem do node_modules e os tipos de letra não são carregados.
   await page.route(/cdnjs\.cloudflare\.com.*xlsx/, r => r.fulfill({path: XLSX_FILE, contentType: 'application/javascript'}));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  // Os vídeos sugeridos aparecem logo: o leitor do YouTube e as miniaturas são simulados (sem rede nem erros do leitor).
+  await page.route(/youtube-nocookie\.com|player\.vimeo\.com/, r => r.fulfill({body:'<html></html>', contentType:'text/html'}));
+  await page.route(/i\.ytimg\.com/, r => r.fulfill({status:204}));
 });
 test.afterEach(() => expect(errs, 'erros de JavaScript na página').toEqual([]));
 
