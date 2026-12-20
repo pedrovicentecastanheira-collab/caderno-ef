@@ -23,6 +23,7 @@ function criarAula(t, d, base) {
   const m = udNoDia(t, d), a = {id:uid(), turmaId:t.id, data:d, c:Date.now(), materias:base ? base.materias.slice() : m ? [m] : [], sumario:'', presencas:pres, auto:true};
   if (base && base.plano) a.plano = clone(base.plano);
   if (a.plano) a.sumario = sumDoPlano(a);
+  if (!base) prevAplicar(t, a);
   S.aulas[a.id] = a; Store.save('aulas', a); return a;
 }
 
