@@ -1,0 +1,24 @@
+/* Ponderações editáveis e notas das matérias (módulo 81) */
+.pd-wrap{overflow-x:auto;max-width:100%}
+.pd-t{border-collapse:collapse;width:100%;font-size:13px}
+.pd-t th,.pd-t td{padding:4px 3px;text-align:center;border-bottom:1px solid var(--line)}
+.pd-t .l{text-align:left}
+.pd .pd-in{width:56px;min-width:0;flex:none;text-align:center;padding-left:4px;padding-right:4px}
+.pd-s{font-weight:600;white-space:nowrap}
+.pd-s.bad{color:var(--bad)}
+.pd-aviso{margin:0;padding:6px 10px;border-radius:var(--r);background:var(--warn-soft)}
+.pd-av{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.pd-l{display:flex;align-items:center;gap:6px}
+.mn-l{display:grid;gap:8px}
+.mn-r{border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;display:grid;gap:6px}
+.mn-r.mn-aj{border-color:var(--accent);background:var(--accent-soft)}
+.mn-h{display:flex;align-items:center;gap:8px;min-width:0}
+.mn-h .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mn-lv{white-space:nowrap;font-size:13px}
+.mn-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mn-nl{display:flex;align-items:center;gap:6px}
+.mn-r .mn-n{width:72px;min-width:0;flex:none;text-align:center}
+.mn-r .mn-c{flex:1;min-width:160px;width:auto}
+.rel-mc{margin:4px 0 0;font-style:italic}
+.pd-t th{font-size:11px;white-space:normal;line-height:1.2}
+.pd-l{flex:none}
