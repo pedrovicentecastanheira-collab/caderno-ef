@@ -1,5 +1,5 @@
 // Caderno EF — service worker: funciona sem internet.
-const VERSAO = 'caderno-ef-v17';
+const VERSAO = 'caderno-ef-v18';
 // Bibliotecas externas guardadas logo à instalação, para funcionar sem internet desde o primeiro dia.
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'];
 const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/apple-touch-icon-v2.png'];
