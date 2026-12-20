@@ -65,9 +65,12 @@ const mnNota = x => x && typeof x.n === 'number' && !isNaN(x.n) ? x.n : null;
   if (!mine) return r;
   let mudou = false;
   Object.entries(mine).forEach(([m, x]) => { const n = mnNota(x); if (n != null) { r.notaM[m] = n; mudou = true; } });
-  if (!mudou || !r.afOn) return r;
+  return mudou ? mnRefaz(r, al, p) : r;
+}; }
+// Volta a fazer a média das matérias e a nota final a partir de r.notaM (mesmas regras do cálculo original).
+function mnRefaz(r, al, p) {
+  if (!r.afOn) return r;
   const ns = Object.values(r.notaM); r.AF = ns.length ? ns.reduce((s, x) => s + x, 0) / ns.length : null;
-  // Volta a fazer a nota final com a nova média das matérias (mesmas regras do cálculo original).
   const R = REG[regAt(al, p)] || REG.Normal, {AF, APF, CON, AV, afOn, apfOn} = r;
   r.FIN = null; r.EST = 'Incompleto';
   if ((!afOn || AF != null) && (!apfOn || APF != null) && CON != null && AV != null) {
@@ -77,7 +80,7 @@ const mnNota = x => x && typeof x.n === 'number' && !isNaN(x.n) ? x.n : null;
   }
   r.missing = [afOn && r.AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean);
   return r;
-}; }
+}
 
 const MN = {m:null};
 function sheetNotasMat() {

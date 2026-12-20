@@ -1568,9 +1568,33 @@ test('trampolins só com minitrampolim e reuther; atletismo em três matérias',
     for (const x of r['t' + c]) { expect(x).not.toMatch(/trave|barra fixa|paralelas/); expect(x).toMatch(/trampolim|reuther|coopera/); }
     expect(r['m' + c]).toEqual(['Corrida de Resistência', 'Corrida de Velocidade', 'Salto em Altura']);
   }
-  expect(r.vel).toEqual(['I1', 'I2', 'I3', 'I4', 'E1', 'E2', 'E3', 'E4', 'A1', 'A2', 'A3', 'A4', 'A5']);
+  expect(r.vel).toEqual(['I1', 'I2', 'E1', 'E2', 'A1', 'A2', 'A3']);
   expect(r.alt).toEqual(['I1', 'I6', 'E1', 'E6', 'A1', 'A2', 'A7']);
   expect(r.res).toEqual([4, 4, 4]);
   expect(r.sub).toEqual(['ATL', 'ATL', 'ATL']);
   expect(r.desc).toBe(true); expect(r.opt).toBe(true);
+});
+
+test('corrida de resistência: 2500 m avaliados pelo tempo', async ({ page }) => {
+  await demo(page);
+  const al = await page.evaluate(() => { const t = turma(), v = avalOf(t.id, UI.p); v.materias = [...new Set([...(v.materias || []), 'Corrida de Resistência'])]; touchAval(v);
+    const a = alunosOf(t).find(x => x.sexo === 'M' && (REG[regAt(x)] || REG.Normal).af > 0); return {id:a.id, nome:a.nome}; });
+  expect(await page.evaluate(() => [t25Nota(570, 'M'), t25Nota(840, 'M'), t25Nota(705, 'M'), t25Nota(400, 'M'), t25Nota(2000, 'M'), t25Nota(660, 'F'), t25Ler('12:35'), t25Ler('12.05'), t25Ler('13')])).toEqual([20, 10, 15, 20, 0, 20, 755, 725, 780]);
+  await page.evaluate(() => { MN.m = 'Corrida de Resistência'; sheetNotasMat(); });
+  await expect(page.locator('#sheet .t25-cfg')).toHaveCount(1);
+  const tin = page.locator(`#sheet [data-in="t25"][data-aid="${al.id}"]`);
+  await tin.fill('11:45'); await tin.press('Tab');
+  await expect(page.locator('#toast, .toast').last()).toContainText('15 valores');
+  const r = await page.evaluate(id => { const t = turma(), al = alunosOf(t).find(a => a.id === id), r = calc(t, UI.p, al); return [avalOf(t.id, UI.p).t25[id], r.notaM['Corrida de Resistência'], relHtml(t, UI.p, al).includes('2500 m em 11:45') || !r.lv['Corrida de Resistência']]; }, al.id);
+  expect(r).toEqual([705, 15, true]);
+  // a tabela muda a nota
+  await page.locator('#sheet .t25-cfg summary').click();
+  const c10 = page.locator('#sheet [data-in="t25c"][data-s="M"][data-k="1"]'); await c10.fill('11:45'); await c10.press('Tab');
+  expect(await page.evaluate(id => calc(turma(), UI.p, alunosOf(turma()).find(a => a.id === id)).notaM['Corrida de Resistência'], al.id)).toBe(10);
+  // tempo inválido é recusado; vazio apaga
+  const tin2 = page.locator(`#sheet [data-in="t25"][data-aid="${al.id}"]`);
+  await tin2.fill('abc'); await tin2.press('Tab');
+  expect(await page.evaluate(id => avalOf(turma().id, UI.p).t25[id], al.id)).toBe(705);
+  await tin2.fill(''); await tin2.press('Tab');
+  expect(await page.evaluate(id => avalOf(turma().id, UI.p).t25[id], al.id)).toBeUndefined();
 });
