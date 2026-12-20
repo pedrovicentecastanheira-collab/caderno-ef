@@ -1,0 +1,7 @@
+/* Corrida de Resistência: tabela do tempo dos 2500 m */
+.t25-cfg{padding:8px 12px;margin:4px 0 8px}
+.t25-cfg summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.t25-l{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:6px 16px;margin:8px 0}
+.t25-l b{grid-column:1/-1}
+.t25-l label{display:flex;align-items:center;gap:6px;font-size:13px}
+.t25-cfg .t25-l input{width:72px;min-width:0;flex:none}
