@@ -1624,3 +1624,30 @@ test('marcas do atletismo: tentativas, tabela por idade, nível, salto em altura
     return [relHtml(t, 2, a).includes('2500 m: 11:30'), relHtml(t, 2, a).includes('menos 15 s do que no 1.º'), vEvolucao(t, a).includes('Marcas do atletismo')]; }, al.id);
   expect(ev).toEqual([true, true, true]);
 });
+
+test('mais simples: barra do Avaliar com Opções e siglas; início compacto', async ({page}) => {
+  await demo(page);
+  // Avaliar: domínios e filtros saem da barra e vão para «Opções»
+  await page.evaluate(() => { UI.tab = 'avaliar'; UI.avMode = 'grelha'; render(); });
+  const bar = page.locator('.gtool');
+  await expect(bar.locator('.gt-dom')).toHaveCount(0);
+  await expect(bar.locator('[data-a="g-filtros"]')).toHaveCount(0);
+  await bar.locator('[data-a="g-opcoes"]').click();
+  await expect(page.locator('#sheet')).toContainText('Opções da grelha');
+  const g = await page.evaluate(() => Object.keys(GN)[0]);
+  await page.click(`#sheet .op-dom [data-a="g-grp"][data-g="${g}"]`);
+  await expect.poll(() => page.evaluate(g => !!UI.hide[g], g)).toBe(true);
+  await expect(page.locator(`#sheet .op-dom [data-g="${g}"]`)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.gtool [data-a="g-opcoes"]')).toContainText('Opções · 1');
+  await page.click(`#sheet .op-dom [data-a="g-grp"][data-g="${g}"]`);
+  await expect.poll(() => page.evaluate(g => !!UI.hide[g], g)).toBe(false);
+  await page.click('#sheet .sh-f [data-a="sh-close"]');
+  // siglas
+  await page.click('.gtool [data-a="siglas"]');
+  await expect(page.locator('#sheet .sig-t').first()).toContainText('Parte do nível Elementar');
+  await expect(page.locator('#sheet .sig-t tr')).not.toHaveCount(0);
+  await page.click('#sheet .sh-f [data-a="sh-close"]');
+  // Início: agenda vazia numa linha
+  await page.evaluate(() => { CFG.agenda = []; agAuto = () => []; UI.tab = 'inicio'; render(); });
+  await expect(page.locator('.ini-ag0')).toContainText('Agenda: nada nos próximos 14 dias');
+});
