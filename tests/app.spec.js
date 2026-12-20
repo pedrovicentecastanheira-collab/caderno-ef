@@ -1499,3 +1499,52 @@ test('vídeos sugeridos: cada competência mostra um vídeo escolhido pelo Cader
   await expect(page.locator('#proj .vb-tag')).toHaveCount(0);
   expect(await page.evaluate(() => Object.values(CFG.vids).filter(v => v.u && !v.base).length)).toBe(1);
 });
+
+test('notas: percentagens de cada critério editáveis e nota de cada matéria ajustada à mão com comentário', async ({page}) => {
+  await demo(page);
+  // aluno com todos os domínios avaliados
+  const ctx = await page.evaluate(() => { const t = turma(), als = alunosOf(t); const al = als.find(a => calc(t, UI.p, a).FIN != null); return al ? {aid:al.id} : null; });
+  expect(ctx).not.toBeNull();
+  const r0 = await page.evaluate(aid => { const t = turma(), al = alunosOf(t).find(a => a.id === aid); const r = calc(t, UI.p, al); return {AF:r.AF, APF:r.APF, CON:r.CON, AV:r.AV, FIN:r.FIN, lv:r.lv}; }, ctx.aid);
+  // 1. percentagens: Definições › A minha escola › Escola › Regras de cálculo
+  await page.evaluate(() => { UI.tab = 'defs'; UI.dsec = 'escola'; render(); });
+  const inp = d => page.locator(`[data-in="pd-reg"][data-r="Normal"][data-k="${d}"]`);
+  await expect(inp('af')).toHaveValue('45');
+  await inp('af').fill('50'); await inp('af').press('Tab');
+  await expect(page.locator('.pd-aviso')).toBeVisible();   // soma 105%: ainda conta a oficial
+  expect(await page.evaluate(() => REG.Normal.af)).toBe(.45);
+  await inp('con').fill('10'); await inp('con').press('Tab');
+  await expect(page.locator('.pd-aviso')).toHaveCount(0);
+  expect(await page.evaluate(() => [REG.Normal.af, REG.Normal.con])).toEqual([.5, .1]);
+  const fin1 = await page.evaluate(aid => { const t = turma(); return calc(t, UI.p, alunosOf(t).find(a => a.id === aid)).FIN; }, ctx.aid);
+  const esperado = Math.round(r0.AF * .5 + r0.APF * .15 + r0.CON * .1 + r0.AV * .25);
+  if ([r0.AF, r0.APF, r0.CON, r0.AV].every(x => x >= 10)) expect(fin1).toBe(esperado);
+  expect(await page.evaluate(() => CFG.pond.reg.Normal)).toEqual({af:50, apf:15, con:10, av:25});
+  // atitudes
+  await page.locator('[data-in="pd-av"][data-k="resp"]').fill('20'); await page.locator('[data-in="pd-av"][data-k="resp"]').press('Tab');
+  await page.locator('[data-in="pd-av"][data-k="emp"]').fill('30'); await page.locator('[data-in="pd-av"][data-k="emp"]').press('Tab');
+  expect(await page.evaluate(() => [AVW.resp, AVW.emp])).toEqual([.2, .3]);
+  // repor
+  await page.click('[data-a="pd-repor"]');
+  expect(await page.evaluate(() => [REG.Normal.af, REG.Normal.con, AVW.resp, CFG.pond])).toEqual([.45, .15, .3, undefined]);
+  // 2. nota da matéria ajustada: Avaliar › Notas
+  const m = Object.keys(r0.lv)[0];
+  await page.evaluate(m => { UI.tab = 'avaliar'; UI.avMode = 'grelha'; UI.mat = m; render(); }, m);
+  await page.click('[data-a="mn-open"]');
+  await expect(page.locator('#sheet')).toContainText('Notas das matérias');
+  const n = page.locator(`#sheet [data-in="mn-n"][data-aid="${ctx.aid}"]`);
+  await n.fill('20'); await n.press('Tab');
+  await page.locator(`#sheet [data-in="mn-c"][data-aid="${ctx.aid}"]`).fill('Excelente atitude no jogo');
+  await page.locator(`#sheet [data-in="mn-c"][data-aid="${ctx.aid}"]`).press('Tab');
+  const r2 = await page.evaluate(({aid, m}) => { const t = turma(), al = alunosOf(t).find(a => a.id === aid), r = calc(t, UI.p, al); return {AF:r.AF, nota:r.notaM[m], mn:avalOf(t.id, UI.p).mn[aid][m]}; }, {aid:ctx.aid, m});
+  expect(r2.nota).toBe(20); expect(r2.mn).toEqual({n:20, c:'Excelente atitude no jogo'});
+  const ns = Object.entries(r0.lv).map(([k, l]) => k === m ? 20 : ({NI:4, PI:8, I:11, PE:13, E:15, PA:17, A:19})[l]);
+  expect(r2.AF).toBeCloseTo(ns.reduce((s, x) => s + x, 0) / ns.length, 5);
+  // no relatório individual
+  const rel = await page.evaluate(aid => { const t = turma(); return relHtml(t, UI.p, alunosOf(t).find(a => a.id === aid)); }, ctx.aid);
+  expect(rel).toContain('Nota: 20 valores · Excelente atitude no jogo');
+  // nota inválida recusada; vazio volta ao nível
+  await n.fill('25'); await n.press('Tab'); await expect(n).toHaveValue('20');
+  await n.fill(''); await n.press('Tab');
+  expect(await page.evaluate(({aid, m}) => avalOf(turma().id, UI.p).mn[aid][m], {aid:ctx.aid, m})).toEqual({c:'Excelente atitude no jogo'});
+});
