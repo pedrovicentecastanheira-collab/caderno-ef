@@ -1,0 +1,16 @@
+/* Próximas aulas, sugestão por matéria e vídeos encontrados pela app */
+.px-l{display:flex;flex-direction:column;gap:8px}
+.card.px{border-style:dashed;background:var(--surface)}
+.card.px.pl{border-style:solid}
+.card.px .sum{margin:4px 0}
+.sg-mat{border:1px solid var(--line);border-left:4px solid var(--accent, var(--ok));border-radius:12px;padding:10px 12px;background:var(--surface)}
+.sg-mat .btn-row{margin-top:8px}
+.sg-h{margin:0}
+.px-f [data-a="pp-aula"]{display:none}
+.vd-inf{margin:6px 0 0;opacity:.9}
+.vd-alts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.vd-alt{display:flex;flex-direction:column;gap:4px;width:150px;min-height:44px;padding:4px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;text-align:left;font-size:12px}
+.vd-alt img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.vd-alt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vd-autob{margin:8px 0}
+.vd-key{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid rgba(255,255,255,.15);width:100%}

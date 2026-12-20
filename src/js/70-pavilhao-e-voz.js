@@ -6,7 +6,7 @@ const PV = {sec:'pres', aid:null, m:null, cr:{dur:60, rest:60, run:false, t0:0, 
 function pvAula(t) {
   let a = aulasOf(t.id).filter(x => x.data === today()).pop();
   if (!a) { const pres = {}; (t.alunos || []).forEach(al => { const x = dispOn(al, today()); pres[al.id] = x && x.tipo !== 'Apenas registo' ? 'D' : 'P'; });
-    const u = udAtual(t, periodOf(today())); a = {id:uid(), turmaId:t.id, data:today(), c:Date.now(), materias:u ? [u] : [], sumario:'', presencas:pres}; maSave(a); }
+    const u = udAtual(t, periodOf(today())); a = {id:uid(), turmaId:t.id, data:today(), c:Date.now(), materias:u ? [u] : [], sumario:'', presencas:pres}; prevAplicar(t, a); maSave(a); }
   a.presencas = a.presencas || {}; return a;
 }
 function pvMats(t, a) { const ms = (a.materias || []).length ? a.materias : matsOf(t, UI.p); return ms.filter(m => compsOf(t.ciclo, m).length); }

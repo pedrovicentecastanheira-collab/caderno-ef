@@ -254,13 +254,15 @@ test('avaliação inicial guiada gera prioridades e plano anual; plano de aula c
   expect(await page.evaluate(() => [turma().plano[1][0].m, turma().plano[2][0].m])).toEqual(['Voleibol', 'Basquetebol']);
   // plano de aula
   await page.click('[data-a="aula-new"]');
-  await page.click('#pa-det summary'); await page.click('[data-a="pa-pick"]');
+  // a matéria da unidade já traz um plano sugerido, aberto
+  await expect(page.locator('#pa-det')).toHaveAttribute('open', '');
+  await page.click('[data-a="pa-pick"]');
   await page.locator('[data-a="pa-add"]').first().click();
   await page.locator('[data-a="pa-sug"][data-k="aq"]').first().click();
   await page.click('[data-a="pa-sum"]');
   await expect(page.locator('#d-sum')).toHaveValue(/^Voleibol: /);
   await page.click('[data-a="aula-save"]');
-  expect(await page.evaluate(() => { const a = Object.values(S.aulas).sort((x, y) => (x._u || 0) - (y._u || 0)).pop(); return [a.plano.pf.length, !!a.plano.aq.txt]; })).toEqual([1, true]);
+  expect(await page.evaluate(() => { const a = Object.values(S.aulas).sort((x, y) => (x._u || 0) - (y._u || 0)).pop(); return [a.plano.pf.length >= 2, !!a.plano.aq.txt]; })).toEqual([true, true]); // sugestão + exercício do banco
   // banco: exercício do professor
   await page.click('[data-a="tsub"][data-k="planear"]'); await page.click('[data-a="plv"][data-k="ex"]');
   await page.click('[data-a="ex-new"]'); await page.fill('#ex-dn', 'Circuito de manchete'); await page.click('[data-a="ex-save"]');
@@ -362,7 +364,8 @@ test('modo aula: antes, durante e depois, com presenças e sumário gravados no 
   await demo(page);
   await page.evaluate(() => { const t = turma(); t.plano = {1:[{m:'Voleibol', n:8}]}; A['hoje-go']({dataset:{id:t.id}}); });
   await expect(page.locator('.ma-st [data-k="antes"]')).toHaveClass(/on/);
-  await page.click('[data-a="ma-edit"]'); await page.click('#pa-det summary'); await page.click('[data-a="pa-pick"]'); await page.locator('[data-a="pa-add"]').first().click(); await page.click('[data-a="aula-save"]');
+  await expect(page.locator('.ma-plano')).toBeVisible(); // a aula de hoje já abre com o plano sugerido
+  await page.click('[data-a="ma-edit"]'); await page.click('[data-a="pa-pick"]'); await page.locator('[data-a="pa-add"]').first().click(); await page.click('[data-a="aula-save"]');
   await expect(page.locator('.ma-plano')).toBeVisible();
   await page.click('.ma-st [data-k="durante"]');
   await page.locator('[data-a="ma-ps"]').nth(1).click();
@@ -1381,4 +1384,88 @@ test('FITescola: todos os testes com zona de referência oficial (9 a 18+ anos);
   // o editor das tabelas tem a linha dos 9 anos e a origem oficial
   await page.evaluate(() => { UI.tab = 'defs'; UI.fitref = 'agil'; render(); });
   expect(await page.evaluate(() => (UI.dsec = 'fit', vDefs(turma())))).toContain('data-i="-1"');
+});
+
+test('próximas aulas: todos os dias do horário para planear; a sugestão aparece ao escolher a matéria; no dia, a aula traz o plano', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { const t = turma(); t.horario = [{d:3, h:'10:00'}, {d:5, h:'11:45'}]; t.plano = Object.assign({}, t.plano, {1:[{m:'Voleibol', n:6}]}); Store.save('turmas', t); UI.tab = 'turma'; UI.tsub = 'aulas'; UI.aview = 'lista'; UI.p = periodOf(today()); render(); });
+  const n = await page.evaluate(() => aulasFuturas(turma(), UI.p).length);
+  expect(n).toBeGreaterThan(3);
+  await expect(page.locator('#main .card.px')).toHaveCount(n);
+  await expect(page.locator('#main')).toContainText('Próximas aulas');
+  // sem plano, cada aula futura já mostra a sugestão para a matéria da unidade didática
+  await expect(page.locator('#main .card.px').first()).toContainText('Sugestão: Voleibol:');
+  // planear a segunda aula: a sugestão vem logo; trocar de matéria muda a sugestão
+  await page.locator('#main .card.px').nth(1).click();
+  await expect(page.locator('#sheet')).toContainText('Planear a aula');
+  await expect(page.locator('#sg-box')).toContainText('Foco');
+  expect(await page.locator('#d-sum').inputValue()).toMatch(/^Voleibol: /);
+  await page.locator('#sheet [data-a="d-mat"][data-m="Basquetebol"]').click();
+  expect(await page.locator('#d-sum').inputValue()).toContain('Basquetebol: ');
+  expect(await page.evaluate(() => UI.draft.plano.pf.length)).toBeGreaterThan(0);
+  // «Outra sugestão» muda o texto
+  const s1 = await page.locator('#d-sum').inputValue();
+  await page.locator('[data-a="sg-outra"]').click();
+  expect(await page.locator('#d-sum').inputValue()).not.toBe(s1);
+  // o que o professor escreve não é apagado ao mudar de matéria
+  await page.locator('#d-sum').fill('Voleibol e basquetebol: circuito técnico.');
+  await page.locator('#d-sum').dispatchEvent('input');
+  await page.locator('#sheet [data-a="d-mat"][data-m="Basquetebol"]').click();
+  expect(await page.locator('#d-sum').inputValue()).toBe('Voleibol e basquetebol: circuito técnico.');
+  await page.locator('[data-a="px-save"]').click();
+  const k = await page.evaluate(() => Object.keys(turma().prev || {}));
+  expect(k).toHaveLength(1);
+  await expect(page.locator('#main .card.px.pl')).toHaveCount(1);
+  // no dia: o modo aula abre com o sumário e o plano preparados, e o plano deixa de estar pendente
+  const r = await page.evaluate(d => { const t = turma(); maulaAbrir(t, d); const a = S.aulas[UI.maula]; return {s:a.sumario, pf:(a.plano || {}).pf.length, prev:Object.keys(t.prev || {}).length, ms:a.materias}; }, k[0].slice(0, 10));
+  expect(r.s).toBe('Voleibol e basquetebol: circuito técnico.');
+  expect(r.pf).toBeGreaterThan(0);
+  expect(r.prev).toBe(0);
+  expect(r.ms).toEqual(['Voleibol']);
+});
+
+test('aula nova: ao escolher a matéria aparece logo a sugestão de sumário e de plano', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { UI.tab = 'turma'; UI.tsub = 'aulas'; render(); A['aula-new'](); });
+  await expect(page.locator('#sg-box')).toContainText('Escolha a matéria');
+  await page.locator('#sheet [data-a="d-mat"][data-m="Andebol"]').click();
+  await expect(page.locator('#sg-box')).toContainText('Andebol');
+  expect(await page.locator('#d-sum').inputValue()).toMatch(/^Andebol: /);
+  await expect(page.locator('#pa-det')).toHaveAttribute('open', '');
+  // tirar a matéria limpa a sugestão
+  await page.locator('#sheet [data-a="d-mat"][data-m="Andebol"]').click();
+  expect(await page.locator('#d-sum').inputValue()).toBe('');
+  await page.locator('#sheet [data-a="d-mat"][data-m="Andebol"]').click();
+  await page.locator('[data-a="aula-save"]').first().click();
+  const a = await page.evaluate(() => aulasOf(turma().id).filter(x => x.data === today()).pop());
+  expect(a.sumario).toMatch(/^Andebol: /);
+  expect(a._auto).toBeUndefined();
+  expect(a._autoP).toBeUndefined();
+});
+
+test('vídeos: com a chave da YouTube Data API a app encontra um vídeo para cada competência e guarda alternativas', async ({page}) => {
+  let pedidos = 0;
+  await page.route('https://www.googleapis.com/youtube/v3/search**', route => { pedidos++; const u = new URL(route.request().url());
+    expect(u.searchParams.get('key')).toBe('AIzaTESTE_chave_de_teste_123456789');
+    expect(u.searchParams.get('safeSearch')).toBe('strict');
+    route.fulfill({json:{items:[0, 1, 2].map(i => ({id:{videoId:`vid${pedidos}x${i}`}, snippet:{title:`Demonstração ${pedidos}.${i} &amp; técnica`, channelTitle:'Canal EF'}}))}}); });
+  await page.route('https://www.youtube-nocookie.com/**', r => r.fulfill({body:'<html></html>', contentType:'text/html'}));
+  await page.route('https://i.ytimg.com/**', r => r.fulfill({status:204}));
+  await demo(page);
+  await page.evaluate(() => { projAbrir(); PROJ.sec = 'vid'; projRender(); });
+  await expect(page.locator('#proj')).toContainText('Pesquisa automática');
+  await page.locator('#vd-key').fill('AIzaTESTE_chave_de_teste_123456789');
+  await page.locator('[data-a="vd-key"]').click();
+  await page.locator('[data-a="vd-auto"]').click();
+  const n = await page.evaluate(() => vidCompsAtuais(turma()).length);
+  await expect.poll(() => page.evaluate(() => Object.values(CFG.vids || {}).filter(v => v.auto).length)).toBe(n);
+  expect(pedidos).toBe(n);
+  await expect(page.locator('[data-a="vd-auto"]')).toHaveCount(0);
+  await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/vid1x0/);
+  await expect(page.locator('#proj .vd-inf')).toContainText('Demonstração 1.0 & técnica');
+  await expect(page.locator('#proj .vd-alt')).toHaveCount(2);
+  // trocar por uma alternativa
+  await page.locator('#proj .vd-alt').first().click();
+  await expect(page.locator('#proj iframe.vd-v')).toHaveAttribute('src', /embed\/vid1x1/);
+  await expect(page.locator('#proj .vd-alt')).toHaveCount(2);
 });
