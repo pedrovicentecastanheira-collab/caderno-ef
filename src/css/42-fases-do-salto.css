@@ -1,0 +1,32 @@
+/* Fases do salto */
+.fs-ab{display:block;margin:-2px 0 8px 30px;font-size:14px;text-align:left}
+.fs-sh{display:flex;flex-direction:column;gap:12px}
+.fs-f{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}
+.fs-f.ok{border-color:var(--ok)} .fs-f.no{border-color:var(--bad)}
+.fs-h{display:flex;align-items:center;gap:8px}
+.fs-i{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;flex:none}
+.fs-c{margin:6px 0 10px;color:var(--muted);font-size:14px}
+.fs-s{display:flex} .fs-s button{flex:1;min-height:44px}
+.fs-e{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fs-e .chip{white-space:normal;text-align:left;height:auto;min-height:44px}
+.fs-d{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:15px}
+.fs-t th em{display:block;font-style:normal;font-size:11px;color:var(--bad);font-weight:700}
+.fs-t td.nm .link{text-align:left;font-weight:600}
+.fs-top{margin:8px 0 0}
+.obs > .seg.block{flex-wrap:wrap}
+.ra-fs{margin-top:6px} .ra-fs ul{margin:2px 0 0;padding-left:16px;font-size:12.5px}
+.pj-b.pj-col{flex-direction:column;justify-content:flex-start;gap:24px}
+.pj-fs{width:100%;max-width:1100px}
+.pj-fs h2{margin:0 0 10px}
+.pj-fs ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0;padding:0;list-style:none;counter-reset:f}
+.pj-fs li{counter-increment:f;border-radius:18px;padding:18px;background:rgba(255,255,255,.08);border-top:6px solid #60A5FA;font-size:clamp(16px,1.8vw,24px);color:#fff}
+.pj-fs li span{opacity:.88}
+.pj-fs h2{font-family:var(--f-display);font-size:clamp(22px,3vw,40px);color:#fff}
+.pj-fs li b{display:block;margin-bottom:6px}
+.pj-fs li b::before{content:counter(f) ". "}
+table.fs-t{width:100%}
+table.fs-t th{white-space:normal;vertical-align:bottom;min-width:48px;max-width:72px;line-height:1.15}
+table.fs-t th span{font-size:10.5px;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+table.fs-t td.nm{white-space:normal;line-height:1.2}
+table.fs-t td.nm .link{font-size:14px;padding:0;min-height:44px}
+table.fs-t td{text-align:center}
