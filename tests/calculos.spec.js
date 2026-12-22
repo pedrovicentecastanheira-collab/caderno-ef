@@ -139,3 +139,8 @@ test('ecrãs protegidos: um erro numa parte mostra um aviso e fica registado', a
   await page.click('#upd [data-a="upd-x"]');
   await expect(page.locator('#upd')).toHaveCount(0);
 });
+
+test('início de sessão na Google: o endereço de regresso é sempre o mesmo, abra-se a app onde se abrir', async ({page}) => {
+  const r = await page.evaluate(() => ['/caderno-ef/', '/caderno-ef/index.html', '/caderno-ef/app/', '/caderno-ef/app/index.html', '/caderno-ef', '/'].map(caminhoBase));
+  expect(r).toEqual(['/caderno-ef/', '/caderno-ef/', '/caderno-ef/', '/caderno-ef/', '/caderno-ef/', '/']);
+});

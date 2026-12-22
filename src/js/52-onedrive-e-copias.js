@@ -5,7 +5,10 @@
 // Os tokens ficam só neste aparelho. No navegador, a Microsoft limita a sessão a cerca de 24 h: depois, um toque volta a ligar.
 const OD_AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/', OD_G = 'https://graph.microsoft.com/v1.0/me/', OD_SC = 'Files.ReadWrite.AppFolder offline_access User.Read';
 const OD = {t:null, a:false, ultimo:null, erro:null, tm:null};
-const odRedirect = () => location.origin + location.pathname;
+// Endereço de regresso do início de sessão (Google e Microsoft): sempre o mesmo, abra-se a app em …/, …/index.html ou
+// …/app/ (o site tem as duas cópias). Tem de ser igual, letra a letra, ao registado na consola: assim basta registar um.
+const caminhoBase = p => String(p || '/').replace(/index\.html$/, '').replace(/app\/$/, '').replace(/([^/])$/, '$1/');
+const odRedirect = () => location.origin + caminhoBase(location.pathname);
 const odOn = () => Store.mode !== 'cloud' && !!(CFG && CFG.odCid) && !!OD.t;
 function odLoad() { try { OD.t = JSON.parse(localStorage.getItem('ef:od') || 'null'); OD.ultimo = localStorage.getItem('ef:odUlt'); } catch (e) {} }
 function odSave() { try { if (OD.t) localStorage.setItem('ef:od', JSON.stringify(OD.t)); else localStorage.removeItem('ef:od'); } catch (e) {} }
