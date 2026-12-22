@@ -22,7 +22,7 @@ Fluxo completo que o professor espera em cada ronda. Pare e diga o que falhou se
 - Se a alteração for visual, corra também o subagente `verificador-visual`.
 
 ## 3. Commit e PR
-- `git add` só do que pertence à alteração (src, tests, tools, app/index.html, app/sw.js, artifact/index.html, .claude); nunca `pw.local.config.js`.
+- `git add` só do que pertence à alteração (src, tests, tools, app/index.html, app/app.js, app/sw.js, artifact/index.html, .claude); nunca `pw.local.config.js`.
 - Mensagem em português, a terminar com as linhas de atribuição que a sessão indicar.
 - `git push -u origin <ramo>` (repetir até 4 vezes se a rede falhar).
 - O `gh pr` não funciona neste ambiente (GraphQL recusado): crie o PR por REST, com o corpo num ficheiro JSON:

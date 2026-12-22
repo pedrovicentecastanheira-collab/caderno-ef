@@ -1,8 +1,10 @@
 // Caderno EF — service worker: funciona sem internet.
-const VERSAO = 'caderno-ef-5bc9ea70';
+const VERSAO = 'caderno-ef-d9c998ac';
 // Bibliotecas externas guardadas logo à instalação, para funcionar sem internet desde o primeiro dia.
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'];
-const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/apple-touch-icon-v2.png'];
+// O código da app (o nome leva a versão; o build atualiza esta linha).
+const APPJS = './app.js?v=d9c998ac';
+const BASE = ['./', './index.html', APPJS, './manifest.webmanifest', './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/apple-touch-icon-v2.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE).then(() => Promise.all(LIBS.map(u => fetch(u, {mode: 'cors'}).then(r => r.ok ? c.put(u, r) : null).catch(() => {})))).then(() => self.skipWaiting())));

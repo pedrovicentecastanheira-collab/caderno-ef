@@ -7,7 +7,10 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const pad = n => String(n).padStart(2, '0');
 const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const today = () => isoOf(new Date());
-const fmtDate = (iso, o) => { try { return new Date(iso + 'T12:00:00').toLocaleDateString('pt-PT', o || {weekday:'short', day:'numeric', month:'short'}); } catch (e) { return iso; } };
+// Um formatador de datas por formato, criado uma só vez (criar um a cada data era o que mais pesava no Início).
+const FMTD = new Map();
+const fmtDate = (iso, o) => { try { const k = o ? JSON.stringify(o) : '', d = new Date(iso + 'T12:00:00'); if (isNaN(d)) return d.toLocaleDateString('pt-PT');
+  let f = FMTD.get(k); if (!f) { f = new Intl.DateTimeFormat('pt-PT', o || {weekday:'short', day:'numeric', month:'short'}); FMTD.set(k, f); } return f.format(d); } catch (e) { return iso; } };
 const f1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('pt-PT');
 const parseNum = s => { if (s == null) return null; s = String(s).trim().replace(',', '.'); if (s === '') return null; const v = Number(s); return isNaN(v) ? null : v; };
 // Idade usada em toda a app: a idade a 31 de dezembro do ano em que começa o ano letivo (a das tabelas do FITescola).
