@@ -59,4 +59,4 @@ writeFileSync(`${OUT}/relatorio.json`, JSON.stringify(out, null, 1));
 console.log(`Ecrãs: ${out.ecras} · aberturas: ${out.aberturas} · erros de JavaScript: ${out.erros.length} · ecrãs largos no telemóvel: ${out.largos.length}`);
 out.erros.slice(0, 20).forEach(e => console.log('  ERRO ' + e)); out.largos.forEach(e => console.log('  LARGO ' + e));
 console.log(`Capturas e relatorio.json em ${OUT}`);
-process.exit(out.erros.length ? 1 : 0);
+process.exit(out.erros.length || out.largos.length ? 1 : 0);

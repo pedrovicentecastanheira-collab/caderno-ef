@@ -40,3 +40,5 @@ await b.close();
 const tot = k => Object.values(out).reduce((s, r) => s + r[k].length, 0);
 console.log(`Sem nome: ${tot('semNome')} · imagens sem alt: ${tot('semAlt')} · toques pequenos: ${tot('pequenos')} · pouco contraste: ${tot('contraste')}`);
 writeFileSync(process.argv[2] || 'test-results/acessibilidade.json', JSON.stringify(out, null, 1));
+// qualquer problema faz falhar a verificação (no GitHub, impede juntar a alteração)
+process.exit(['semNome', 'semAlt', 'pequenos', 'contraste'].some(k => tot(k)) ? 1 : 0);

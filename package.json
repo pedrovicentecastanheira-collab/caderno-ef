@@ -6,10 +6,13 @@
   "scripts": {
     "build": "node build.mjs",
     "serve": "node tests/serve.mjs",
-    "test": "node build.mjs && playwright test"
+    "test": "node build.mjs && playwright test",
+    "verificar": "node build.mjs && node tools/verificar-colisoes.mjs && node tools/verificar-js.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
     "xlsx": "0.18.5"
   }
 }

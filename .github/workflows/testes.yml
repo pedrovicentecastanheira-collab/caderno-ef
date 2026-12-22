@@ -15,14 +15,22 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: app/index.html corresponde a src/
-        run: node build.mjs && git diff --exit-code app/index.html
+      - name: app/index.html e a versão do service worker correspondem a src/
+        run: node build.mjs && git diff --exit-code app/index.html app/sw.js artifact/index.html
       - name: Sem conflitos de nomes entre módulos
         run: node tools/verificar-colisoes.mjs
+      - name: JavaScript sem erros (nomes repetidos, variáveis inexistentes)
+        run: node tools/verificar-js.mjs
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
         env:
           CI: 'true'
+      - name: Visita a todos os ecrãs (erros e ecrãs largos) e acessibilidade
+        run: |
+          node tests/serve.mjs > /dev/null 2>&1 &
+          sleep 2
+          node tools/visita-visual.mjs
+          node tools/acessibilidade.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
