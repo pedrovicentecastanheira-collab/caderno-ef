@@ -14,11 +14,11 @@ APAR_OPC.push({k:'aauto', n:'Abrir a aula pelo horário', ops:[['1', 'Sim'], ['0
 
 /* 9. Repetir a aula anterior desta turma: plano, matérias e papéis com um toque */
 function aulaAnteriorCom(t, a) { return aulasOf(t.id).filter(x => x.id !== a.id && x.data < a.data && (x.plano || (x.materias || []).length)).pop(); }
-{ const _vma = vModoAula; vModoAula = function (t) {
-  const h = _vma(t), a = S.aulas[UI.maula]; if (!a || (UI.mstep || 'antes') !== 'antes' || a.plano) return h;
-  const ant = aulaAnteriorCom(t, a); if (!ant || !ant.plano) return h;
-  const b = `<div class="card rep-a"><b>Repetir a aula anterior?</b><p class="small muted" style="margin:2px 0 8px">${esc(fmtDate(ant.data, {weekday:'long', day:'numeric', month:'short'}))} · ${esc((ant.materias || []).join(' · ') || 'sem matéria')}</p><button class="btn primary" data-a="rep-aula" data-id="${esc(ant.id)}">Usar o mesmo plano</button></div>`;
-  return h.replace('<div class="card empty"><h3>Ainda sem plano</h3>', b + '<div class="card empty"><h3>Ainda sem plano</h3>'); }; }
+// o cartão aparece no próprio modo aula (46-modo-aula.js), antes de «Ainda sem plano»
+function repAntHtml(t, a) {
+  const ant = aulaAnteriorCom(t, a); if (!ant || !ant.plano) return '';
+  return `<div class="card rep-a"><b>Repetir a aula anterior?</b><p class="small muted" style="margin:2px 0 8px">${esc(fmtDate(ant.data, {weekday:'long', day:'numeric', month:'short'}))} · ${esc((ant.materias || []).join(' · ') || 'sem matéria')}</p><button class="btn primary" data-a="rep-aula" data-id="${esc(ant.id)}">Usar o mesmo plano</button></div>`;
+}
 A['rep-aula'] = el => {
   const a = S.aulas[UI.maula], ant = S.aulas[el.dataset.id]; if (!a || !ant) return;
   a.plano = clone(ant.plano); if (!(a.materias || []).length) a.materias = (ant.materias || []).slice(); if (ant.papeis && !a.papeis) a.papeis = clone(ant.papeis);

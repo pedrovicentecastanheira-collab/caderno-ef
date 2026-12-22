@@ -95,6 +95,5 @@ Object.assign(A, {
   'vd-del': el => { if (!armed(el, 'Retirar?')) return; delete (CFG.vids || {})[vidKey(VID.m, VID.c)]; Store.save('cfg', CFG); projRender(); }
 });
 // entrada na aula: «Mostrar aos alunos»
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn" data-a="proj">Projetar no quadro</button>', '<button class="btn" data-a="proj">Projetar no quadro</button><button class="btn" data-a="vd-open">Mostrar aos alunos</button>'); }; }
 // ao sair da apresentação, larga o vídeo da memória
 { const _ps = A['pj-sair']; A['pj-sair'] = el => { if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; } _ps(el); }; }

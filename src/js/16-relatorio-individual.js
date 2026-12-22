@@ -1,5 +1,12 @@
 /* ---------- relatório individual (imprimir / PDF) ---------- */
+// Relatório individual: o corpo (relCorpo) e depois os passos, por esta ordem. A ordem conta: as siglas passam a palavras
+// antes de entrarem as linhas das notas ajustadas, das marcas e das fases (que já vêm escritas por extenso).
 function relHtml(t, p, al) {
+  let h = relRubricas(relCorpo(t, p, al), t, p, al);
+  h = relParaPais(h, t);
+  return relLinhasFases(relLinhasMarcas(relLinhasNotas(h, t, p, al), t, p, al), t, p, al);
+}
+function relCorpo(t, p, al) {
   const r = calc(t, p, al), v = avalOf(t.id, p), R = REG[regAt(al, p)] || REG.Normal, nv = nivel(t, r.FIN);
   const aul = aulasOf(t.id).filter(a => periodOf(a.data) === p).length;
   const ph = S.fotos[al.id] ? `<img src="${esc(S.fotos[al.id].d)}" alt="">` : `<span class="rph">${esc((al.nome || '?')[0])}</span>`;

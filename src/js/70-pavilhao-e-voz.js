@@ -64,8 +64,6 @@ Object.assign(A, {
   'pv-reset': () => { PV.cr.run = false; PV.cr.rest = PV.cr.dur; clearInterval(PV.cr.tm); pvRender(); }
 });
 // entradas: na aula e no Início (aula de agora)
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<div class="btn-row ma-ac">', '<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button><div class="btn-row ma-ac">'); }; }
-{ const _vi = vInicio; vInicio = function () { const h = _vi(); return turma() && (turma().alunos || []).length ? h.replace(/(<div class="card nowc">[\s\S]*?<div class="btn-row">)/, '$1<button class="btn primary" data-a="pv-open">Pavilhão</button>') : h; }; }
 
 /* 2. Avaliação por voz: «Ana, receção, consegue» */
 // Usa o reconhecimento de voz do navegador; no Chrome, o áudio é tratado pelo serviço de voz da Google.

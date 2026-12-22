@@ -49,7 +49,7 @@ function rubConRepor(v) { const P = v.rubConPrev || {}; v.con = v.con || {}; Obj
 
 /* Avaliar › Rúbricas: mais uma vista da grelha (como o Mapa) */
 GICO.rub = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16M15 4v16"/></svg>';
-{ const _gt = gToolbar; gToolbar = function (doms) { return _gt(doms).replace(`<button data-a="g-lay" data-k="dominio"`, `<button data-a="g-lay" data-k="rub" class="${UI.avMode !== 'dominio' && gLayout() === 'rub' ? 'on' : ''}" title="Rúbricas" aria-label="Rúbricas">${GICO.rub}<span>Rúbricas</span></button><button data-a="g-lay" data-k="dominio"`); }; }
+// (as Rúbricas escolhem-se na lista de vistas da barra do Avaliar: GVISTAS, em 64)
 { const _vg = vGrelha; vGrelha = function (t) { if (gLayout() !== 'rub') return _vg(t); return gToolbar(false) + vRubricas(t); }; }
 function vRubricas(t) {
   const v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
@@ -124,7 +124,8 @@ function rubAlunoHtml(t, p, al, rel) {
   return rel ? `<h2>Rúbricas</h2>${blocos}` : `<div class="card"><b>Rúbricas · ${esc(perLabel(p, true))}</b>${blocos}</div>`;
 }
 { const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { let h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h; const x = rubAlunoHtml(t, UI.p, al); if (!x) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + x + h.slice(i); }; }
-{ const _rh = relHtml; relHtml = function (t, p, al) { const h = _rh(t, p, al), x = rubAlunoHtml(t, p, al, true); if (!x) return h; const i = h.lastIndexOf('</section>'); return i < 0 ? h + x : h.slice(0, i) + x + h.slice(i); }; }
+// relatório individual: as rúbricas no fim (passo de relHtml, em 16)
+function relRubricas(h, t, p, al) { const x = rubAlunoHtml(t, p, al, true); if (!x) return h; const i = h.lastIndexOf('</section>'); return i < 0 ? h + x : h.slice(0, i) + x + h.slice(i); }
 
 /* Modo aluno › Rúbrica (autoavaliação) */
 KIN.rub = 'Rúbrica';

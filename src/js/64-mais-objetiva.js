@@ -14,10 +14,6 @@ const dGrupoDe = k => DGRUPOS.find(g => g[2].includes(k)) || DGRUPOS[0];
 /* 2. Avaliar: uma vista principal; as outras em «Outras vistas» */
 const GVISTAS = [['tabela', 'Tabela', 'Todos os alunos e domínios numa tabela.'], ['coluna', 'Uma coluna', 'Uma coluna de cada vez, boa no telemóvel.'], ['cartoes', 'Cartões', 'Arrastar alunos entre níveis.'], ['mapa', 'Mapa', 'O que a turma domina, competência a competência.'], ['rub', 'Rúbricas', 'Trabalhos e apresentações por critérios.'], ['dominio', 'Aluno a aluno', 'Um aluno de cada vez, com tudo.']];
 { const _gl = gLayout; gLayout = function () { return UI.glay || CFG.glayPadrao || _gl(); }; }
-{ const _gt = gToolbar; gToolbar = function (doms) {
-  const h = _gt(doms), lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), v = GVISTAS.find(x => x[0] === lay) || GVISTAS[0];
-  return h.replace(/<div class="seg gt-lay"[\s\S]*?<\/div>/, `<button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>`);
-}; }
 function sheetVistas() {
   const lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), pad = CFG.glayPadrao;
   openSheet('Vistas da avaliação', `<div class="list vistas">${GVISTAS.map(([k, n, d]) => `<button class="li${lay === k ? ' on' : ''}" data-a="g-lay" data-k="${k}"><span class="vi" aria-hidden="true">${GICO[k] || ''}</span><span class="who"><b>${esc(n)}${pad === k ? ' <span class="tag">principal</span>' : ''}</b><span class="meta">${esc(d)}</span></span></button>`).join('')}</div>
@@ -31,8 +27,4 @@ Object.assign(A, {
 
 /* 3. Início com o essencial: agora, atenção, agenda e turmas. O resto liga-se em «Personalizar o Início». */
 const INI_OFF_PAD = ['semana', 'dispensas', 'ultimas'], INI_ORD_PAD = ['agora', 'alertas', 'agenda', 'turmas'];
-{ const _vi = vInicio; vInicio = function () {
-  if (UI.iniOff != null || UI.iniOrd != null) return _vi();
-  UI.iniOff = INI_OFF_PAD; UI.iniOrd = INI_ORD_PAD; try { return _vi(); } finally { delete UI.iniOff; delete UI.iniOrd; }
-}; }
 { const _sp = sheetIniPers; sheetIniPers = function () { if (UI.iniOff == null && UI.iniOrd == null) { UI.iniOff = INI_OFF_PAD.slice(); UI.iniOrd = INI_ORD_PAD.slice(); } return _sp(); }; }

@@ -71,15 +71,14 @@ Object.assign(A, {
   'or-ev': el => { const t = turma(); evAdd(t, today(), OR.aid, OR.m, el.dataset.c, +el.dataset.v); obsRapida(); }
 });
 // botão no Início (aula de agora) e na aula
-{ const _vi = vInicio; vInicio = function () { const h = _vi(); return turma() && (turma().alunos || []).length ? h.replace(/(<div class="card nowc">[\s\S]*?<div class="btn-row">)/, '$1<button class="btn" data-a="obs-rapida">Observação rápida</button>') : h; }; }
 
 /* 9. Aviso claro quando não há cópia há mais de 7 dias */
 function diasSemCopia() { const lb = lastBackup(); return lb ? Math.floor((new Date(today()) - new Date(lb)) / 864e5) : null; }
-{ const _vi = vInicio; vInicio = function () {
-  const h = _vi(); if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return h;
-  const d = diasSemCopia(); if (d !== null && d <= 7) return h;
+// aparece no Início, logo a seguir à saudação (30-painel-inicial.js)
+function iniCopiaAv() {
+  if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return '';
+  const d = diasSemCopia(); if (d !== null && d <= 7) return '';
   const liga = typeof gdOn === 'function' && gdOn();
-  const aviso = `<div class="card copia-av"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b><p class="small">Se perder ou trocar de aparelho, perde o que não estiver copiado.</p>
-    <div class="btn-row">${liga ? '<button class="btn primary" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn primary" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="btn" data-a="backup">Guardar ficheiro</button>'}</div></div>`;
-  const j = h.indexOf('</h1></div>', h.indexOf('class="hello"')); if (j < 0) return h; const i = j + 11; return h.slice(0, i) + aviso + h.slice(i);
-}; }
+  return `<div class="card copia-av"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b>
+    <div class="btn-row">${liga ? '<button class="btn primary" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn primary" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou guardar num ficheiro</button>'}</div></div>`;
+}

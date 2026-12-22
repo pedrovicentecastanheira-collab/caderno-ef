@@ -74,7 +74,8 @@ function eeLer(t) {
 }
 const EE_SIGLAS = [[/\bAF\b/g, 'Atividades Físicas'], [/\bZS\b/g, 'Zona Saudável'], [/\bZA\b/g, 'Zona Atlética'], [/\bAE\b/g, 'Aprendizagens Essenciais'], [/\bEE\b/g, 'Encarregado de Educação']];
 function semSiglas(html) { return html.replace(/>([^<]+)</g, (m, txt) => '>' + EE_SIGLAS.reduce((s, [re, n]) => s.replace(re, n), txt) + '<'); }
-{ const _rh = relHtml; relHtml = function (t, p, al) { const h = _rh(t, p, al); return semSiglas(h).replace(/<\/section>\s*$/, eeLer(t) + '</section>'); }; }
+// relatório individual: siglas por extenso e a caixa «Como ler este relatório» (passo de relHtml, em 16)
+function relParaPais(h, t) { return semSiglas(h).replace(/<\/section>\s*$/, eeLer(t) + '</section>'); }
 
 /* 7. Ouvir o relatório do aluno (na ficha e no modo aluno), com a voz do aparelho */
 function relAlunoTexto(t, p, al) { const d = document.createElement('div'); d.innerHTML = relAlunoHtml(t, p, al); d.querySelectorAll('img, svg, script, style').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); }

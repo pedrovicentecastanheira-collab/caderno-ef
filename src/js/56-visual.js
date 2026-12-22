@@ -46,8 +46,7 @@ subIcon = function (m, ano) { const p = MATI[m]; if (!p) return _subIcon(m, ano)
 
 /* 2. mapa de calor: alunos × competências da matéria */
 GICO.mapa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>';
-const _gToolbar = gToolbar;
-gToolbar = function (doms) { return _gToolbar(doms).replace(`<button data-a="g-lay" data-k="dominio"`, `<button data-a="g-lay" data-k="mapa" class="${gLayout() === 'mapa' ? 'on' : ''}" title="Mapa" aria-label="Mapa">${GICO.mapa}<span>Mapa</span></button><button data-a="g-lay" data-k="dominio"`); };
+// (o Mapa escolhe-se na lista de vistas da barra do Avaliar: GVISTAS, em 64)
 function estadoComp(v, aid, m, c) { if ((tksOf(v, aid, m) || {})[c.id]) return 'dom'; return evState(evMap(v, aid, m)[c.id]); }
 function vMapa(c, als) {
   const t = c.t, v = c.v, ms = matsOf(t, c.p).filter(m => compsOf(t.ciclo, m).length);
@@ -157,14 +156,15 @@ vAlunoPage = function (t, al, split) {
 
 /* 9. Início personalizável */
 const INI_SEC = [['agora', 'Aula de agora e a seguir'], ['turmas', 'Turmas'], ['alertas', 'Atenção'], ['dispensas', 'Dispensas em curso'], ['ultimas', 'Últimas aulas']];
-const _vInicio = vInicio;
-vInicio = function () {
-  const h = _vInicio(), partes = h.split(/<!--S:(\w+)-->/); if (partes.length < 3) return h;
+// Secções do Início pela ordem escolhida (sem escolha: as predefinições, INI_ORD_PAD e INI_OFF_PAD).
+function iniOrdenar(h) {
+  const partes = h.split(/<!--S:(\w+)-->/); if (partes.length < 3) return h;
+  const pad = UI.iniOff == null && UI.iniOrd == null, iniOrd = pad ? INI_ORD_PAD : UI.iniOrd, iniOff = pad ? INI_OFF_PAD : UI.iniOff;
   const cabeca = partes[0], sec = {}; for (let i = 1; i < partes.length; i += 2) sec[partes[i]] = partes[i + 1];
   let fimTxt = ''; const last = INI_SEC.map(x => x[0]).filter(k => sec[k] != null).pop(); if (last && sec[last].endsWith('</div>')) { sec[last] = sec[last].slice(0, -6); fimTxt = '</div>'; }
-  const ord = (UI.iniOrd || []).filter(k => sec[k] != null).concat(INI_SEC.map(x => x[0]).filter(k => sec[k] != null && !(UI.iniOrd || []).includes(k))), off = new Set(UI.iniOff || []);
+  const ord = (iniOrd || []).filter(k => sec[k] != null).concat(INI_SEC.map(x => x[0]).filter(k => sec[k] != null && !(iniOrd || []).includes(k))), off = new Set(iniOff || []);
   return cabeca + ord.filter(k => !off.has(k)).map(k => sec[k]).join('') + `<button class="link ini-pers" data-a="ini-pers">Personalizar o Início</button>` + fimTxt;
-};
+}
 function sheetIniPers() {
   const ord = (UI.iniOrd || []).concat(INI_SEC.map(x => x[0]).filter(k => !(UI.iniOrd || []).includes(k))), off = new Set(UI.iniOff || []), nome = Object.fromEntries(INI_SEC);
   const body = `<div class="form"><p class="hint" style="margin:0">Escolha o que aparece no Início e por que ordem.</p><div class="list">${ord.map((k, i) => `<div class="li"><label class="cli" style="flex:1"><input type="checkbox" data-in="ini-on" data-k="${k}"${off.has(k) ? '' : ' checked'}> <span>${esc(nome[k])}</span></label><button class="icon-btn" data-a="ini-mv" data-k="${k}" data-d="-1" aria-label="Subir"${i ? '' : ' disabled'}>↑</button><button class="icon-btn" data-a="ini-mv" data-k="${k}" data-d="1" aria-label="Descer"${i < ord.length - 1 ? '' : ' disabled'}>↓</button></div>`).join('')}</div></div>`;

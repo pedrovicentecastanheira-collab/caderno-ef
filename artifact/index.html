@@ -2325,12 +2325,14 @@ const GICO = {
   filtro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>'
 };
 const GDL = {mat:'Mat.', fit:'Apt.', con:'Con.', av:'Atit.'};
+// Barra do Avaliar: a vista (abre a lista de vistas), Notas, Observar, Desfazer, Opções (domínios e filtros) e as siglas.
 function gToolbar(doms) {
-  const lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), nf = (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
-  return `<div class="gtool">${doms ? `<div class="gt-dom" role="group" aria-label="Domínios visíveis">${Object.keys(GN).map(g => `<button class="${UI.hide[g] ? '' : 'on'}" data-a="g-grp" data-g="${g}" aria-pressed="${!UI.hide[g]}" title="${esc(GN[g])}">${GDL[g]}</button>`).join('')}</div>` : ''}
-    <div class="seg gt-lay" role="group" aria-label="Disposição">${[['tabela', 'Tabela'], ['coluna', 'Uma coluna'], ['cartoes', 'Cartões'], ['dominio', 'Aluno a aluno']].map(([k, n]) => `<button data-a="g-lay" data-k="${k}" class="${lay === k ? 'on' : ''}" title="${n}" aria-label="${n}">${GICO[k]}<span>${n}</span></button>`).join('')}</div>
-    <span class="sp"></span><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
-    <button class="btn gt-f${nf ? ' on' : ''}" data-a="g-filtros">${GICO.filtro}<span>Filtros${nf ? ' · ' + nf : ''}</span></button></div>`;
+  const lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), v = GVISTAS.find(x => x[0] === lay) || GVISTAS[0];
+  const n = (doms ? Object.keys(GN).filter(g => UI.hide[g]).length : 0) + (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
+  return `<div class="gtool">
+    <button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>
+    <span class="sp"></span><button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e comentar"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
+    <button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span>Opções${n ? ' · ' + n : ''}</span></button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button></div>`;
 }
 function sheetFiltros() {
   const t = turma(), cols = gCols(t, avalOf(t.id, UI.p)).filter(x => x.type !== 'reg');
@@ -3444,7 +3446,14 @@ function vGraficos(t) {
 }
 
 /* ---------- relatório individual (imprimir / PDF) ---------- */
+// Relatório individual: o corpo (relCorpo) e depois os passos, por esta ordem. A ordem conta: as siglas passam a palavras
+// antes de entrarem as linhas das notas ajustadas, das marcas e das fases (que já vêm escritas por extenso).
 function relHtml(t, p, al) {
+  let h = relRubricas(relCorpo(t, p, al), t, p, al);
+  h = relParaPais(h, t);
+  return relLinhasFases(relLinhasMarcas(relLinhasNotas(h, t, p, al), t, p, al), t, p, al);
+}
+function relCorpo(t, p, al) {
   const r = calc(t, p, al), v = avalOf(t.id, p), R = REG[regAt(al, p)] || REG.Normal, nv = nivel(t, r.FIN);
   const aul = aulasOf(t.id).filter(a => periodOf(a.data) === p).length;
   const ph = S.fotos[al.id] ? `<img src="${esc(S.fotos[al.id].d)}" alt="">` : `<span class="rph">${esc((al.nome || '?')[0])}</span>`;
@@ -3987,12 +3996,14 @@ function slotsAgora() {
 function vInicio() {
   const ts = Object.values(S.turmas).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', {numeric:true})), p = UI.p, hr = new Date().getHours();
   let h = `<div class="stack"><div class="hello"><div class="eyebrow">${esc(fmtDate(today(), {weekday:'long', day:'numeric', month:'long'}))} · ${esc(perLabel(p, true))}</div><h1>${hr < 13 ? 'Bom dia' : hr < 20 ? 'Boa tarde' : 'Boa noite'}${CFG.prof ? ', ' + esc(CFG.prof.split(' ')[0]) : ''}</h1></div>`;
-  h += vWizHorario();
+  h += iniCopiaAv() + vWizHorario();
   // Agora e a seguir
   h += '<!--S:agora-->';
-  const {cur, next, all} = slotsAgora(), slot = (x, lbl) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row"><button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button><button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
-  if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora') : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula') : ''}${all.length > (cur ? 1 : 0) + (next ? 1 : 0) ? `<p class="hint" style="margin:0">Hoje: ${all.map(x => esc(x.h + ' ' + x.t.nome)).join(' · ')}</p>` : ''}</div>`;
-  else h += `<div class="card"><p style="margin:0">${all.length ? 'Já não há mais aulas hoje.' : 'Não há aulas de Educação Física no horário de hoje.'}</p>${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : '<p class="hint" style="margin:6px 0 0">Defina o horário de cada turma (⚙ Definições › Turmas › a turma) para ver aqui a aula de agora e a seguinte.</p>'}</div>`;
+  // na primeira aula do cartão: entrar no modo pavilhão e observar (se a turma escolhida já tiver alunos)
+  const extra = turma() && (turma().alunos || []).length ? '<button class="btn primary" data-a="pv-open">Pavilhão</button><button class="btn" data-a="obs-rapida">Observar</button>' : '';
+  const {cur, next, all} = slotsAgora(), slot = (x, lbl, prim) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row">${prim ? extra : ''}<button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button><button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
+  if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora', true) : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula', !cur) : ''}${all.length > (cur ? 1 : 0) + (next ? 1 : 0) ? `<p class="hint" style="margin:0">Hoje: ${all.map(x => esc(x.h + ' ' + x.t.nome)).join(' · ')}</p>` : ''}</div>`;
+  else h += `<p class="ini-nada">${all.length ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>'}</p>`;
   // Turmas: avaliação e assiduidade
   h += '<!--S:agenda-->' + (typeof vAgendaIni === 'function' ? vAgendaIni() : '');
   h += '<!--S:semana-->' + (typeof vSemanaIni === 'function' ? vSemanaIni() : '');
@@ -4018,7 +4029,7 @@ function vInicio() {
   h += '<!--S:ultimas-->';
   const ult = Object.values(S.aulas).sort((a, b) => b.data.localeCompare(a.data) || (b.c || 0) - (a.c || 0)).slice(0, 5);
   if (ult.length) h += `<div class="sec-h"><h2>Últimas aulas</h2></div><div class="list">${ult.map(a => { const tm = S.turmas[a.turmaId]; if (!tm) return ''; const f = Object.values(a.presencas || {}).filter(s => s === 'F').length; return `<button class="li" data-a="ini-aula" data-id="${esc(tm.id)}" data-aula="${esc(a.id)}"><span class="who"><div class="nm">${esc(tm.nome)} · ${esc(fmtDate(a.data))}</div><div class="meta">${esc((a.materias || []).join(', ') || 'Sem matérias')}${a.sumario ? ' · ' + esc(a.sumario.slice(0, 70)) : ''}</div></span><span class="end">${f ? `<span class="tag F">${f}F</span>` : ''}</span></button>`; }).join('')}</div>`;
-  return h + '</div>';
+  return iniOrdenar(h + '</div>');
 }
 
 /* ---------- retrato do aluno ---------- */
@@ -5373,14 +5384,15 @@ function vModoAula(t) {
         ${(P.pf || []).map(x => `<div class="ma-p"><span>${esc(x.m || '')}${x.lv ? ' · ' + x.lv : ''} · ${x.min} min</span><p><b>${esc(x.nome)}</b>${x.crit ? `<br><span class="small muted">Critérios: ${esc(x.crit)}</span>` : ''}</p></div>`).join('')}
         ${P.dif && P.dif.m ? (() => { const {g} = difGrupos(t, a, P.dif.m); return `<div class="dif">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="dif-g ${AIG[k]}"><b>${DGN[k]} (${g[k].length})</b><div class="dif-n">${g[k].map(al => `<span>${esc(nome2(al.nome))}</span>`).join('')}</div>${ex ? `<p class="small" style="margin:0"><b>${esc(ex.nome)}</b> · ${esc(ex.crit || '')}</p>` : '<p class="small muted" style="margin:0">Tarefa por escolher.</p>'}</div>`; }).join('')}</div>`; })() : ''}
         ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}</div>`;
-    } else h += `<div class="card empty"><h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
+    } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty"><h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
     h += `<div class="btn-row"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button></div>`;
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
-    h += `<div class="btn-row ma-ac"><button class="btn primary" data-a="ma-obs">Observar competências</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar no quadro</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Sair do modo pavilhão' : 'Modo pavilhão'}</button></div>
+    const sg = pvSaude(t), sgIds = new Set(sg.map(al => al.id));
+    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar no quadro</button><button class="btn" data-a="vd-open">Mostrar aos alunos</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Sair do modo pavilhão' : 'Modo pavilhão'}</button></div>
       <div class="sec-h"><h2>Presenças</h2><span class="small muted">${PSCY.filter(k => c[k]).map(k => `${c[k]} ${(c[k] === 1 ? PSL1 : PSLN)[k]}`).join(' · ')} · <button class="link" data-a="ma-allp">Todos presentes</button></span></div>
       <p class="hint" style="margin:-4px 0 0">Toque no aluno para mudar: presente → falta → atraso → sem material → dispensado.</p>
-      <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
+      <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${sgIds.has(al.id) ? '<i class="pv-sg" aria-label="Atenção à saúde">!</i>' : ''}${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
       ${papeisAulaHtml(a)}
       <div class="btn-row"><button class="btn primary" data-a="ma-st" data-k="depois">Terminar a aula ›</button></div>`;
   } else {
@@ -6321,7 +6333,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'd9c998ac';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '30b75cb2';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -6490,8 +6502,7 @@ subIcon = function (m, ano) { const p = MATI[m]; if (!p) return _subIcon(m, ano)
 
 /* 2. mapa de calor: alunos × competências da matéria */
 GICO.mapa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>';
-const _gToolbar = gToolbar;
-gToolbar = function (doms) { return _gToolbar(doms).replace(`<button data-a="g-lay" data-k="dominio"`, `<button data-a="g-lay" data-k="mapa" class="${gLayout() === 'mapa' ? 'on' : ''}" title="Mapa" aria-label="Mapa">${GICO.mapa}<span>Mapa</span></button><button data-a="g-lay" data-k="dominio"`); };
+// (o Mapa escolhe-se na lista de vistas da barra do Avaliar: GVISTAS, em 64)
 function estadoComp(v, aid, m, c) { if ((tksOf(v, aid, m) || {})[c.id]) return 'dom'; return evState(evMap(v, aid, m)[c.id]); }
 function vMapa(c, als) {
   const t = c.t, v = c.v, ms = matsOf(t, c.p).filter(m => compsOf(t.ciclo, m).length);
@@ -6601,14 +6612,15 @@ vAlunoPage = function (t, al, split) {
 
 /* 9. Início personalizável */
 const INI_SEC = [['agora', 'Aula de agora e a seguir'], ['turmas', 'Turmas'], ['alertas', 'Atenção'], ['dispensas', 'Dispensas em curso'], ['ultimas', 'Últimas aulas']];
-const _vInicio = vInicio;
-vInicio = function () {
-  const h = _vInicio(), partes = h.split(/<!--S:(\w+)-->/); if (partes.length < 3) return h;
+// Secções do Início pela ordem escolhida (sem escolha: as predefinições, INI_ORD_PAD e INI_OFF_PAD).
+function iniOrdenar(h) {
+  const partes = h.split(/<!--S:(\w+)-->/); if (partes.length < 3) return h;
+  const pad = UI.iniOff == null && UI.iniOrd == null, iniOrd = pad ? INI_ORD_PAD : UI.iniOrd, iniOff = pad ? INI_OFF_PAD : UI.iniOff;
   const cabeca = partes[0], sec = {}; for (let i = 1; i < partes.length; i += 2) sec[partes[i]] = partes[i + 1];
   let fimTxt = ''; const last = INI_SEC.map(x => x[0]).filter(k => sec[k] != null).pop(); if (last && sec[last].endsWith('</div>')) { sec[last] = sec[last].slice(0, -6); fimTxt = '</div>'; }
-  const ord = (UI.iniOrd || []).filter(k => sec[k] != null).concat(INI_SEC.map(x => x[0]).filter(k => sec[k] != null && !(UI.iniOrd || []).includes(k))), off = new Set(UI.iniOff || []);
+  const ord = (iniOrd || []).filter(k => sec[k] != null).concat(INI_SEC.map(x => x[0]).filter(k => sec[k] != null && !(iniOrd || []).includes(k))), off = new Set(iniOff || []);
   return cabeca + ord.filter(k => !off.has(k)).map(k => sec[k]).join('') + `<button class="link ini-pers" data-a="ini-pers">Personalizar o Início</button>` + fimTxt;
-};
+}
 function sheetIniPers() {
   const ord = (UI.iniOrd || []).concat(INI_SEC.map(x => x[0]).filter(k => !(UI.iniOrd || []).includes(k))), off = new Set(UI.iniOff || []), nome = Object.fromEntries(INI_SEC);
   const body = `<div class="form"><p class="hint" style="margin:0">Escolha o que aparece no Início e por que ordem.</p><div class="list">${ord.map((k, i) => `<div class="li"><label class="cli" style="flex:1"><input type="checkbox" data-in="ini-on" data-k="${k}"${off.has(k) ? '' : ' checked'}> <span>${esc(nome[k])}</span></label><button class="icon-btn" data-a="ini-mv" data-k="${k}" data-d="-1" aria-label="Subir"${i ? '' : ' disabled'}>↑</button><button class="icon-btn" data-a="ini-mv" data-k="${k}" data-d="1" aria-label="Descer"${i < ord.length - 1 ? '' : ' disabled'}>↓</button></div>`).join('')}</div></div>`;
@@ -7137,6 +7149,7 @@ function vAgendaIni() {
   const d = today(), fim = isoDe(new Date(new Date(d + 'T12:00:00').getTime() + 13 * 864e5));
   const atras = agLista().filter(x => !x.feito && x.data < d), prox = agTodos().filter(x => x.data >= d && x.data <= fim).sort((a, b) => (a.data + (a.hora || '99')).localeCompare(b.data + (b.hora || '99')));
   const dias = [...new Set(prox.map(x => x.data))];
+  if (!atras.length && !dias.length) return '<div class="ini-ag0"><span>Agenda: nada nos próximos 14 dias.</span><button class="link" data-a="ag-novo">+ Novo</button></div>';
   return `<div class="sec-h"><h2>Agenda</h2><button class="link" data-a="ag-novo">+ Novo</button></div><div class="card agenda">
     ${atras.length ? `<div class="ag-d"><span class="eyebrow bad">Em atraso</span>${atras.map(x => agItem(x, true)).join('')}</div>` : ''}
     ${dias.length ? dias.map(dd => `<div class="ag-d"><span class="eyebrow">${dd === d ? 'Hoje' : esc(fmtDate(dd, {weekday:'long', day:'numeric', month:'short'}))}</span>${agDia(dd).map(x => agItem(x)).join('')}</div>`).join('') : (atras.length ? '' : '<p class="small muted" style="margin:0">Nada nos próximos 14 dias.</p>')}</div>`;
@@ -7197,7 +7210,6 @@ function goMarcar(aid, cid) {
   const t = turma(), a = S.aulas[UI.maula] || {data:today()}, v = avalOf(t.id, periodOf(a.data)), s = goDia(v, aid, GO.m, cid, a.data);
   if (s == null) evAdd(t, a.data, aid, GO.m, cid, 1); else evAdd(t, a.data, aid, GO.m, cid, 0); // ✓ → ✗ ; ✗ → limpar (o mesmo valor no mesmo dia retira)
 }
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn primary" data-a="ma-obs">Observar competências</button>', '<button class="btn primary" data-a="ma-obs">Observar competências</button><button class="btn primary" data-a="go-open">Observar por grupos</button>'); }; }
 
 /* 4. Banco de perguntas (próprias e partilhadas com o grupo) */
 function qbSync() { for (let i = QB.length - 1; i >= 0; i--) if (QB[i].u) QB.splice(i, 1); (CFG.perg || []).forEach(q => QB.push(Object.assign({}, q, {u:true}))); }
@@ -7354,7 +7366,7 @@ function rubConRepor(v) { const P = v.rubConPrev || {}; v.con = v.con || {}; Obj
 
 /* Avaliar › Rúbricas: mais uma vista da grelha (como o Mapa) */
 GICO.rub = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16M15 4v16"/></svg>';
-{ const _gt = gToolbar; gToolbar = function (doms) { return _gt(doms).replace(`<button data-a="g-lay" data-k="dominio"`, `<button data-a="g-lay" data-k="rub" class="${UI.avMode !== 'dominio' && gLayout() === 'rub' ? 'on' : ''}" title="Rúbricas" aria-label="Rúbricas">${GICO.rub}<span>Rúbricas</span></button><button data-a="g-lay" data-k="dominio"`); }; }
+// (as Rúbricas escolhem-se na lista de vistas da barra do Avaliar: GVISTAS, em 64)
 { const _vg = vGrelha; vGrelha = function (t) { if (gLayout() !== 'rub') return _vg(t); return gToolbar(false) + vRubricas(t); }; }
 function vRubricas(t) {
   const v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
@@ -7429,7 +7441,8 @@ function rubAlunoHtml(t, p, al, rel) {
   return rel ? `<h2>Rúbricas</h2>${blocos}` : `<div class="card"><b>Rúbricas · ${esc(perLabel(p, true))}</b>${blocos}</div>`;
 }
 { const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { let h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h; const x = rubAlunoHtml(t, UI.p, al); if (!x) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + x + h.slice(i); }; }
-{ const _rh = relHtml; relHtml = function (t, p, al) { const h = _rh(t, p, al), x = rubAlunoHtml(t, p, al, true); if (!x) return h; const i = h.lastIndexOf('</section>'); return i < 0 ? h + x : h.slice(0, i) + x + h.slice(i); }; }
+// relatório individual: as rúbricas no fim (passo de relHtml, em 16)
+function relRubricas(h, t, p, al) { const x = rubAlunoHtml(t, p, al, true); if (!x) return h; const i = h.lastIndexOf('</section>'); return i < 0 ? h + x : h.slice(0, i) + x + h.slice(i); }
 
 /* Modo aluno › Rúbrica (autoavaliação) */
 KIN.rub = 'Rúbrica';
@@ -7742,10 +7755,6 @@ const dGrupoDe = k => DGRUPOS.find(g => g[2].includes(k)) || DGRUPOS[0];
 /* 2. Avaliar: uma vista principal; as outras em «Outras vistas» */
 const GVISTAS = [['tabela', 'Tabela', 'Todos os alunos e domínios numa tabela.'], ['coluna', 'Uma coluna', 'Uma coluna de cada vez, boa no telemóvel.'], ['cartoes', 'Cartões', 'Arrastar alunos entre níveis.'], ['mapa', 'Mapa', 'O que a turma domina, competência a competência.'], ['rub', 'Rúbricas', 'Trabalhos e apresentações por critérios.'], ['dominio', 'Aluno a aluno', 'Um aluno de cada vez, com tudo.']];
 { const _gl = gLayout; gLayout = function () { return UI.glay || CFG.glayPadrao || _gl(); }; }
-{ const _gt = gToolbar; gToolbar = function (doms) {
-  const h = _gt(doms), lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), v = GVISTAS.find(x => x[0] === lay) || GVISTAS[0];
-  return h.replace(/<div class="seg gt-lay"[\s\S]*?<\/div>/, `<button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>`);
-}; }
 function sheetVistas() {
   const lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), pad = CFG.glayPadrao;
   openSheet('Vistas da avaliação', `<div class="list vistas">${GVISTAS.map(([k, n, d]) => `<button class="li${lay === k ? ' on' : ''}" data-a="g-lay" data-k="${k}"><span class="vi" aria-hidden="true">${GICO[k] || ''}</span><span class="who"><b>${esc(n)}${pad === k ? ' <span class="tag">principal</span>' : ''}</b><span class="meta">${esc(d)}</span></span></button>`).join('')}</div>
@@ -7759,10 +7768,6 @@ Object.assign(A, {
 
 /* 3. Início com o essencial: agora, atenção, agenda e turmas. O resto liga-se em «Personalizar o Início». */
 const INI_OFF_PAD = ['semana', 'dispensas', 'ultimas'], INI_ORD_PAD = ['agora', 'alertas', 'agenda', 'turmas'];
-{ const _vi = vInicio; vInicio = function () {
-  if (UI.iniOff != null || UI.iniOrd != null) return _vi();
-  UI.iniOff = INI_OFF_PAD; UI.iniOrd = INI_ORD_PAD; try { return _vi(); } finally { delete UI.iniOff; delete UI.iniOrd; }
-}; }
 { const _sp = sheetIniPers; sheetIniPers = function () { if (UI.iniOff == null && UI.iniOrd == null) { UI.iniOff = INI_OFF_PAD.slice(); UI.iniOrd = INI_ORD_PAD.slice(); } return _sp(); }; }
 /* ---------- mais rápido na aula e mais fiável ---------- */
 
@@ -7837,18 +7842,17 @@ Object.assign(A, {
   'or-ev': el => { const t = turma(); evAdd(t, today(), OR.aid, OR.m, el.dataset.c, +el.dataset.v); obsRapida(); }
 });
 // botão no Início (aula de agora) e na aula
-{ const _vi = vInicio; vInicio = function () { const h = _vi(); return turma() && (turma().alunos || []).length ? h.replace(/(<div class="card nowc">[\s\S]*?<div class="btn-row">)/, '$1<button class="btn" data-a="obs-rapida">Observação rápida</button>') : h; }; }
 
 /* 9. Aviso claro quando não há cópia há mais de 7 dias */
 function diasSemCopia() { const lb = lastBackup(); return lb ? Math.floor((new Date(today()) - new Date(lb)) / 864e5) : null; }
-{ const _vi = vInicio; vInicio = function () {
-  const h = _vi(); if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return h;
-  const d = diasSemCopia(); if (d !== null && d <= 7) return h;
+// aparece no Início, logo a seguir à saudação (30-painel-inicial.js)
+function iniCopiaAv() {
+  if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return '';
+  const d = diasSemCopia(); if (d !== null && d <= 7) return '';
   const liga = typeof gdOn === 'function' && gdOn();
-  const aviso = `<div class="card copia-av"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b><p class="small">Se perder ou trocar de aparelho, perde o que não estiver copiado.</p>
-    <div class="btn-row">${liga ? '<button class="btn primary" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn primary" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="btn" data-a="backup">Guardar ficheiro</button>'}</div></div>`;
-  const j = h.indexOf('</h1></div>', h.indexOf('class="hello"')); if (j < 0) return h; const i = j + 11; return h.slice(0, i) + aviso + h.slice(i);
-}; }
+  return `<div class="card copia-av"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b>
+    <div class="btn-row">${liga ? '<button class="btn primary" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn primary" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou guardar num ficheiro</button>'}</div></div>`;
+}
 /* ---------- relatórios num toque: resumo para a ata, evolução inicial → atual, comentários da pauta ---------- */
 const listaPT = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : (xs[0] || '');
 async function copiarTxt(txt, ok) { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { const ta = $('#sh-txt'); if (ta) { ta.select(); toast('Selecionado: copie com Ctrl+C ou «Copiar».'); } } }
@@ -8032,8 +8036,6 @@ A['ob-modo'] = el => {
   UI.obs.modo = k === 'varios' ? 'grupo' : k; obsRender(true);
 };
 // um só botão «Observar» em todo o lado
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn primary" data-a="go-open">Observar por grupos</button>', '').replace('data-a="ma-obs">Observar competências</button>', 'data-a="ma-obs">Observar</button>'); }; }
-{ const _vi = vInicio; vInicio = function () { return _vi().replace('<button class="btn" data-a="obs-rapida">Observação rápida</button>', '<button class="btn" data-a="obs-rapida">Observar</button>'); }; }
 { const _r = A['obs-rapida']; A['obs-rapida'] = el => { OBX.d = today(); OBX.ms = null; _r(el); }; }
 
 /* 4. Documentos dos alunos: um só sítio, escolhe-se o que incluir */
@@ -8172,7 +8174,6 @@ Object.assign(A, {
   'vd-del': el => { if (!armed(el, 'Retirar?')) return; delete (CFG.vids || {})[vidKey(VID.m, VID.c)]; Store.save('cfg', CFG); projRender(); }
 });
 // entrada na aula: «Mostrar aos alunos»
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn" data-a="proj">Projetar no quadro</button>', '<button class="btn" data-a="proj">Projetar no quadro</button><button class="btn" data-a="vd-open">Mostrar aos alunos</button>'); }; }
 // ao sair da apresentação, larga o vídeo da memória
 { const _ps = A['pj-sair']; A['pj-sair'] = el => { if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; } _ps(el); }; }
 /* ---------- aula no pavilhão (ecrã inteiro, uma mão) e avaliação por voz ---------- */
@@ -8241,8 +8242,6 @@ Object.assign(A, {
   'pv-reset': () => { PV.cr.run = false; PV.cr.rest = PV.cr.dur; clearInterval(PV.cr.tm); pvRender(); }
 });
 // entradas: na aula e no Início (aula de agora)
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<div class="btn-row ma-ac">', '<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button><div class="btn-row ma-ac">'); }; }
-{ const _vi = vInicio; vInicio = function () { const h = _vi(); return turma() && (turma().alunos || []).length ? h.replace(/(<div class="card nowc">[\s\S]*?<div class="btn-row">)/, '$1<button class="btn primary" data-a="pv-open">Pavilhão</button>') : h; }; }
 
 /* 2. Avaliação por voz: «Ana, receção, consegue» */
 // Usa o reconhecimento de voz do navegador; no Chrome, o áudio é tratado pelo serviço de voz da Google.
@@ -8377,11 +8376,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
     <button class="link" data-a="oc-open">Registar ocorrência</button></div>`;
   const i = h.lastIndexOf('</div>'); return h.slice(0, i) + card + h.slice(i); }; }
 // na aula: alerta de saúde, botão de ocorrências e marca nos alunos com restrições
-{ const _vma = vModoAula; vModoAula = function (t) {
-  let h = _vma(t); const sg = pvSaude(t);
-  h = h.replace('<div class="btn-row ma-ac">', `${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="oc-open">Ocorrência</button>`);
-  sg.forEach(al => { h = h.replace(`data-a="ma-ps" data-aid="${esc(al.id)}">`, `data-a="ma-ps" data-aid="${esc(al.id)}"><i class="pv-sg" aria-label="Atenção à saúde">!</i>`); });
-  return h; }; }
+// (o alerta de saúde, o botão «Ocorrência» e a marca nos alunos estão no próprio modo aula, em 46-modo-aula.js)
 // Relatórios › Documentos: ocorrências da turma
 { const _vd = vDocs; vDocs = function (t) { return _vd(t).replace(/(<button class="card doc" data-a="da-open">[\s\S]*?<\/button>)/, `$1<button class="card doc" data-a="oc-open"><b>Segurança e ocorrências</b><span class="hint">Restrições de saúde, ocorrências (lesões, mal-estar, comportamento) e material emprestado.</span></button>`); }; }
 
@@ -8564,7 +8559,6 @@ Object.assign(A, {
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.in === 'av-txt') AV.txt = e.target.value; });
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.in === 'av-c') AV.c = e.target.value || null; });
 { const _va = vAlunos; vAlunos = function (t) { return _va(t).replace('<button class="btn" data-a="aluno-new">+ Aluno</button>', '<button class="btn" data-a="aluno-new">+ Aluno</button><button class="btn" data-a="av-open">Aplicar a vários</button>'); }; }
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<div class="btn-row ma-ac">', '<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button>'); }; }
 
 /* 11. Pesquisa que faz: «falta Rui», «relatório Ana», «observar Ana», «ocorrência Ana», «pavilhão» */
 const PQ_CMD = [
@@ -8860,7 +8854,8 @@ function eeLer(t) {
 }
 const EE_SIGLAS = [[/\bAF\b/g, 'Atividades Físicas'], [/\bZS\b/g, 'Zona Saudável'], [/\bZA\b/g, 'Zona Atlética'], [/\bAE\b/g, 'Aprendizagens Essenciais'], [/\bEE\b/g, 'Encarregado de Educação']];
 function semSiglas(html) { return html.replace(/>([^<]+)</g, (m, txt) => '>' + EE_SIGLAS.reduce((s, [re, n]) => s.replace(re, n), txt) + '<'); }
-{ const _rh = relHtml; relHtml = function (t, p, al) { const h = _rh(t, p, al); return semSiglas(h).replace(/<\/section>\s*$/, eeLer(t) + '</section>'); }; }
+// relatório individual: siglas por extenso e a caixa «Como ler este relatório» (passo de relHtml, em 16)
+function relParaPais(h, t) { return semSiglas(h).replace(/<\/section>\s*$/, eeLer(t) + '</section>'); }
 
 /* 7. Ouvir o relatório do aluno (na ficha e no modo aluno), com a voz do aparelho */
 function relAlunoTexto(t, p, al) { const d = document.createElement('div'); d.innerHTML = relAlunoHtml(t, p, al); d.querySelectorAll('img, svg, script, style').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); }
@@ -8885,11 +8880,11 @@ APAR_OPC.push({k:'aauto', n:'Abrir a aula pelo horário', ops:[['1', 'Sim'], ['0
 
 /* 9. Repetir a aula anterior desta turma: plano, matérias e papéis com um toque */
 function aulaAnteriorCom(t, a) { return aulasOf(t.id).filter(x => x.id !== a.id && x.data < a.data && (x.plano || (x.materias || []).length)).pop(); }
-{ const _vma = vModoAula; vModoAula = function (t) {
-  const h = _vma(t), a = S.aulas[UI.maula]; if (!a || (UI.mstep || 'antes') !== 'antes' || a.plano) return h;
-  const ant = aulaAnteriorCom(t, a); if (!ant || !ant.plano) return h;
-  const b = `<div class="card rep-a"><b>Repetir a aula anterior?</b><p class="small muted" style="margin:2px 0 8px">${esc(fmtDate(ant.data, {weekday:'long', day:'numeric', month:'short'}))} · ${esc((ant.materias || []).join(' · ') || 'sem matéria')}</p><button class="btn primary" data-a="rep-aula" data-id="${esc(ant.id)}">Usar o mesmo plano</button></div>`;
-  return h.replace('<div class="card empty"><h3>Ainda sem plano</h3>', b + '<div class="card empty"><h3>Ainda sem plano</h3>'); }; }
+// o cartão aparece no próprio modo aula (46-modo-aula.js), antes de «Ainda sem plano»
+function repAntHtml(t, a) {
+  const ant = aulaAnteriorCom(t, a); if (!ant || !ant.plano) return '';
+  return `<div class="card rep-a"><b>Repetir a aula anterior?</b><p class="small muted" style="margin:2px 0 8px">${esc(fmtDate(ant.data, {weekday:'long', day:'numeric', month:'short'}))} · ${esc((ant.materias || []).join(' · ') || 'sem matéria')}</p><button class="btn primary" data-a="rep-aula" data-id="${esc(ant.id)}">Usar o mesmo plano</button></div>`;
+}
 A['rep-aula'] = el => {
   const a = S.aulas[UI.maula], ant = S.aulas[el.dataset.id]; if (!a || !ant) return;
   a.plano = clone(ant.plano); if (!(a.materias || []).length) a.materias = (ant.materias || []).slice(); if (ant.papeis && !a.papeis) a.papeis = clone(ant.papeis);
@@ -9487,18 +9482,16 @@ Object.assign(A, {
   'mn-m': el => { MN.m = el.dataset.m; sheetNotasMat(); }
 });
 // Acesso: na barra da grelha (Avaliar) e na lista «Aluno a aluno › Matérias».
-{ const _gt = gToolbar; gToolbar = function () {
-  const h = _gt.apply(this, arguments); return h.replace('<button class="btn gt-f" data-a="g-obs"', '<button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e comentar"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs"');
-}; }
 // No relatório individual: a nota ajustada e o comentário por baixo de cada matéria.
-{ const _rh = relHtml; relHtml = function (t, p, al) {
-  let h = _rh.apply(this, arguments); const v = avalOf(t.id, p), mine = (v.mn || {})[al.id]; if (!mine) return h;
+// relatório individual: nota ajustada e comentário por baixo de cada matéria (passo de relHtml, em 16)
+function relLinhasNotas(h, t, p, al) {
+  const v = avalOf(t.id, p), mine = (v.mn || {})[al.id]; if (!mine) return h;
   Object.entries(mine).forEach(([m, x]) => { const n = mnNota(x); if (n == null && !x.c) return;
     const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`); if (i < 0) return; const j = h.indexOf('</div>', i); if (j < 0) return;
     const txt = (n != null ? `Nota: ${String(n).replace('.', ',')} valores` : '') + (n != null && x.c ? ' · ' : '') + (x.c ? esc(x.c) : '');
     h = h.slice(0, j + 6) + `<p class="rel-mc">${txt}</p>` + h.slice(j + 6); });
   return h;
-}; }
+}
 /* ---------- Trampolins só com trampolins e reuther; Atletismo em três matérias ---------- */
 // Ginástica de Aparelhos (Trampolins): ficam só as competências do minitrampolim e dos saltos com chamada no trampolim
 // reuther (boque e plinto), e a cooperação. Saem a trave, a barra fixa e as paralelas. Os ids oficiais mantêm-se (ex.: E3.2).
@@ -9795,8 +9788,8 @@ Object.assign(A, {
 });
 
 /* evolução: relatório individual e ficha do aluno */
-{ const _rh = relHtml; relHtml = function (t, p, al) {
-  let h = _rh.apply(this, arguments);
+// relatório individual: a marca e a evolução (passo de relHtml, em 16)
+function relLinhasMarcas(h, t, p, al) {
   MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (!s) return;
     const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
     if (j >= 0) { h = h.slice(0, j + 6) + `<p class="rel-mc">${esc(s)}</p>` + h.slice(j + 6); return; }
@@ -9804,7 +9797,7 @@ Object.assign(A, {
     const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return;
     h = h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length); });
   return h;
-}; }
+}
 { const _ve = vEvolucao; vEvolucao = function (t, al) {
   const h = _ve.apply(this, arguments), linhas = [];
   MKM.forEach(m => { const ps = []; for (let p = 1; p <= CFG.nper; p++) { const l = mkLista(avalOf(t.id, p), al.id, m); if (l.length) ps.push([p, mkValor(m, l)]); }
@@ -9821,29 +9814,10 @@ Object.assign(A, {
     const ns = m[2].split(', '); if (ns.length <= 3 || ns.some(n => n.split(' ').length > 3)) return x;
     return Object.assign(x, {txt:`${m[1]}${ns.slice(0, 2).join(', ')} e mais ${ns.length - 2}.`}); });
 }; }
-{ const _vi = vInicio; vInicio = function () {
-  let h = _vi.apply(this, arguments);
-  // aviso de cópia: uma frase e um botão
-  h = h.replace(/(<div class="card copia-av">[\s\S]*?)<p class="small">Se perder ou trocar de aparelho, perde o que não estiver copiado\.<\/p>/, '$1')
-    .replace('<button class="btn" data-a="backup">Guardar ficheiro</button>', '<button class="link" data-a="backup">ou guardar num ficheiro</button>');
-  // sem aulas hoje: uma linha em vez de uma caixa
-  const semH = !Object.values(S.turmas).some(x => (x.horario || []).length);
-  h = h.replace(/<div class="card"><p style="margin:0">(Já não há mais aulas hoje\.|Não há aulas de Educação Física no horário de hoje\.)<\/p>(?:<p class="hint"[^>]*>[\s\S]*?<\/p>)?<\/div>/, (m, txt) =>
-    `<p class="ini-nada">${txt.startsWith('Já') ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${semH ? ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>' : ''}</p>`);
-  // agenda vazia: uma linha
-  h = h.replace(/<div class="sec-h"><h2>Agenda<\/h2><button class="link" data-a="ag-novo">\+ Novo<\/button><\/div><div class="card agenda">\s*<p class="small muted" style="margin:0">Nada nos próximos 14 dias\.<\/p><\/div>/,
-    '<div class="ini-ag0"><span>Agenda: nada nos próximos 14 dias.</span><button class="link" data-a="ag-novo">+ Novo</button></div>');
-  return h;
-}; }
+// (o aviso de cópia curto, o «sem aulas» numa linha e a agenda vazia numa linha estão no próprio Início: 30, 65 e 59)
 
 /* 2. Avaliar: uma só linha de botões; domínios e filtros em «Opções» */
-{ const _gt = gToolbar; gToolbar = function (doms) {
-  const h = _gt.apply(this, arguments), d = document.createElement('div'); d.innerHTML = h; const bar = d.querySelector('.gtool'); if (!bar) return h;
-  ['.gt-dom', '[data-a="g-filtros"]'].forEach(s => { const x = bar.querySelector(s); if (x) x.remove(); });
-  const n = (doms ? Object.keys(GN).filter(g => UI.hide[g]).length : 0) + (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
-  bar.insertAdjacentHTML('beforeend', `<button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span>Opções${n ? ' · ' + n : ''}</span></button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button>`);
-  return d.innerHTML;
-}; }
+// (a barra do Avaliar, já com «Opções» e «?», está em 07-competencias.js: gToolbar)
 function sheetOpcoesGrelha(doms) {
   const nf = (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
   const body = `${doms ? `<div class="lbl">Ver na grelha</div><div class="list op-dom">${Object.keys(GN).map(g => `<button class="li${UI.hide[g] ? '' : ' on'}" data-a="g-grp" data-g="${g}" aria-pressed="${!UI.hide[g]}"><span class="op-ck" aria-hidden="true">${UI.hide[g] ? '' : '✓'}</span><span class="who"><b>${esc(GN[g] === 'FITescola' ? 'Aptidão física (FITescola)' : GN[g])}</b></span></button>`).join('')}</div>` : ''}
@@ -10142,8 +10116,8 @@ Object.assign(A, {
 });
 
 /* relatórios: o que corrigir, fase a fase */
-{ const _rh = relHtml; relHtml = function (t, p, al) {
-  let h = _rh.apply(this, arguments);
+// relatório individual: o que corrigir em cada fase do salto (passo de relHtml, em 16)
+function relLinhasFases(h, t, p, al) {
   FS_MATS.forEach(m => { const xs = fsCorrige(t, p, al, m); if (!xs.length) return;
     const s = 'A corrigir: ' + xs.map(x => `${x.T.nome}, ${x.f.n.toLowerCase()}: ${x.dica.replace(/\.$/, '')}`).join('; ') + '.';
     const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
@@ -10151,7 +10125,7 @@ Object.assign(A, {
     const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return;
     h = h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length); });
   return h;
-}; }
+}
 { const _ra = relAlunoHtml; relAlunoHtml = function (t, p, al) {
   let h = _ra.apply(this, arguments);
   FS_MATS.forEach(m => { const xs = fsCorrige(t, p, al, m); if (!xs.length) return;

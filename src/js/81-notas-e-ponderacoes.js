@@ -112,15 +112,13 @@ Object.assign(A, {
   'mn-m': el => { MN.m = el.dataset.m; sheetNotasMat(); }
 });
 // Acesso: na barra da grelha (Avaliar) e na lista «Aluno a aluno › Matérias».
-{ const _gt = gToolbar; gToolbar = function () {
-  const h = _gt.apply(this, arguments); return h.replace('<button class="btn gt-f" data-a="g-obs"', '<button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e comentar"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs"');
-}; }
 // No relatório individual: a nota ajustada e o comentário por baixo de cada matéria.
-{ const _rh = relHtml; relHtml = function (t, p, al) {
-  let h = _rh.apply(this, arguments); const v = avalOf(t.id, p), mine = (v.mn || {})[al.id]; if (!mine) return h;
+// relatório individual: nota ajustada e comentário por baixo de cada matéria (passo de relHtml, em 16)
+function relLinhasNotas(h, t, p, al) {
+  const v = avalOf(t.id, p), mine = (v.mn || {})[al.id]; if (!mine) return h;
   Object.entries(mine).forEach(([m, x]) => { const n = mnNota(x); if (n == null && !x.c) return;
     const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`); if (i < 0) return; const j = h.indexOf('</div>', i); if (j < 0) return;
     const txt = (n != null ? `Nota: ${String(n).replace('.', ',')} valores` : '') + (n != null && x.c ? ' · ' : '') + (x.c ? esc(x.c) : '');
     h = h.slice(0, j + 6) + `<p class="rel-mc">${txt}</p>` + h.slice(j + 6); });
   return h;
-}; }
+}

@@ -142,7 +142,6 @@ Object.assign(A, {
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.in === 'av-txt') AV.txt = e.target.value; });
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.in === 'av-c') AV.c = e.target.value || null; });
 { const _va = vAlunos; vAlunos = function (t) { return _va(t).replace('<button class="btn" data-a="aluno-new">+ Aluno</button>', '<button class="btn" data-a="aluno-new">+ Aluno</button><button class="btn" data-a="av-open">Aplicar a vários</button>'); }; }
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<div class="btn-row ma-ac">', '<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button>'); }; }
 
 /* 11. Pesquisa que faz: «falta Rui», «relatório Ana», «observar Ana», «ocorrência Ana», «pavilhão» */
 const PQ_CMD = [
