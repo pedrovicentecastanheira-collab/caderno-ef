@@ -69,11 +69,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
     <button class="link" data-a="oc-open">Registar ocorrência</button></div>`;
   const i = h.lastIndexOf('</div>'); return h.slice(0, i) + card + h.slice(i); }; }
 // na aula: alerta de saúde, botão de ocorrências e marca nos alunos com restrições
-{ const _vma = vModoAula; vModoAula = function (t) {
-  let h = _vma(t); const sg = pvSaude(t);
-  h = h.replace('<div class="btn-row ma-ac">', `${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="oc-open">Ocorrência</button>`);
-  sg.forEach(al => { h = h.replace(`data-a="ma-ps" data-aid="${esc(al.id)}">`, `data-a="ma-ps" data-aid="${esc(al.id)}"><i class="pv-sg" aria-label="Atenção à saúde">!</i>`); });
-  return h; }; }
+// (o alerta de saúde, o botão «Ocorrência» e a marca nos alunos estão no próprio modo aula, em 46-modo-aula.js)
 // Relatórios › Documentos: ocorrências da turma
 { const _vd = vDocs; vDocs = function (t) { return _vd(t).replace(/(<button class="card doc" data-a="da-open">[\s\S]*?<\/button>)/, `$1<button class="card doc" data-a="oc-open"><b>Segurança e ocorrências</b><span class="hint">Restrições de saúde, ocorrências (lesões, mal-estar, comportamento) e material emprestado.</span></button>`); }; }
 

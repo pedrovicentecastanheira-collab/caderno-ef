@@ -18,6 +18,7 @@ function vAgendaIni() {
   const d = today(), fim = isoDe(new Date(new Date(d + 'T12:00:00').getTime() + 13 * 864e5));
   const atras = agLista().filter(x => !x.feito && x.data < d), prox = agTodos().filter(x => x.data >= d && x.data <= fim).sort((a, b) => (a.data + (a.hora || '99')).localeCompare(b.data + (b.hora || '99')));
   const dias = [...new Set(prox.map(x => x.data))];
+  if (!atras.length && !dias.length) return '<div class="ini-ag0"><span>Agenda: nada nos próximos 14 dias.</span><button class="link" data-a="ag-novo">+ Novo</button></div>';
   return `<div class="sec-h"><h2>Agenda</h2><button class="link" data-a="ag-novo">+ Novo</button></div><div class="card agenda">
     ${atras.length ? `<div class="ag-d"><span class="eyebrow bad">Em atraso</span>${atras.map(x => agItem(x, true)).join('')}</div>` : ''}
     ${dias.length ? dias.map(dd => `<div class="ag-d"><span class="eyebrow">${dd === d ? 'Hoje' : esc(fmtDate(dd, {weekday:'long', day:'numeric', month:'short'}))}</span>${agDia(dd).map(x => agItem(x)).join('')}</div>`).join('') : (atras.length ? '' : '<p class="small muted" style="margin:0">Nada nos próximos 14 dias.</p>')}</div>`;
@@ -78,7 +79,6 @@ function goMarcar(aid, cid) {
   const t = turma(), a = S.aulas[UI.maula] || {data:today()}, v = avalOf(t.id, periodOf(a.data)), s = goDia(v, aid, GO.m, cid, a.data);
   if (s == null) evAdd(t, a.data, aid, GO.m, cid, 1); else evAdd(t, a.data, aid, GO.m, cid, 0); // ✓ → ✗ ; ✗ → limpar (o mesmo valor no mesmo dia retira)
 }
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn primary" data-a="ma-obs">Observar competências</button>', '<button class="btn primary" data-a="ma-obs">Observar competências</button><button class="btn primary" data-a="go-open">Observar por grupos</button>'); }; }
 
 /* 4. Banco de perguntas (próprias e partilhadas com o grupo) */
 function qbSync() { for (let i = QB.length - 1; i >= 0; i--) if (QB[i].u) QB.splice(i, 1); (CFG.perg || []).forEach(q => QB.push(Object.assign({}, q, {u:true}))); }

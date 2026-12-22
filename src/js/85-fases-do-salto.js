@@ -264,8 +264,8 @@ Object.assign(A, {
 });
 
 /* relatórios: o que corrigir, fase a fase */
-{ const _rh = relHtml; relHtml = function (t, p, al) {
-  let h = _rh.apply(this, arguments);
+// relatório individual: o que corrigir em cada fase do salto (passo de relHtml, em 16)
+function relLinhasFases(h, t, p, al) {
   FS_MATS.forEach(m => { const xs = fsCorrige(t, p, al, m); if (!xs.length) return;
     const s = 'A corrigir: ' + xs.map(x => `${x.T.nome}, ${x.f.n.toLowerCase()}: ${x.dica.replace(/\.$/, '')}`).join('; ') + '.';
     const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
@@ -273,7 +273,7 @@ Object.assign(A, {
     const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return;
     h = h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length); });
   return h;
-}; }
+}
 { const _ra = relAlunoHtml; relAlunoHtml = function (t, p, al) {
   let h = _ra.apply(this, arguments);
   FS_MATS.forEach(m => { const xs = fsCorrige(t, p, al, m); if (!xs.length) return;

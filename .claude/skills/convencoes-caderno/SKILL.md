@@ -25,6 +25,10 @@ user-invocable: false
 - O módulo `99-estabilidade.js` fica sempre em último: protege os ecrãs principais (`protege(nome, fn)`), de modo que um erro numa parte mostra «Esta parte não abriu» e o resto continua. Os módulos novos devem ter números abaixo de 99.
 - As contas (níveis, notas, FITescola, marcas, percentagens) têm testes rápidos em `tests/calculos.spec.js`: qualquer mudança nas contas leva um teste lá.
 
+## Arrumar código sem mudar o que se vê
+- Antes de reorganizar uma função de ecrã, guarde os instantâneos com o código antigo: `node tests/serve.mjs &` e `node tools/instantaneos.mjs guardar`; depois de mudar, `node tools/instantaneos.mjs comparar` tem de dizer que são todos iguais. Se a função não estiver coberta, acrescente o estado à ferramenta antes de guardar.
+- O modo aula (46), o Início (30), a barra do Avaliar (`gToolbar`, 07) e o relatório individual (`relHtml`, 16) já não têm camadas por cima: mude-os no próprio sítio, não com `.replace(...)` noutro módulo. O relatório é uma sequência de passos com nome (`relCorpo`, `relRubricas`, `relParaPais`, `relLinhasNotas`, `relLinhasMarcas`, `relLinhasFases`).
+
 ## Dados e gravação
 - Estado em `S.turmas`, `S.aulas`, `S.aval`, `S.fotos`, `S.docs`, `S.hist` e `CFG`. Gravar com `Store.save(tipo, obj)`; avaliações com `touchAval(v)`; configuração com `Store.save('cfg', CFG)`.
 - A sincronização é campo a campo (módulo 53): qualquer alteração tem de passar por `Store.save`, senão não chega aos outros aparelhos.

@@ -201,8 +201,8 @@ Object.assign(A, {
 });
 
 /* evolução: relatório individual e ficha do aluno */
-{ const _rh = relHtml; relHtml = function (t, p, al) {
-  let h = _rh.apply(this, arguments);
+// relatório individual: a marca e a evolução (passo de relHtml, em 16)
+function relLinhasMarcas(h, t, p, al) {
   MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (!s) return;
     const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
     if (j >= 0) { h = h.slice(0, j + 6) + `<p class="rel-mc">${esc(s)}</p>` + h.slice(j + 6); return; }
@@ -210,7 +210,7 @@ Object.assign(A, {
     const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return;
     h = h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length); });
   return h;
-}; }
+}
 { const _ve = vEvolucao; vEvolucao = function (t, al) {
   const h = _ve.apply(this, arguments), linhas = [];
   MKM.forEach(m => { const ps = []; for (let p = 1; p <= CFG.nper; p++) { const l = mkLista(avalOf(t.id, p), al.id, m); if (l.length) ps.push([p, mkValor(m, l)]); }

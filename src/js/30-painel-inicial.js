@@ -7,12 +7,14 @@ function slotsAgora() {
 function vInicio() {
   const ts = Object.values(S.turmas).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', {numeric:true})), p = UI.p, hr = new Date().getHours();
   let h = `<div class="stack"><div class="hello"><div class="eyebrow">${esc(fmtDate(today(), {weekday:'long', day:'numeric', month:'long'}))} · ${esc(perLabel(p, true))}</div><h1>${hr < 13 ? 'Bom dia' : hr < 20 ? 'Boa tarde' : 'Boa noite'}${CFG.prof ? ', ' + esc(CFG.prof.split(' ')[0]) : ''}</h1></div>`;
-  h += vWizHorario();
+  h += iniCopiaAv() + vWizHorario();
   // Agora e a seguir
   h += '<!--S:agora-->';
-  const {cur, next, all} = slotsAgora(), slot = (x, lbl) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row"><button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button><button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
-  if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora') : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula') : ''}${all.length > (cur ? 1 : 0) + (next ? 1 : 0) ? `<p class="hint" style="margin:0">Hoje: ${all.map(x => esc(x.h + ' ' + x.t.nome)).join(' · ')}</p>` : ''}</div>`;
-  else h += `<div class="card"><p style="margin:0">${all.length ? 'Já não há mais aulas hoje.' : 'Não há aulas de Educação Física no horário de hoje.'}</p>${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : '<p class="hint" style="margin:6px 0 0">Defina o horário de cada turma (⚙ Definições › Turmas › a turma) para ver aqui a aula de agora e a seguinte.</p>'}</div>`;
+  // na primeira aula do cartão: entrar no modo pavilhão e observar (se a turma escolhida já tiver alunos)
+  const extra = turma() && (turma().alunos || []).length ? '<button class="btn primary" data-a="pv-open">Pavilhão</button><button class="btn" data-a="obs-rapida">Observar</button>' : '';
+  const {cur, next, all} = slotsAgora(), slot = (x, lbl, prim) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row">${prim ? extra : ''}<button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button><button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
+  if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora', true) : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula', !cur) : ''}${all.length > (cur ? 1 : 0) + (next ? 1 : 0) ? `<p class="hint" style="margin:0">Hoje: ${all.map(x => esc(x.h + ' ' + x.t.nome)).join(' · ')}</p>` : ''}</div>`;
+  else h += `<p class="ini-nada">${all.length ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>'}</p>`;
   // Turmas: avaliação e assiduidade
   h += '<!--S:agenda-->' + (typeof vAgendaIni === 'function' ? vAgendaIni() : '');
   h += '<!--S:semana-->' + (typeof vSemanaIni === 'function' ? vSemanaIni() : '');
@@ -38,6 +40,6 @@ function vInicio() {
   h += '<!--S:ultimas-->';
   const ult = Object.values(S.aulas).sort((a, b) => b.data.localeCompare(a.data) || (b.c || 0) - (a.c || 0)).slice(0, 5);
   if (ult.length) h += `<div class="sec-h"><h2>Últimas aulas</h2></div><div class="list">${ult.map(a => { const tm = S.turmas[a.turmaId]; if (!tm) return ''; const f = Object.values(a.presencas || {}).filter(s => s === 'F').length; return `<button class="li" data-a="ini-aula" data-id="${esc(tm.id)}" data-aula="${esc(a.id)}"><span class="who"><div class="nm">${esc(tm.nome)} · ${esc(fmtDate(a.data))}</div><div class="meta">${esc((a.materias || []).join(', ') || 'Sem matérias')}${a.sumario ? ' · ' + esc(a.sumario.slice(0, 70)) : ''}</div></span><span class="end">${f ? `<span class="tag F">${f}F</span>` : ''}</span></button>`; }).join('')}</div>`;
-  return h + '</div>';
+  return iniOrdenar(h + '</div>');
 }
 

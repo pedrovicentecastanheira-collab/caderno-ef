@@ -233,12 +233,14 @@ const GICO = {
   filtro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>'
 };
 const GDL = {mat:'Mat.', fit:'Apt.', con:'Con.', av:'Atit.'};
+// Barra do Avaliar: a vista (abre a lista de vistas), Notas, Observar, Desfazer, Opções (domínios e filtros) e as siglas.
 function gToolbar(doms) {
-  const lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), nf = (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
-  return `<div class="gtool">${doms ? `<div class="gt-dom" role="group" aria-label="Domínios visíveis">${Object.keys(GN).map(g => `<button class="${UI.hide[g] ? '' : 'on'}" data-a="g-grp" data-g="${g}" aria-pressed="${!UI.hide[g]}" title="${esc(GN[g])}">${GDL[g]}</button>`).join('')}</div>` : ''}
-    <div class="seg gt-lay" role="group" aria-label="Disposição">${[['tabela', 'Tabela'], ['coluna', 'Uma coluna'], ['cartoes', 'Cartões'], ['dominio', 'Aluno a aluno']].map(([k, n]) => `<button data-a="g-lay" data-k="${k}" class="${lay === k ? 'on' : ''}" title="${n}" aria-label="${n}">${GICO[k]}<span>${n}</span></button>`).join('')}</div>
-    <span class="sp"></span><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
-    <button class="btn gt-f${nf ? ' on' : ''}" data-a="g-filtros">${GICO.filtro}<span>Filtros${nf ? ' · ' + nf : ''}</span></button></div>`;
+  const lay = UI.avMode === 'dominio' ? 'dominio' : gLayout(), v = GVISTAS.find(x => x[0] === lay) || GVISTAS[0];
+  const n = (doms ? Object.keys(GN).filter(g => UI.hide[g]).length : 0) + (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
+  return `<div class="gtool">
+    <button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>
+    <span class="sp"></span><button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e comentar"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
+    <button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span>Opções${n ? ' · ' + n : ''}</span></button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button></div>`;
 }
 function sheetFiltros() {
   const t = turma(), cols = gCols(t, avalOf(t.id, UI.p)).filter(x => x.type !== 'reg');

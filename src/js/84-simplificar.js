@@ -7,29 +7,10 @@
     const ns = m[2].split(', '); if (ns.length <= 3 || ns.some(n => n.split(' ').length > 3)) return x;
     return Object.assign(x, {txt:`${m[1]}${ns.slice(0, 2).join(', ')} e mais ${ns.length - 2}.`}); });
 }; }
-{ const _vi = vInicio; vInicio = function () {
-  let h = _vi.apply(this, arguments);
-  // aviso de cópia: uma frase e um botão
-  h = h.replace(/(<div class="card copia-av">[\s\S]*?)<p class="small">Se perder ou trocar de aparelho, perde o que não estiver copiado\.<\/p>/, '$1')
-    .replace('<button class="btn" data-a="backup">Guardar ficheiro</button>', '<button class="link" data-a="backup">ou guardar num ficheiro</button>');
-  // sem aulas hoje: uma linha em vez de uma caixa
-  const semH = !Object.values(S.turmas).some(x => (x.horario || []).length);
-  h = h.replace(/<div class="card"><p style="margin:0">(Já não há mais aulas hoje\.|Não há aulas de Educação Física no horário de hoje\.)<\/p>(?:<p class="hint"[^>]*>[\s\S]*?<\/p>)?<\/div>/, (m, txt) =>
-    `<p class="ini-nada">${txt.startsWith('Já') ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${semH ? ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>' : ''}</p>`);
-  // agenda vazia: uma linha
-  h = h.replace(/<div class="sec-h"><h2>Agenda<\/h2><button class="link" data-a="ag-novo">\+ Novo<\/button><\/div><div class="card agenda">\s*<p class="small muted" style="margin:0">Nada nos próximos 14 dias\.<\/p><\/div>/,
-    '<div class="ini-ag0"><span>Agenda: nada nos próximos 14 dias.</span><button class="link" data-a="ag-novo">+ Novo</button></div>');
-  return h;
-}; }
+// (o aviso de cópia curto, o «sem aulas» numa linha e a agenda vazia numa linha estão no próprio Início: 30, 65 e 59)
 
 /* 2. Avaliar: uma só linha de botões; domínios e filtros em «Opções» */
-{ const _gt = gToolbar; gToolbar = function (doms) {
-  const h = _gt.apply(this, arguments), d = document.createElement('div'); d.innerHTML = h; const bar = d.querySelector('.gtool'); if (!bar) return h;
-  ['.gt-dom', '[data-a="g-filtros"]'].forEach(s => { const x = bar.querySelector(s); if (x) x.remove(); });
-  const n = (doms ? Object.keys(GN).filter(g => UI.hide[g]).length : 0) + (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
-  bar.insertAdjacentHTML('beforeend', `<button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span>Opções${n ? ' · ' + n : ''}</span></button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button>`);
-  return d.innerHTML;
-}; }
+// (a barra do Avaliar, já com «Opções» e «?», está em 07-competencias.js: gToolbar)
 function sheetOpcoesGrelha(doms) {
   const nf = (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
   const body = `${doms ? `<div class="lbl">Ver na grelha</div><div class="list op-dom">${Object.keys(GN).map(g => `<button class="li${UI.hide[g] ? '' : ' on'}" data-a="g-grp" data-g="${g}" aria-pressed="${!UI.hide[g]}"><span class="op-ck" aria-hidden="true">${UI.hide[g] ? '' : '✓'}</span><span class="who"><b>${esc(GN[g] === 'FITescola' ? 'Aptidão física (FITescola)' : GN[g])}</b></span></button>`).join('')}</div>` : ''}

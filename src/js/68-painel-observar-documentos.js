@@ -97,8 +97,6 @@ A['ob-modo'] = el => {
   UI.obs.modo = k === 'varios' ? 'grupo' : k; obsRender(true);
 };
 // um só botão «Observar» em todo o lado
-{ const _vma = vModoAula; vModoAula = function (t) { return _vma(t).replace('<button class="btn primary" data-a="go-open">Observar por grupos</button>', '').replace('data-a="ma-obs">Observar competências</button>', 'data-a="ma-obs">Observar</button>'); }; }
-{ const _vi = vInicio; vInicio = function () { return _vi().replace('<button class="btn" data-a="obs-rapida">Observação rápida</button>', '<button class="btn" data-a="obs-rapida">Observar</button>'); }; }
 { const _r = A['obs-rapida']; A['obs-rapida'] = el => { OBX.d = today(); OBX.ms = null; _r(el); }; }
 
 /* 4. Documentos dos alunos: um só sítio, escolhe-se o que incluir */
