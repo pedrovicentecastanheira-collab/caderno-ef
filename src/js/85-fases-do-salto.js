@@ -185,7 +185,7 @@ function sheetFases() {
         <div class="seg fs-s" role="group" aria-label="${esc(f.n)}"><button data-a="fs-s" data-i="${i}" data-v="1" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}">✓ Certo</button><button data-a="fs-s" data-i="${i}" data-v="0" class="${s === 0 ? 'on' : ''}" aria-pressed="${s === 0}">✗ A corrigir</button></div>
         ${s === 0 ? `<div class="fs-e">${f.e.map(([e], j) => `<button class="chip${r.e[i] === j ? ' on' : ''}" data-a="fs-e" data-i="${i}" data-j="${j}" aria-pressed="${r.e[i] === j}">${esc(e)}</button>`).join('')}</div>
           ${r.e[i] != null ? `<p class="fs-d"><b>Diga ao aluno:</b> «${esc(f.e[r.e[i]][1])}»</p>` : ''}` : ''}</div>`; }).join('')}</div>`;
-  const foot = `<button class="btn" data-a="fs-proj">Mostrar aos alunos</button><button class="btn primary" data-a="fs-fim">Feito</button>`;
+  const foot = `<button class="btn" data-a="fs-proj">Projetar as fases</button><button class="btn primary" data-a="fs-fim">Feito</button>`;
   const tit = `${T.nome} · ${nome2(al.nome)}`;
   if ($('#sheet').hidden || !$('#sheet .fs-sh')) openSheet(tit, body, foot); else { const el = $('#sheet .sh-b'), y = el ? el.scrollTop : 0; updSheet(body, foot); if (el) el.scrollTop = y; }
 }
@@ -224,7 +224,7 @@ function fsAbrir(m, id, aid, p, back) { Object.assign(FSD, {m, id, aid, p, back}
         return `<td><button class="ob ${st} on" data-a="fs-cell" data-aid="${esc(al.id)}" data-i="${i}" aria-label="${esc(al.nome)}, ${esc(f.n)}: ${st === 'ok' ? 'certo' : st === 'no' ? 'a corrigir' : 'por observar'}">${st === 'ok' ? '✓' : st === 'no' ? '✗' : ''}</button></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>
     <ol class="obs-leg small">${T.fases.map(f => `<li><b>${esc(f.n)}</b> ${esc(f.c)}</li>`).join('')}</ol>
     ${mx ? `<p class="fs-top small"><b>A fase com mais erros é a ${esc(T.fases[nx.indexOf(mx)].n.toLowerCase())}</b> (${mx} ${mx === 1 ? 'aluno' : 'alunos'}). Pode trabalhá-la com a turma toda.</p>` : ''}</div>`;
-  const foot = `<button class="btn" data-a="fs-proj" data-m="${esc(O.m)}" data-id="${c.id}">Mostrar aos alunos</button><button class="btn primary" data-a="obs-done">Feito</button>`;
+  const foot = `<button class="btn" data-a="fs-proj" data-m="${esc(O.m)}" data-id="${c.id}">Projetar as fases</button><button class="btn primary" data-a="obs-done">Feito</button>`;
   if (open) openSheet('Observar · ' + fmtDate(O.d, {day:'numeric', month:'short'}), b, foot); else { const el = $('#sheet .sh-b'), y = el ? el.scrollTop : 0; updSheet(b, foot); if (el) el.scrollTop = y; }
   if (typeof obBarra === 'function') obBarra('fases'); fsModoBtn(true, true);
 }; }

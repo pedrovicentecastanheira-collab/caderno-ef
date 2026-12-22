@@ -11,7 +11,7 @@ for (const [modo, cs] of [['claro', 'light'], ['escuro', 'dark']]) {
   const c = await b.newContext({...devices['Pixel 7'], colorScheme: cs}), p = await c.newPage();
   await p.route(/fonts\.(googleapis|gstatic)\.com|cdnjs|googleapis\.com|google\.com/, r => r.abort());
   await p.goto(URL); await p.waitForFunction(() => typeof CFG !== 'undefined' && CFG);
-  await p.evaluate(() => makeDemo());
+  await p.evaluate(() => (makeDemo(), CFG.simples = false, render()));
   const telas = [{tab:'inicio'}, {tab:'turma', tsub:'aulas'}, {tab:'turma', tsub:'alunos'}, {tab:'turma', tsub:'planear'}, {tab:'avaliar'}, {tab:'relatorios', pview:'pauta'}, {tab:'relatorios', pview:'graf'}, {tab:'relatorios', pview:'rel'}, {tab:'defs', dsec:'turmas'}, {tab:'defs', dsec:'sync'}, {tab:'defs', dsec:'ver'}, {tab:'turma', tsub:'alunos', aluno:1}];
   for (const T of telas) {
     const r = await p.evaluate(T => {

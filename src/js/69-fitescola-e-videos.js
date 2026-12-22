@@ -94,6 +94,6 @@ Object.assign(A, {
     i.click(); },
   'vd-del': el => { if (!armed(el, 'Retirar?')) return; delete (CFG.vids || {})[vidKey(VID.m, VID.c)]; Store.save('cfg', CFG); projRender(); }
 });
-// entrada na aula: «Mostrar aos alunos»
+// entrada na aula: «Demonstração»
 // ao sair da apresentação, larga o vídeo da memória
 { const _ps = A['pj-sair']; A['pj-sair'] = el => { if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; } _ps(el); }; }

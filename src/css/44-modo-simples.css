@@ -1,0 +1,9 @@
+/* Modo simples e «Mais ferramentas» */
+.fr-sw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.fr-sw input,.fr-li input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.fr-sw > span{display:flex;flex-direction:column;gap:2px}
+.fr-li{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:48px}
+.fr-li .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fr-li .meta{font-size:13px;color:var(--muted)}
+.fr-todas .fr-li{opacity:.6}
+.fr-conv{border-color:var(--accent)}

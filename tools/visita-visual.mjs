@@ -21,7 +21,7 @@ for (const [nome, opt] of [['pc', {viewport: {width: 1280, height: 900}}], ['tel
   await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await p.goto(URL); await p.waitForFunction(() => typeof CFG !== 'undefined' && CFG);
   for (const tab of ['inicio', 'turma', 'avaliar', 'relatorios', 'defs']) { onde = 'vazio:' + tab; await p.evaluate(t => { UI.tab = t; render(); }, tab); }
-  await p.evaluate(() => { makeDemo(); makeDemo(); const ts = Object.values(S.turmas); ts[1].nome = 'Exemplo 8.º Y'; ts[1].ano = 8;
+  await p.evaluate(() => { (makeDemo(), CFG.simples = false, render()); (makeDemo(), CFG.simples = false, render()); const ts = Object.values(S.turmas); ts[1].nome = 'Exemplo 8.º Y'; ts[1].ano = 8;
     ts.forEach(t => { t.horario = [{d:1, h:'08:30'}, {d:3, h:'10:15'}]; t.plano = {1:[{m:'Voleibol', n:8}, {m:'Ginástica de Solo', n:8}]}; Store.save('turmas', t); });
     const t0 = {id:uid(), nome:'Turma vazia 9.º Z', ciclo:'3', ano:9, escala:'1-5', alunos:[]}; S.turmas[t0.id] = t0; Store.save('turmas', t0);
     CFG.agenda = [{id:'a1', tipo:'reuniao', tit:'Reunião', data:today(), hora:'18:00'}]; UI.turma = ts[0].id; });

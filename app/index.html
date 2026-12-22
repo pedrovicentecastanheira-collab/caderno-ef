@@ -1511,6 +1511,29 @@ table.fs-t td{text-align:center}
 .sec-erro{border-color:var(--bad)} .sec-erro p{margin:4px 0 0}
 #upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #upd span{flex:1;font-size:14px} #upd .icon-btn{color:var(--surface)}
+/* Modo simples e «Mais ferramentas» */
+.fr-sw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.fr-sw input,.fr-li input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.fr-sw > span{display:flex;flex-direction:column;gap:2px}
+.fr-li{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:48px}
+.fr-li .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fr-li .meta{font-size:13px;color:var(--muted)}
+.fr-todas .fr-li{opacity:.6}
+.fr-conv{border-color:var(--accent)}
+/* «Hoje», passo seguinte na aula e ajuda */
+.hj-l{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.nowc .hj-l{margin-top:10px}
+p.ini-nada + .hj-l,.hj-l + p.ini-nada{margin-top:6px}
+.hj-r{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:6px 10px;min-height:44px}
+.hj-t{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-s{font-size:13px;font-weight:600} .hj-s.nx{color:var(--warn,#B45309)} .hj-s.ok{color:var(--ok)}
+.ma-next{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 0;background:linear-gradient(to top,var(--bg,var(--surface)) 70%,transparent)}
+.aj-b{font-weight:700;font-size:18px}
+.aj-o{font-size:16px;margin:0 0 8px} .aj ul{margin:0 0 10px;padding-left:20px} .aj li{margin:4px 0}
+.vazio-ac{border-color:var(--accent)} .vazio-ac p{margin:4px 0 10px}
+/* no telemóvel, com turma escolhida, o nome da turma precisa do espaço: o logótipo sai do topo (o ícone da app já o mostra) */
+@media (max-width:479px){ .top-in .turma-sel ~ * .brand, .top-in:has(.turma-sel) .brand{display:none} .top-in .icon-btn{min-width:40px} }
+.sh-f a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -1531,7 +1554,7 @@ table.fs-t td{text-align:center}
 <input type="file" id="file-foto1" accept="image/*" hidden>
 <input type="file" id="file-doc" accept="image/*,application/pdf" hidden>
 
-<script src="app.js?v=30b75cb2"></script>
+<script src="app.js?v=de8f639a"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>
 </html>
