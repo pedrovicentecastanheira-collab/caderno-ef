@@ -1651,3 +1651,44 @@ test('mais simples: barra do Avaliar com Opções e siglas; início compacto', a
   await page.evaluate(() => { CFG.agenda = []; agAuto = () => []; UI.tab = 'inicio'; render(); });
   await expect(page.locator('.ini-ag0')).toContainText('Agenda: nada nos próximos 14 dias');
 });
+
+test('fases do salto: salto em altura e minitrampolim, por aluno e pela turma, com correções nos relatórios', async ({page}) => {
+  await demo(page);
+  const info = await page.evaluate(() => { const t = turma(); return {ciclo:t.ciclo, alt:fsTecs(t.ciclo, ATL_ALT).map(x => x.T.nome), tr:fsTecs(t.ciclo, TRAMP).map(x => x.T.nome)}; });
+  expect(info.alt).toEqual(['Tesoura', 'Fosbury Flop', 'Fosbury Flop']);
+  expect(info.tr).toEqual(expect.arrayContaining(['Salto em extensão', 'Salto engrupado', 'Pirueta vertical', 'Carpa de pernas afastadas', '¾ de mortal à frente', '¼ de mortal à retaguarda', 'Mortal à frente']));
+  // observar a turma por fases
+  await page.evaluate(() => { sheetObs(today(), [ATL_ALT]); });
+  await page.click('#sheet .ob-modos [data-k="fases"]');
+  await expect(page.locator('#sheet .fs-t thead th')).toHaveCount(5);   // aluno + 4 fases
+  await page.click('#sheet [data-a="fs-tec"]:has-text("Tesoura")');
+  const aid = await page.evaluate(() => alunosOf(turma())[0].id);
+  const cel = i => page.locator(`#sheet [data-a="fs-cell"][data-aid="${aid}"][data-i="${i}"]`);
+  await cel(1).click(); await expect(cel(1)).toHaveText('✓');
+  await cel(1).click(); await expect(cel(1)).toHaveText('✗');
+  await expect(page.locator('#sheet .fs-top')).toContainText('chamada');
+  // folha do aluno: escolher o erro e ver a correção
+  await page.click(`#sheet [data-a="fs-al"][data-aid="${aid}"]`);
+  await expect(page.locator('#sheet .fs-f')).toHaveCount(4);
+  await page.click('#sheet .fs-f >> nth=1 >> [data-a="fs-e"][data-j="0"]');
+  await expect(page.locator('#sheet .fs-d')).toContainText('Salta com o pé de fora');
+  const rel = await page.evaluate(aid => { const t = turma(), al = alunosOf(t).find(a => a.id === aid); return [relHtml(t, UI.p, al), relAlunoHtml(t, UI.p, al)]; }, aid);
+  expect(rel[0]).toContain('Tesoura, chamada: Salta com o pé de fora');
+  expect(rel[1]).toContain('No salto, corrige');
+  // todas as fases certas: a competência fica assinalada
+  for (let i = 0; i < 4; i++) await page.click(`#sheet .fs-f >> nth=${i} >> [data-a="fs-s"][data-v="1"]`);
+  const tk = await page.evaluate(aid => { const t = turma(), v = avalOf(t.id, UI.p), c = fsTecs(t.ciclo, ATL_ALT).find(x => x.T.id === 'tes').c; return domina(v, aid, ATL_ALT, c); }, aid);
+  expect(tk).toBe(true);
+  // mostrar aos alunos: as fases aparecem por baixo da demonstração
+  await page.click('#sheet [data-a="fs-proj"]');
+  await expect(page.locator('#proj .pj-fs li')).toHaveCount(4);
+  await page.click('#proj [data-a="pj-sair"]');
+  await page.click('#sheet [data-a="fs-fim"]');
+  await expect(page.locator('#sheet .fs-t')).toBeVisible();
+  // minitrampolim: botão nas competências da grelha
+  await page.evaluate(() => { closeSheet(); sheetObs(today(), [TRAMP]); UI.obs.modo = 'aluno'; obsRender(); });
+  await expect(page.locator('#sheet .fs-ab').first()).toContainText('Fases do salto: Salto em extensão');
+  await page.locator('#sheet .fs-ab').first().click();
+  await expect(page.locator('#sheet .fs-f')).toHaveCount(4);
+  await expect(page.locator('#sheet .fs-f >> nth=1')).toContainText('Chamada');
+});
