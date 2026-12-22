@@ -26,7 +26,8 @@
 .pj-fs li b::before{content:counter(f) ". "}
 table.fs-t{width:100%}
 table.fs-t th{white-space:normal;vertical-align:bottom;min-width:48px;max-width:72px;line-height:1.15}
-table.fs-t th span{font-size:10.5px;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+table.fs-t th span{font-size:10.5px;text-transform:none;letter-spacing:0;overflow-wrap:normal;word-break:normal}
+table.fs-t th{padding-left:2px;padding-right:2px}
 table.fs-t td.nm{white-space:normal;line-height:1.2}
 table.fs-t td.nm .link{font-size:14px;padding:0;min-height:44px}
 table.fs-t td{text-align:center}

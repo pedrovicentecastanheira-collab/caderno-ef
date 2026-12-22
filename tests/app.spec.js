@@ -1656,7 +1656,7 @@ test('fases do salto: salto em altura e minitrampolim, por aluno e pela turma, c
   await demo(page);
   const info = await page.evaluate(() => { const t = turma(); return {ciclo:t.ciclo, alt:fsTecs(t.ciclo, ATL_ALT).map(x => x.T.nome), tr:fsTecs(t.ciclo, TRAMP).map(x => x.T.nome)}; });
   expect(info.alt).toEqual(['Tesoura', 'Fosbury Flop', 'Fosbury Flop']);
-  expect(info.tr).toEqual(expect.arrayContaining(['Salto em extensão', 'Salto engrupado', 'Pirueta vertical', 'Carpa de pernas afastadas', '¾ de mortal à frente', '¼ de mortal à retaguarda', 'Mortal à frente']));
+  expect(info.tr).toEqual(expect.arrayContaining(['Salto em extensão', 'Salto engrupado', 'Pirueta vertical', 'Carpa de pernas afastadas', '¾ de mortal à frente', '¼ de mortal à retaguarda', 'Mortal à frente', 'Rolamento no plinto longitudinal', 'Roda no plinto', 'Queda facial']));
   // observar a turma por fases
   await page.evaluate(() => { sheetObs(today(), [ATL_ALT]); });
   await page.click('#sheet .ob-modos [data-k="fases"]');
@@ -1687,8 +1687,21 @@ test('fases do salto: salto em altura e minitrampolim, por aluno e pela turma, c
   await expect(page.locator('#sheet .fs-t')).toBeVisible();
   // minitrampolim: botão nas competências da grelha
   await page.evaluate(() => { closeSheet(); sheetObs(today(), [TRAMP]); UI.obs.modo = 'aluno'; obsRender(); });
-  await expect(page.locator('#sheet .fs-ab').first()).toContainText('Fases do salto: Salto em extensão');
-  await page.locator('#sheet .fs-ab').first().click();
+  await expect(page.locator('#sheet .fs-ab').first()).toContainText('Fases do salto: Rolamento no plinto longitudinal');
+  await page.locator('#sheet .fs-ab:has-text("Salto em extensão")').first().click();
   await expect(page.locator('#sheet .fs-f')).toHaveCount(4);
   await expect(page.locator('#sheet .fs-f >> nth=1')).toContainText('Chamada');
+  // queda facial (proposta, sem competência): corrige, mas não assinala nada; projeta só as fases
+  await page.evaluate(() => { closeSheet(); sheetObs(today(), [TRAMP]); UI.obs.modo = 'fases'; UI.obs.fsc = 'X-qf'; obsRender(); });
+  await expect(page.locator('#sheet [data-a="fs-tec"].on')).toContainText('Queda facial');
+  for (let i = 0; i < 4; i++) await page.click(`#sheet [data-a="fs-cell"][data-aid="${aid}"][data-i="${i}"]`);
+  const qf = await page.evaluate(aid => { const t = turma(), v = avalOf(t.id, periodOf(UI.obs.d)); return [fsRec(v, aid, TRAMP, 'X-qf').s, Object.keys(((v.comp || {})[aid] || {})[TRAMP] || {}).length]; }, aid);
+  expect(qf[0]).toEqual([1, 1, 1, 1]); expect(qf[1]).toBe(0);
+  await page.click('#sheet [data-a="fs-proj"]');
+  await expect(page.locator('#proj .pj-fs h2')).toContainText('Queda facial');
+  await expect(page.locator('#proj .pj-fs li')).toHaveCount(4);
+  await page.click('#proj [data-a="pj-sair"]');
+  // plinto: rolamento e roda com a chamada no reuther
+  const pl = await page.evaluate(() => fsTecs('3', TRAMP).filter(x => x.T.ap).map(x => [x.c.id, x.T.fases.map(f => f.n).join('|')]));
+  expect(pl).toEqual([['I2.3', 'Corrida de balanço|Chamada no reuther|Apoio e rolamento|Saída e receção'], ['A2.2', 'Corrida de balanço|Chamada no reuther|Primeiro voo e apoio|Segundo voo|Receção']]);
 });
