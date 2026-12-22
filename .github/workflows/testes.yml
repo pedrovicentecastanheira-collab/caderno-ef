@@ -16,7 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: app/index.html e a versão do service worker correspondem a src/
-        run: node build.mjs && git diff --exit-code app/index.html app/sw.js artifact/index.html
+        run: node build.mjs && git diff --exit-code app/index.html app/app.js app/sw.js artifact/index.html
       - name: Sem conflitos de nomes entre módulos
         run: node tools/verificar-colisoes.mjs
       - name: JavaScript sem erros (nomes repetidos, variáveis inexistentes)
