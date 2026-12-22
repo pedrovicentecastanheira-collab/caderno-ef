@@ -1764,3 +1764,35 @@ test('hoje no Início, passo seguinte na aula, ajuda em cada ecrã e grelha sem 
   await page.click('.vazio-ac [data-a="mats-per"]');
   await expect(page.locator('#sheet')).toBeVisible();
 });
+
+test('importar das exportações das escolas: uma turma por folha e linhas «Turma: …»; avisos com o botão da solução', async ({page}) => {
+  await page.goto('/'); await page.evaluate(() => xlsxCarregar()); await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && window.XLSX);
+  const enviar = (folhas, nome) => page.evaluate(([folhas, nome]) => {
+    const wb = XLSX.utils.book_new(); folhas.forEach(([n, rows]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n));
+    const dt = new DataTransfer(); dt.items.add(new File([XLSX.write(wb, {bookType: 'xlsx', type: 'array'})], nome));
+    const i = document.getElementById('file-xls'); i.files = dt.files; i.dispatchEvent(new Event('change'));
+  }, [folhas, nome]);
+  // a) uma folha por turma
+  await enviar([['7A', [['Nº', 'Nome'], [1, 'Ana Lopes'], [2, 'Rui Matos']]], ['7B', [['Nº', 'Nome'], [1, 'Eva Reis']]]], 'turmas.xlsx');
+  await expect(page.locator('#imp-sheet option[value="__todas"]')).toHaveText('Todas as folhas (uma turma por folha)');
+  await page.selectOption('#imp-sheet', '__todas');
+  await expect(page.locator('#sheet .note')).toContainText('3 alunos');
+  await page.locator('[data-in="imp-ano"]').evaluateAll(els => els.forEach(s => { s.value = '7'; s.dispatchEvent(new Event('change', {bubbles: true})); }));
+  await page.click('[data-a="imp-go"]');
+  expect(await page.evaluate(() => Object.values(S.turmas).map(t => t.nome + ':' + t.alunos.length).sort())).toEqual(['7A:2', '7B:1']);
+  // b) título e linhas «Turma: …» a separar as turmas, numa só folha
+  await enviar([['Lista', [['Escola Básica do Exemplo'], ['Turma: 8.º C'], ['N.º', 'Nome do aluno', 'Sexo'], [1, 'Bruno Sá', 'M'], [2, 'Carla Nunes', 'F'], ['Turma: 8.º D'], [1, 'Duarte Paz', 'M']]]], 'lista.xlsx');
+  await expect(page.locator('#sheet .note')).toContainText('3 alunos');
+  await page.locator('[data-in="imp-ano"]').evaluateAll(els => els.forEach(s => { s.value = '8'; s.dispatchEvent(new Event('change', {bubbles: true})); }));
+  await page.click('[data-a="imp-go"]');
+  expect(await page.evaluate(() => Object.values(S.turmas).map(t => t.nome + ':' + t.alunos.map(a => a.nome).join('|')).sort())).toEqual(['7A:Ana Lopes|Rui Matos', '7B:Eva Reis', '8.º C:Bruno Sá|Carla Nunes', '8.º D:Duarte Paz']);
+  // c) aviso de erro com o botão da solução
+  await page.evaluate(() => toast('Não consegui ler este ficheiro. Use .xlsx, .xls, .ods ou .csv.', 'bad'));
+  await expect(page.locator('#toast .toast-ac')).toHaveText('Descarregar o modelo');
+  await page.evaluate(() => toast('Não foi possível guardar. Verifique a ligação e tente de novo.', 'bad'));
+  await expect(page.locator('#toast .toast-ac')).toHaveText('Tentar outra vez');
+  await page.click('#toast .toast-ac');
+  await expect(page.locator('#toast')).toBeHidden();
+  await page.evaluate(() => toast('Guardado.'));
+  await expect(page.locator('#toast .toast-ac')).toHaveCount(0);
+});

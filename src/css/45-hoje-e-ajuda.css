@@ -12,3 +12,5 @@ p.ini-nada + .hj-l,.hj-l + p.ini-nada{margin-top:6px}
 /* no telemóvel, com turma escolhida, o nome da turma precisa do espaço: o logótipo sai do topo (o ícone da app já o mostra) */
 @media (max-width:479px){ .top-in .turma-sel ~ * .brand, .top-in:has(.turma-sel) .brand{display:none} .top-in .icon-btn{min-width:40px} }
 .sh-f a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
+/* aviso com o botão da solução */
+#toast .toast-ac{margin-left:10px;padding:6px 12px;min-height:36px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:700;cursor:pointer}
