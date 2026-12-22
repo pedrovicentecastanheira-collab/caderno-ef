@@ -1502,7 +1502,8 @@ table.gt2 td.c:focus-visible{outline:3px solid var(--accent);outline-offset:-3px
 .pj-fs li b::before{content:counter(f) ". "}
 table.fs-t{width:100%}
 table.fs-t th{white-space:normal;vertical-align:bottom;min-width:48px;max-width:72px;line-height:1.15}
-table.fs-t th span{font-size:10.5px;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+table.fs-t th span{font-size:10.5px;text-transform:none;letter-spacing:0;overflow-wrap:normal;word-break:normal}
+table.fs-t th{padding-left:2px;padding-right:2px}
 table.fs-t td.nm{white-space:normal;line-height:1.2}
 table.fs-t td.nm .link{font-size:14px;padding:0;min-height:44px}
 table.fs-t td{text-align:center}
@@ -6323,7 +6324,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '760a970f';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '60135bef';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -9980,14 +9981,59 @@ const FS_TEC = [
       ['Pernas fletidas', 'Pernas esticadas, com os joelhos em extensão.'],
       ['Baixa o tronco às pernas em vez de subir as pernas', 'Sobe as pernas até às mãos, com o tronco quase direito.'],
       ['Fecha tarde, ou não abre', 'Fecha antes do ponto mais alto e abre logo a seguir.']]}, FS_REC]}];
+// plinto com reuther: rolamento no plinto longitudinal e roda
+const FS_RCH = {n:'Chamada no reuther', c:'Pré-chamada para chegar a pés juntos à parte mais alta do reuther, perto do plinto, e sair logo, com os braços a subir à frente.', e:[
+  ['Chama a um pé ou com os pés afastados', 'Faz um pequeno salto antes e chega ao reuther com os dois pés juntos.'],
+  ['Pés no início do reuther, longe do plinto', 'Acerta os pés na parte mais alta do reuther, perto do plinto.'],
+  ['Para no reuther, sem impulsão', 'Toca e sai logo: o reuther é para saltar, não para parar.']]};
+const FS_REC2 = {n:'Receção', c:'Chega ao colchão a pés juntos, flete os joelhos para amortecer e fica em equilíbrio, em posição de sentido.', e:[
+  ['Cai desequilibrado e dá passos', 'Amortece fletindo os joelhos e olha em frente.'],
+  ['Cai com as pernas esticadas, sem amortecer', 'Dobra os joelhos ao tocar no colchão.']]};
+FS_TEC.push(
+  {id:'rol', nome:'Rolamento no plinto longitudinal', ap:true, re:/cambalhota à frente no plinto/i, fases:[FS_CORR, FS_RCH,
+    {n:'Apoio e rolamento', c:'Mãos à largura dos ombros no início do plinto; a bacia sobe bem acima dos ombros; queixo ao peito e rola sobre a nuca e as costas, enrolado e a direito.', e:[
+      ['Bacia baixa: não consegue rolar', 'Empurra o reuther com força para a bacia subir acima dos ombros.'],
+      ['Apoia a cabeça (a testa) no plinto', 'Queixo ao peito: rolas sobre a nuca, nunca sobre a cabeça.'],
+      ['Mãos longe ou muito afastadas', 'Mãos à largura dos ombros, logo no início do plinto.'],
+      ['Desenrola a meio e sai da direção', 'Fica enrolado, com os joelhos junto ao peito, em linha reta.']]},
+    {n:'Saída e receção', c:'No fim do plinto, desce a pés juntos para o colchão, sem parar, em equilíbrio e em posição de sentido.', e:[
+      ['Para sentado no plinto (perde a fluidez)', 'Continua o rolamento até ao fim e desce logo, sem parar.'],
+      ['Cai sentado ou de costas', 'Leva os calcanhares às nádegas e os braços à frente para te pores de pé.'],
+      ['Cai desequilibrado e dá passos', 'Amortece fletindo os joelhos e olha em frente.']]}]},
+  {id:'rod', nome:'Roda no plinto', ap:true, re:/^Roda\b/i, fases:[FS_CORR, FS_RCH,
+    {n:'Primeiro voo e apoio', c:'Voo curto com o corpo em extensão; apoio alternado das mãos no plinto (uma e depois a outra), com o corpo a rodar de lado e as pernas afastadas por cima da cabeça.', e:[
+      ['Apoia as duas mãos ao mesmo tempo', 'Primeiro uma mão, depois a outra, como na roda no solo.'],
+      ['Corpo dobrado pela anca: as pernas não passam por cima', 'Pernas esticadas e afastadas a passar por cima da cabeça.'],
+      ['Braços fletidos no apoio', 'Braços esticados e firmes no plinto.']]},
+    {n:'Segundo voo', c:'Impulsão dos braços no plinto para um segundo voo, com o corpo em extensão e na mesma linha.', e:[
+      ['Sai sem impulsão dos braços: escorrega do plinto', 'Empurra o plinto com as mãos para voar.'],
+      ['Sai da linha da roda', 'Mãos e pés no mesmo plano, como se rodasses numa parede.']]},
+    FS_REC2]},
+  {id:'qfa', nome:'Queda facial', extra:true, fases:[FS_CORR, FS_CHAM,
+    {n:'Voo', c:'Voo com o corpo estendido e alinhado, a inclinar-se devagar para a frente até ficar na horizontal.', e:[
+      ['Corpo dobrado pela anca', 'Contrai a barriga e os glúteos: corpo direito como uma tábua.'],
+      ['Roda demais e vai cair de cabeça', 'Salta mais para cima e menos para a frente; olha para o colchão.'],
+      ['Não chega à horizontal e cai de joelhos', 'Inclina o corpo à frente logo depois da chamada, sempre esticado.']]},
+    {n:'Queda facial', c:'Chega de frente ao colchão alto (fofo), com o corpo estendido; as mãos e os antebraços tocam primeiro e amortecem, com a cabeça levantada.', e:[
+      ['Cai com os braços esticados e bloqueados', 'Braços dobrados, a amortecer como numa flexão.'],
+      ['Bate com a cara ou o peito primeiro', 'Cabeça levantada e mãos à frente da cara.'],
+      ['Cai com o corpo dobrado (joelhos primeiro)', 'Corpo esticado: toca no colchão todo ao mesmo tempo.']]}]});
 const FS_MATS = [ATL_ALT, 'Atletismo', TRAMP];
 const FSD = {};
 // técnica de uma competência: as do salto em altura pelo texto; as do minitrampolim só se forem do minitrampolim
+// (as do plinto, só nos saltos com reuther; a queda facial é uma proposta do Caderno EF, sem competência própria)
 function fsTecOf(m, c) {
-  if (!c || !FS_MATS.includes(m)) return null; const tx = c.txt || '', mini = /minitrampolim/i.test((c.ctx || '') + ' ' + tx);
-  return FS_TEC.find(T => (T.alt ? !mini : mini) && T.re.test(tx)) || null;
+  if (!c || !FS_MATS.includes(m)) return null; if (c.extra) return FS_TEC.find(T => T.id === c.extra) || null;
+  const tx = c.txt || '', mini = /minitrampolim/i.test((c.ctx || '') + ' ' + tx), tipo = mini ? 'mini' : m === TRAMP ? 'ap' : 'alt';
+  return FS_TEC.find(T => !T.extra && (T.alt ? 'alt' : T.ap ? 'ap' : 'mini') === tipo && T.re.test(tx)) || null;
 }
-const fsTecs = (ciclo, m) => FS_MATS.includes(m) ? compsOf(ciclo, m).map(c => ({c, T:fsTecOf(m, c)})).filter(x => x.T) : [];
+const FS_QF = {id:'X-qf', k:'', n:'', extra:'qfa', txt:'Salto com queda facial no minitrampolim (proposta do Caderno EF).'};
+function fsTecs(ciclo, m) {
+  if (!FS_MATS.includes(m)) return []; const xs = compsOf(ciclo, m).map(c => ({c, T:fsTecOf(m, c)})).filter(x => x.T);
+  if (m === TRAMP && xs.some(x => !x.T.alt && !x.T.ap)) xs.push({c:FS_QF, T:fsTecOf(m, FS_QF)});
+  return xs;
+}
+const fsComp = (ciclo, m, id) => { const x = fsTecs(ciclo, m).find(y => y.c.id === id); return x ? x.c : compsOf(ciclo, m).find(c => c.id === id); };
 const fsRec = (v, aid, m, id) => ((((v.fs || {})[aid] || {})[m] || {})[id]) || null;
 function fsSet(t, p, aid, m, c, i, s, e) {
   const v = avalOf(t.id, p), T = fsTecOf(m, c); if (!T) return;
@@ -9997,7 +10043,7 @@ function fsSet(t, p, aid, m, c, i, s, e) {
   if (!Object.keys(b).length) delete a[m]; if (!Object.keys(a).length) delete v.fs[aid];
   touchAval(v);
   // todas as fases certas: a competência fica assinalada (os erros não a retiram: isso decide o professor)
-  if (T.fases.every((f, j) => r.s[j] === 1) && !domina(v, aid, m, c)) { tickSet(t, p, aid, m, id => id === c.id, true); toast(`${T.nome}: todas as fases certas, competência assinalada.`); }
+  if (!c.extra && T.fases.every((f, j) => r.s[j] === 1) && !domina(v, aid, m, c)) { tickSet(t, p, aid, m, id => id === c.id, true); toast(`${T.nome}: todas as fases certas, competência assinalada.`); }
 }
 // o que corrigir: uma linha por fase marcada a corrigir, com a correção do erro escolhido ou, sem erro, o critério
 function fsCorrige(t, p, al, m) {
@@ -10011,9 +10057,9 @@ const fsN = (r, T) => ({ok:T.fases.filter((f, i) => r && r.s[i] === 1).length, x
 
 /* folha de um aluno: fase a fase, certo ou a corrigir, com o erro e a correção */
 function sheetFases() {
-  const t = turma(), al = (t.alunos || []).find(x => x.id === FSD.aid), c = compsOf(t.ciclo, FSD.m).find(x => x.id === FSD.id), T = fsTecOf(FSD.m, c); if (!al || !T) return;
+  const t = turma(), al = (t.alunos || []).find(x => x.id === FSD.aid), c = fsComp(t.ciclo, FSD.m, FSD.id), T = fsTecOf(FSD.m, c); if (!al || !T) return;
   const r = fsRec(avalOf(t.id, FSD.p), al.id, FSD.m, c.id) || {s:[], e:[]};
-  const body = `<div class="fs-sh"><p class="hint" style="margin:0">Marque cada fase. Em «A corrigir», escolha o erro que viu: aparece a correção para dizer a ${esc(al.nome.split(' ')[0])}. Com todas as fases certas, a competência ${esc(c.k + c.n)} fica assinalada.</p>
+  const body = `<div class="fs-sh"><p class="hint" style="margin:0">Marque cada fase. Em «A corrigir», escolha o erro que viu: aparece a correção para dizer a ${esc(al.nome.split(' ')[0])}. ${c.extra ? 'Esta técnica é uma proposta do Caderno EF: serve para corrigir e não conta para o nível.' : `Com todas as fases certas, a competência ${esc(c.k + c.n)} fica assinalada.`}</p>
     ${T.fases.map((f, i) => { const s = r.s[i];
       return `<div class="fs-f${s === 1 ? ' ok' : s === 0 ? ' no' : ''}"><div class="fs-h"><span class="fs-i" aria-hidden="true">${i + 1}</span><b>${esc(f.n)}</b></div>
         <p class="fs-c">${esc(f.c)}</p>
@@ -10052,7 +10098,7 @@ function fsAbrir(m, id, aid, p, back) { Object.assign(FSD, {m, id, aid, p, back}
   const {c, T} = xs.find(x => x.c.id === O.fsc);
   const nx = T.fases.map((f, i) => als.filter(al => { const r = fsRec(v, al.id, O.m, c.id); return r && r.s[i] === 0; }).length), mx = Math.max(...nx);
   let b = `<div class="form obs"><div class="chips">${O.ms.map(m => `<button class="chip ${m === O.m ? 'on' : ''}" data-a="obs-m" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('')}</div>
-    <div class="chips">${xs.map(x => `<button class="chip ${x.c.id === O.fsc ? 'on' : ''}" data-a="fs-tec" data-id="${x.c.id}">${esc(x.T.nome)} <span class="muted small">${x.c.k}${x.c.n}</span></button>`).join('')}</div>
+    <div class="chips">${xs.map(x => `<button class="chip ${x.c.id === O.fsc ? 'on' : ''}" data-a="fs-tec" data-id="${x.c.id}">${esc(x.T.nome)} <span class="muted small">${x.c.extra ? 'proposta' : x.c.k + x.c.n}</span></button>`).join('')}</div>
     <p class="hint" style="margin:0">Toque: ✓ certo → ✗ a corrigir → vazio. Toque no nome do aluno para escolher o erro e ver a correção.</p>
     <div class="tbl-wrap"><table class="obs-t fs-t"><thead><tr><th class="l">Aluno</th>${T.fases.map((f, i) => `<th title="${esc(f.c)}">${i + 1}<span>${esc(f.n)}</span>${nx[i] ? `<em class="fs-nx${nx[i] === mx ? ' top' : ''}">✗ ${nx[i]}</em>` : ''}</th>`).join('')}</tr></thead><tbody>${als.map(al => { const r = fsRec(v, al.id, O.m, c.id) || {s:[]};
       return `<tr><td class="l nm"><button class="link" data-a="fs-al" data-m="${esc(O.m)}" data-id="${c.id}" data-aid="${esc(al.id)}" data-src="obs">${esc(nome2(al.nome))}</button></td>${T.fases.map((f, i) => { const s = r.s[i], st = s === 1 ? 'ok' : s === 0 ? 'no' : '';
@@ -10070,26 +10116,31 @@ function fsModoBtn(tem, on) {
 }
 
 /* projetar: as fases da técnica, por baixo do vídeo da Demonstração */
+const fsPjHtml = T => `<section class="pj-fs" aria-label="Fases do salto"><h2>${esc(T.nome)}: as fases do salto</h2><ol>${T.fases.map(f => `<li><b>${esc(f.n)}</b><span>${esc(f.c)}</span></li>`).join('')}</ol></section>`;
 { const _pr = projRender; projRender = function () {
+  if (PROJ.sec === 'fs') { const el = $('#proj'), t = turma(), c = t && fsComp(t.ciclo, FSD.pm, FSD.pid), T = fsTecOf(FSD.pm, c); if (!el) return; if (!T) { PROJ.sec = 'crono'; _pr.apply(this, arguments); return; }
+    el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['eq', 'Equipas'], ['vid', 'Demonstração']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b pj-col">${fsPjHtml(T)}</div>`;
+    return; }
   _pr.apply(this, arguments); if (PROJ.sec !== 'vid' || !VID.m || !VID.c) return;
   const t = turma(), c = t && compsOf(t.ciclo, VID.m).find(x => x.id === VID.c), T = fsTecOf(VID.m, c), b = $('#proj .pj-b'); if (!T || !b || b.querySelector('.pj-fs')) return; b.classList.add('pj-col');
-  b.insertAdjacentHTML('beforeend', `<section class="pj-fs" aria-label="Fases do salto"><h2>${esc(T.nome)}: as fases do salto</h2><ol>${T.fases.map(f => `<li><b>${esc(f.n)}</b><span>${esc(f.c)}</span></li>`).join('')}</ol></section>`);
+  b.insertAdjacentHTML('beforeend', fsPjHtml(T));
 }; }
 
 Object.assign(A, {
   'fs-al': el => { const src = el.dataset.src, t = turma();
     const p = src === 'comp' ? UI.p : periodOf(UI.obs.d);
     fsAbrir(el.dataset.m, el.dataset.id, el.dataset.aid, p, src === 'comp' ? 'grelha' : src === 'obs' ? 'obs-fases' : 'obs'); },
-  'fs-s': el => { const t = turma(), c = compsOf(t.ciclo, FSD.m).find(x => x.id === FSD.id), i = +el.dataset.i, v = +el.dataset.v, r = fsRec(avalOf(t.id, FSD.p), FSD.aid, FSD.m, FSD.id);
+  'fs-s': el => { const t = turma(), c = fsComp(t.ciclo, FSD.m, FSD.id), i = +el.dataset.i, v = +el.dataset.v, r = fsRec(avalOf(t.id, FSD.p), FSD.aid, FSD.m, FSD.id);
     fsSet(t, FSD.p, FSD.aid, FSD.m, c, i, r && r.s[i] === v ? null : v); sheetFases(); },
-  'fs-e': el => { const t = turma(), c = compsOf(t.ciclo, FSD.m).find(x => x.id === FSD.id), i = +el.dataset.i, j = +el.dataset.j, r = fsRec(avalOf(t.id, FSD.p), FSD.aid, FSD.m, FSD.id);
+  'fs-e': el => { const t = turma(), c = fsComp(t.ciclo, FSD.m, FSD.id), i = +el.dataset.i, j = +el.dataset.j, r = fsRec(avalOf(t.id, FSD.p), FSD.aid, FSD.m, FSD.id);
     fsSet(t, FSD.p, FSD.aid, FSD.m, c, i, undefined, r && r.e[i] === j ? null : j); sheetFases(); },
   'fs-fim': () => { if (FSD.back === 'grelha') { closeSheet(); gRefresh(); }
     else { if (FSD.back === 'obs-fases') UI.obs.modo = 'fases'; obsRender(true); } },
   'fs-tec': el => { UI.obs.fsc = el.dataset.id; obsRender(); },
-  'fs-cell': el => { const t = turma(), O = UI.obs, p = periodOf(O.d), c = compsOf(t.ciclo, O.m).find(x => x.id === O.fsc), i = +el.dataset.i, r = fsRec(avalOf(t.id, p), el.dataset.aid, O.m, O.fsc), s = r ? r.s[i] : null;
+  'fs-cell': el => { const t = turma(), O = UI.obs, p = periodOf(O.d), c = fsComp(t.ciclo, O.m, O.fsc), i = +el.dataset.i, r = fsRec(avalOf(t.id, p), el.dataset.aid, O.m, O.fsc), s = r ? r.s[i] : null;
     fsSet(t, p, el.dataset.aid, O.m, c, i, s === 1 ? 0 : s === 0 ? null : 1); obsRender(); },
-  'fs-proj': el => { const m = el.dataset.m || FSD.m, id = el.dataset.id || FSD.id, t = turma(), c = compsOf(t.ciclo, m).find(x => x.id === id); if (!c) return;
+  'fs-proj': el => { const m = el.dataset.m || FSD.m, id = el.dataset.id || FSD.id, t = turma(), c = fsComp(t.ciclo, m, id); if (!c) return;
+    if (c.extra) { FSD.pm = m; FSD.pid = id; projAbrir('fs'); return; }
     VID.m = m; VID.k = c.k; VID.c = c.id; projAbrir('vid'); }
 });
 
