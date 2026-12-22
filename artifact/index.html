@@ -1500,6 +1500,29 @@ table.fs-t td{text-align:center}
 .sec-erro{border-color:var(--bad)} .sec-erro p{margin:4px 0 0}
 #upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #upd span{flex:1;font-size:14px} #upd .icon-btn{color:var(--surface)}
+/* Modo simples e «Mais ferramentas» */
+.fr-sw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.fr-sw input,.fr-li input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.fr-sw > span{display:flex;flex-direction:column;gap:2px}
+.fr-li{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:48px}
+.fr-li .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fr-li .meta{font-size:13px;color:var(--muted)}
+.fr-todas .fr-li{opacity:.6}
+.fr-conv{border-color:var(--accent)}
+/* «Hoje», passo seguinte na aula e ajuda */
+.hj-l{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.nowc .hj-l{margin-top:10px}
+p.ini-nada + .hj-l,.hj-l + p.ini-nada{margin-top:6px}
+.hj-r{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:6px 10px;min-height:44px}
+.hj-t{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-s{font-size:13px;font-weight:600} .hj-s.nx{color:var(--warn,#B45309)} .hj-s.ok{color:var(--ok)}
+.ma-next{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 0;background:linear-gradient(to top,var(--bg,var(--surface)) 70%,transparent)}
+.aj-b{font-weight:700;font-size:18px}
+.aj-o{font-size:16px;margin:0 0 8px} .aj ul{margin:0 0 10px;padding-left:20px} .aj li{margin:4px 0}
+.vazio-ac{border-color:var(--accent)} .vazio-ac p{margin:4px 0 10px}
+/* no telemóvel, com turma escolhida, o nome da turma precisa do espaço: o logótipo sai do topo (o ícone da app já o mostra) */
+@media (max-width:479px){ .top-in .turma-sel ~ * .brand, .top-in:has(.turma-sel) .brand{display:none} .top-in .icon-btn{min-width:40px} }
+.sh-f a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
 </style>
 
 <style>body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--surface)}</style>
@@ -1869,6 +1892,7 @@ function render() {
       ts.map(x => `<option value="${esc(x.id)}"${x.id === t.id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('') + '<option value="__new">+ Nova turma…</option></select></div>';
     top += `<select class="perchip" data-in="per-sel" aria-label="Período">${CFG.per.slice(0, CFG.nper).map((_, i) => `<option value="${i + 1}"${UI.p === i + 1 ? ' selected' : ''}>${perLabel(i + 1)}</option>`).join('')}</select>`;
   } else top += '<span style="flex:1"></span>';
+  top += `<button class="icon-btn aj-b" data-a="ajuda" aria-label="Ajuda sobre este ecrã" title="Ajuda sobre este ecrã">?</button>`;
   top += `<button class="icon-btn gear${UI.tab === 'defs' ? ' on' : ''}" data-a="tab" data-t="defs" aria-label="Definições" title="Definições">${IC.defs}</button>`;
   morph($('#top'), '<div class="wrap top-in">' + top + '</div>');
   document.documentElement.style.setProperty('--top-h', $('#top').offsetHeight + 'px');
@@ -1935,7 +1959,7 @@ function vAulas(t) {
   const all = aulasOf(t.id); const num = {}; all.forEach((a, i) => num[a.id] = i + 1);
   const list = all.filter(a => periodOf(a.data) === UI.p).reverse();
   const nAl = (t.alunos || []).length;
-  let h = `<div class="stack">${vHoje()}<div class="btn-row"><button class="btn primary" data-a="aula-new">+ Registar aula</button><button class="btn" data-a="tools">Ferramentas</button><button class="btn" data-a="modo-aluno">Modo aluno</button><button class="btn" data-a="proj">Projetar</button></div>`;
+  let h = `<div class="stack">${vHoje()}<div class="btn-row"><button class="btn primary" data-a="aula-new">+ Registar aula</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="modo-aluno">Modo aluno</button><button class="btn" data-a="proj">Projetar</button></div>`;
   h += `<div class="seg block" role="group" aria-label="Vista">${[['lista', 'Lista de aulas'], ['cal', 'Calendário do ano']].map(([k, n]) => `<button data-a="aview" data-k="${k}" class="${(UI.aview || 'lista') === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (UI.aview === 'cal') return h + vCalendario(t) + '</div>';
   const al = nAl ? alertsOf(t, UI.p) : [];
@@ -2310,6 +2334,7 @@ function vGrelha(t) {
   let h = '';
   if (FOCUS && S.aulas[FOCUS]) { const a = S.aulas[FOCUS]; h += `<div class="note">A avaliar a aula de <b>${esc(fmtDate(a.data))}</b>${(a.materias || []).length ? ': ' + esc(a.materias.join(', ')) : ' (sem matérias marcadas)'}. Registe também +/− de participação. <button class="link" data-a="g-unfocus">Ver o período todo</button></div>`; }
   h += gToolbar(!FOCUS);
+  if (als.length && !matsOf(t, c.p).length) h += `<div class="card vazio-ac"><b>Ainda não há matérias neste período.</b><p class="small">Escolha as matérias que vai avaliar: aparecem como colunas na grelha.</p><button class="btn primary" data-a="mats-per">Escolher as matérias</button></div>`;
   if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar. O título da coluna tem mais opções.</p>`;
   const lay = gLayout();
   if (!als.length) return h + `<div class="card empty">${ART}<h3>${UI.todo ? 'Tudo avaliado' : 'Sem alunos'}</h3><p>${UI.todo ? 'Não há alunos com avaliações em falta nas colunas já começadas.' : 'Adicione alunos à turma.'}</p></div>`;
@@ -2546,8 +2571,8 @@ function sheetAula(a) {
     ${paBox(a)}
     ${papeisAulaHtml(a)}
     ${reflHtml(a)}
-    <button class="btn block" data-a="obs-open">Observar competências nesta aula (✓ / ✗)</button>
-    <button class="btn block" data-a="aula-aval">Avaliar nesta aula: níveis e registos +/−</button>
+    <button class="btn block" data-a="obs-open">Observar nesta aula (✓ / ✗)</button>
+    <button class="btn block" data-a="aula-aval">Avaliar nesta aula (níveis e +/−)</button>
     <div class="field"><div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">Presenças</span><button class="link" data-a="d-allp">Todos presentes</button></div>
     <div class="legend">${PS.map(k => `<span><b>${k}</b> ${PSN[k]}</span>`).join('')}</div>
     <div class="list">${alunosOf(t).map(al => { const s = a.presencas[al.id] || 'P'; return `<div class="pr"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="ps" role="group" aria-label="Presença de ${esc(al.nome)}">${PS.map(k => `<button class="${k} ${s === k ? 'on' : ''}" data-a="d-pres" data-aid="${esc(al.id)}" data-s="${k}" title="${PSN[k]}" aria-pressed="${s === k}">${k}</button>`).join('')}</span></div>`; }).join('') || '<div class="empty">Sem alunos na turma.</div>'}</div></div>
@@ -3996,14 +4021,14 @@ function slotsAgora() {
 function vInicio() {
   const ts = Object.values(S.turmas).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', {numeric:true})), p = UI.p, hr = new Date().getHours();
   let h = `<div class="stack"><div class="hello"><div class="eyebrow">${esc(fmtDate(today(), {weekday:'long', day:'numeric', month:'long'}))} · ${esc(perLabel(p, true))}</div><h1>${hr < 13 ? 'Bom dia' : hr < 20 ? 'Boa tarde' : 'Boa noite'}${CFG.prof ? ', ' + esc(CFG.prof.split(' ')[0]) : ''}</h1></div>`;
-  h += iniCopiaAv() + vWizHorario();
+  h += iniCopiaAv() + iniSimplesAv() + vWizHorario();
   // Agora e a seguir
   h += '<!--S:agora-->';
   // na primeira aula do cartão: entrar no modo pavilhão e observar (se a turma escolhida já tiver alunos)
   const extra = turma() && (turma().alunos || []).length ? '<button class="btn primary" data-a="pv-open">Pavilhão</button><button class="btn" data-a="obs-rapida">Observar</button>' : '';
-  const {cur, next, all} = slotsAgora(), slot = (x, lbl, prim) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row">${prim ? extra : ''}<button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button><button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
-  if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora', true) : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula', !cur) : ''}${all.length > (cur ? 1 : 0) + (next ? 1 : 0) ? `<p class="hint" style="margin:0">Hoje: ${all.map(x => esc(x.h + ' ' + x.t.nome)).join(' · ')}</p>` : ''}</div>`;
-  else h += `<p class="ini-nada">${all.length ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>'}</p>`;
+  const {cur, next, all} = slotsAgora(), slot = (x, lbl, prim) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row"><button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button>${prim ? extra : ''}<button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
+  if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora', true) : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula', !cur) : ''}${vHojeLista(all)}</div>`;
+  else h += vHojeLista(all) + `<p class="ini-nada">${all.length ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>'}</p>`;
   // Turmas: avaliação e assiduidade
   h += '<!--S:agenda-->' + (typeof vAgendaIni === 'function' ? vAgendaIni() : '');
   h += '<!--S:semana-->' + (typeof vSemanaIni === 'function' ? vSemanaIni() : '');
@@ -4947,7 +4972,7 @@ function obsRender(open) {
     if (al) { const l = (lvOf(v, al.id, O.m) || {}).l;
       b += `<div class="obs-nav"><button class="icon-btn" data-a="obs-al" data-d="-1" aria-label="Aluno anterior"${i <= 0 ? ' disabled' : ''}>‹</button>${avatar(al, 'sm')}<select data-in="obs-al" aria-label="Aluno">${als.map(x => `<option value="${esc(x.id)}"${x.id === al.id ? ' selected' : ''}>${esc(x.num ?? '')} · ${esc(x.nome)}</option>`).join('')}</select>${l ? `<span class="lvpill ${GLV[l]}">${l}</span>` : ''}<button class="icon-btn" data-a="obs-al" data-d="1" aria-label="Aluno seguinte"${i >= als.length - 1 ? ' disabled' : ''}>›</button></div>
         ${(() => { const so = semObs(t, p, O.m).filter(x => x.al.id !== al.id).slice(0, 4); return so.length ? `<div class="obs-falta"><span class="small muted">Há mais tempo sem observação:</span>${so.map(x => `<button class="chip" data-a="obs-ir" data-id="${esc(x.al.id)}">${esc(nome2(x.al.nome))} · ${x.n} aulas</button>`).join('')}</div>` : ''; })()}
-        <p class="hint" style="margin:0">Marque as competências que ${esc(al.nome.split(' ')[0])} já domina: o nível sobe à medida que marca (metade de um nível dá PI, PE ou PA; todas dão I, E ou A). </p>
+        <p class="hint" style="margin:0">Assinale as competências que ${esc(al.nome.split(' ')[0])} já domina: o nível sobe à medida que marca (metade de um nível dá PI, PE ou PA; todas dão I, E ou A). </p>
         <div class="cl obs-cl">${checkList(t.ciclo, O.m, tksOf(v, al.id, O.m), evMap(v, al.id, O.m), 'obs-tk', 'obs-all')}</div>`; }
   } else {
     if (!O.k) O.k = nivelTurma(t, O.m); let xs = cs.filter(c => c.k === O.k); if (!xs.length) { O.k = 'I'; xs = cs.filter(c => c.k === 'I'); }
@@ -5385,16 +5410,16 @@ function vModoAula(t) {
         ${P.dif && P.dif.m ? (() => { const {g} = difGrupos(t, a, P.dif.m); return `<div class="dif">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="dif-g ${AIG[k]}"><b>${DGN[k]} (${g[k].length})</b><div class="dif-n">${g[k].map(al => `<span>${esc(nome2(al.nome))}</span>`).join('')}</div>${ex ? `<p class="small" style="margin:0"><b>${esc(ex.nome)}</b> · ${esc(ex.crit || '')}</p>` : '<p class="small muted" style="margin:0">Tarefa por escolher.</p>'}</div>`; }).join('')}</div>`; })() : ''}
         ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}</div>`;
     } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty"><h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
-    h += `<div class="btn-row"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button></div>`;
+    h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button></div>`;
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
     const sg = pvSaude(t), sgIds = new Set(sg.map(al => al.id));
-    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar no quadro</button><button class="btn" data-a="vd-open">Mostrar aos alunos</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Sair do modo pavilhão' : 'Modo pavilhão'}</button></div>
+    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar</button><button class="btn" data-a="vd-open">Demonstração</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Sair do modo pavilhão' : 'Modo pavilhão'}</button></div>
       <div class="sec-h"><h2>Presenças</h2><span class="small muted">${PSCY.filter(k => c[k]).map(k => `${c[k]} ${(c[k] === 1 ? PSL1 : PSLN)[k]}`).join(' · ')} · <button class="link" data-a="ma-allp">Todos presentes</button></span></div>
       <p class="hint" style="margin:-4px 0 0">Toque no aluno para mudar: presente → falta → atraso → sem material → dispensado.</p>
       <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${sgIds.has(al.id) ? '<i class="pv-sg" aria-label="Atenção à saúde">!</i>' : ''}${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
       ${papeisAulaHtml(a)}
-      <div class="btn-row"><button class="btn primary" data-a="ma-st" data-k="depois">Terminar a aula ›</button></div>`;
+      <div class="btn-row ma-next"><button class="btn primary" data-a="ma-st" data-k="depois">Terminar a aula ›</button></div>`;
   } else {
     if (!a.sumario) { const s = sumDoPlano(a); if (s) { a.sumario = s; maSave(a); } }
     const R = a.refl || {};
@@ -5405,7 +5430,7 @@ function vModoAula(t) {
       <div class="field"><label for="ma-ok">O que resultou?</label><textarea id="ma-ok" data-in="ma-rf" data-k="ok" rows="2">${esc(R.ok || '')}</textarea></div>
       <div class="field"><span class="lbl">Tempo em atividade motora</span><div class="seg block">${[30, 50, 70, 90].map(x => `<button data-a="ma-act" data-v="${x}" class="${R.act === x ? 'on' : ''}">${x < 90 ? '≈' + x : '≥90'}%</button>`).join('')}</div></div>
       <div class="field"><label for="ma-mud">O que mudo na próxima aula?</label><textarea id="ma-mud" data-in="ma-rf" data-k="mud" rows="2" placeholder="Aparece no início da próxima aula desta matéria.">${esc(R.mud || '')}</textarea></div></div>
-      <div class="btn-row"><button class="btn" data-a="ma-aval">Avaliar nesta aula (níveis e +/−)</button><button class="btn primary" data-a="ma-sair">Concluir</button></div>`;
+      <div class="btn-row ma-next"><button class="btn" data-a="ma-aval">Avaliar nesta aula (níveis e +/−)</button><button class="btn primary" data-a="ma-sair">Concluir</button></div>`;
   }
   return h + '</div>';
 }
@@ -6333,7 +6358,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '30b75cb2';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'de8f639a';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -8173,7 +8198,7 @@ Object.assign(A, {
     i.click(); },
   'vd-del': el => { if (!armed(el, 'Retirar?')) return; delete (CFG.vids || {})[vidKey(VID.m, VID.c)]; Store.save('cfg', CFG); projRender(); }
 });
-// entrada na aula: «Mostrar aos alunos»
+// entrada na aula: «Demonstração»
 // ao sair da apresentação, larga o vídeo da memória
 { const _ps = A['pj-sair']; A['pj-sair'] = el => { if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; } _ps(el); }; }
 /* ---------- aula no pavilhão (ecrã inteiro, uma mão) e avaliação por voz ---------- */
@@ -10037,7 +10062,7 @@ function sheetFases() {
         <div class="seg fs-s" role="group" aria-label="${esc(f.n)}"><button data-a="fs-s" data-i="${i}" data-v="1" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}">✓ Certo</button><button data-a="fs-s" data-i="${i}" data-v="0" class="${s === 0 ? 'on' : ''}" aria-pressed="${s === 0}">✗ A corrigir</button></div>
         ${s === 0 ? `<div class="fs-e">${f.e.map(([e], j) => `<button class="chip${r.e[i] === j ? ' on' : ''}" data-a="fs-e" data-i="${i}" data-j="${j}" aria-pressed="${r.e[i] === j}">${esc(e)}</button>`).join('')}</div>
           ${r.e[i] != null ? `<p class="fs-d"><b>Diga ao aluno:</b> «${esc(f.e[r.e[i]][1])}»</p>` : ''}` : ''}</div>`; }).join('')}</div>`;
-  const foot = `<button class="btn" data-a="fs-proj">Mostrar aos alunos</button><button class="btn primary" data-a="fs-fim">Feito</button>`;
+  const foot = `<button class="btn" data-a="fs-proj">Projetar as fases</button><button class="btn primary" data-a="fs-fim">Feito</button>`;
   const tit = `${T.nome} · ${nome2(al.nome)}`;
   if ($('#sheet').hidden || !$('#sheet .fs-sh')) openSheet(tit, body, foot); else { const el = $('#sheet .sh-b'), y = el ? el.scrollTop : 0; updSheet(body, foot); if (el) el.scrollTop = y; }
 }
@@ -10076,7 +10101,7 @@ function fsAbrir(m, id, aid, p, back) { Object.assign(FSD, {m, id, aid, p, back}
         return `<td><button class="ob ${st} on" data-a="fs-cell" data-aid="${esc(al.id)}" data-i="${i}" aria-label="${esc(al.nome)}, ${esc(f.n)}: ${st === 'ok' ? 'certo' : st === 'no' ? 'a corrigir' : 'por observar'}">${st === 'ok' ? '✓' : st === 'no' ? '✗' : ''}</button></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>
     <ol class="obs-leg small">${T.fases.map(f => `<li><b>${esc(f.n)}</b> ${esc(f.c)}</li>`).join('')}</ol>
     ${mx ? `<p class="fs-top small"><b>A fase com mais erros é a ${esc(T.fases[nx.indexOf(mx)].n.toLowerCase())}</b> (${mx} ${mx === 1 ? 'aluno' : 'alunos'}). Pode trabalhá-la com a turma toda.</p>` : ''}</div>`;
-  const foot = `<button class="btn" data-a="fs-proj" data-m="${esc(O.m)}" data-id="${c.id}">Mostrar aos alunos</button><button class="btn primary" data-a="obs-done">Feito</button>`;
+  const foot = `<button class="btn" data-a="fs-proj" data-m="${esc(O.m)}" data-id="${c.id}">Projetar as fases</button><button class="btn primary" data-a="obs-done">Feito</button>`;
   if (open) openSheet('Observar · ' + fmtDate(O.d, {day:'numeric', month:'short'}), b, foot); else { const el = $('#sheet .sh-b'), y = el ? el.scrollTop : 0; updSheet(b, foot); if (el) el.scrollTop = y; }
   if (typeof obBarra === 'function') obBarra('fases'); fsModoBtn(true, true);
 }; }
@@ -10137,6 +10162,105 @@ function relLinhasFases(h, t, p, al) {
     h = h.slice(0, e + 12) + `<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b></div>${bl}</div>` + h.slice(e + 12); });
   return h;
 }; }
+/* ---------- modo simples: só o essencial à vista; o resto liga-se em «Mais ferramentas» ---------- */
+// Com o modo simples, as ferramentas abaixo ficam escondidas até o professor as ligar (⚙ › Mais › Mais ferramentas).
+// Esconde-se só a entrada (o botão); os dados ficam como estão e voltam a aparecer ao ligar a ferramenta.
+// Instalações novas começam em modo simples; quem já usava a app recebe um convite no Início e escolhe.
+const FERR = [
+  ['fases', 'Fases do salto', 'Salto em altura, minitrampolim e plinto divididos em fases, com o erro e a correção.', ['.fs-ab', '[data-a="ob-modo"][data-k="fases"]', '[data-a="fs-proj"]']],
+  ['proj', 'Projetar', 'Cronómetro, estações, equipas e demonstrações em ecrã grande.', ['[data-a="proj"]', '[data-a="vd-open"]']],
+  ['pav', 'Aula no pavilhão', 'A aula em ecrã inteiro, com botões grandes.', ['[data-a="pv-open"]']],
+  ['varios', 'Aplicar a vários', 'O mesmo registo a vários alunos de uma vez.', ['[data-a="av-open"]']],
+  ['oc', 'Ocorrências e material', 'Lesões, mal-estar, comportamento e material emprestado.', ['[data-a="oc-open"]', '[data-a="emp-add"]']],
+  ['dif', 'Estações por nível', 'Exercícios diferentes para cada grupo de nível.', ['[data-a="dif-on"]']],
+  ['papeis', 'Papéis na aula', 'Capitão, árbitro, responsável pelo material…', ['[data-a="pa-add"]', '[data-a="pa-pick"]']],
+  ['aluno', 'Modo aluno', 'Autoavaliação, questionários e banco de perguntas no telemóvel do aluno.', ['[data-a="modo-aluno"]', '[data-a="qb-open"]']],
+  ['voz', 'Avaliar por voz', '«Ana, receção, consegue» ditado ao telemóvel.', ['[data-a="vz-mic"]']],
+  ['notasvoz', 'Notas de voz', 'Uma nota gravada na ficha do aluno.', ['[data-a="voz-rec"]']],
+  ['rub', 'Rúbricas', 'Grelhas de critérios próprias, para avaliar e para autoavaliação.', ['[data-a="g-lay"][data-k="rub"]', '[data-a="ki-rub"]']],
+  ['mapa', 'Mapa da turma', 'Mapa de calor das competências que a turma mais precisa de trabalhar.', ['[data-a="g-lay"][data-k="mapa"]']],
+  ['cartoes', 'Cartões', 'Arrastar alunos entre níveis.', ['[data-a="g-lay"][data-k="cartoes"]']],
+  ['pfit', 'Planos de aptidão física', 'Plano individual para quem está fora da zona saudável.', ['[data-a="pfit-new"]']],
+  ['docs', 'Passaportes, desafios e diplomas', 'Documentos extra para os alunos.', ['[data-a="pass-go"]', '[data-a="doc-dipl"]', '[data-a="des-edit"]']],
+  ['qq', 'Quem é quem?', 'Jogo para decorar os nomes pelas fotografias.', ['[data-a="qq-open"]']],
+  ['grupo', 'Partilha com o grupo de EF', 'Partilhar planos e ver o caderno de um colega.', ['[data-a="grupo"]', '[data-a="pkg-exp"]']]
+];
+const simplesOn = () => !!(CFG && CFG.simples);
+const ferrOn = k => !simplesOn() || !!((CFG.ferr || {})[k]);
+// uma regra por ferramenta: escondida quando o corpo tem a classe f-off-<chave>
+(function ferrCss() { const st = document.createElement('style'); st.id = 'ferr-css';
+  st.textContent = FERR.map(([k, , , ss]) => ss.map(s => `body.f-off-${k} ${s}`).join(',') + '{display:none!important}').join('\n'); document.head.appendChild(st); })();
+function ferrAplicar() { if (!CFG) return; FERR.forEach(([k]) => document.body.classList.toggle('f-off-' + k, !ferrOn(k))); document.body.classList.toggle('simples', simplesOn()); }
+{ const _r = render; render = function () { ferrAplicar(); return _r.apply(this, arguments); }; }
+{ const _dc = defaultCfg; defaultCfg = function () { return Object.assign(_dc.apply(this, arguments), {simples:true}); }; }
+
+/* ⚙ › Mais › Mais ferramentas */
+DSECS.push(['ferr', 'Ferramentas', []]);
+DEXTRA.ferr = () => vFerramentas();
+{ const g = DGRUPOS.find(x => x[0] === 'mais'); if (g && !g[2].includes('ferr')) g[2].push('ferr'); }
+function vFerramentas() {
+  const on = simplesOn();
+  return `<div class="sec-h"><h2>Mais ferramentas</h2></div><div class="card form">
+    <label class="fr-sw"><input type="checkbox" data-in="fr-simples"${on ? ' checked' : ''}> <span><b>Modo simples</b><span class="small muted">Mostra só o essencial: aulas, presenças, observar, notas e relatórios. As ferramentas abaixo aparecem quando as ligar.</span></span></label></div>
+    <div class="list fr-l${on ? '' : ' fr-todas'}">${FERR.map(([k, n, d]) => `<label class="li fr-li"><input type="checkbox" data-in="fr-t" data-k="${k}"${ferrOn(k) ? ' checked' : ''}${on ? '' : ' disabled'}> <span class="who"><b>${esc(n)}</b><span class="meta">${esc(d)}</span></span></label>`).join('')}</div>
+    ${on ? '' : '<p class="hint">Com o modo simples desligado, todas as ferramentas aparecem.</p>'}`;
+}
+// convite no Início para quem já usava a app antes do modo simples
+function iniSimplesAv() {
+  if (!CFG || CFG.simples !== undefined || !Object.keys(S.turmas).length) return '';
+  return `<div class="card fr-conv"><b>Quer uma app mais simples?</b><p class="small" style="margin:4px 0 8px">O modo simples mostra só o essencial do dia a dia. As outras ferramentas continuam disponíveis e ligam-se uma a uma em ⚙ › Mais › Mais ferramentas.</p>
+    <div class="btn-row"><button class="btn primary" data-a="fr-sim">Experimentar</button><button class="btn" data-a="fr-nao">Manter como está</button></div></div>`;
+}
+const frGravar = () => { Store.save('cfg', CFG); render(); };
+Object.assign(A, {
+  'fr-sim': () => { CFG.simples = true; frGravar(); toast('Modo simples ligado. Pode ligar ferramentas em ⚙ › Mais › Mais ferramentas.'); },
+  'fr-nao': () => { CFG.simples = false; frGravar(); }
+});
+document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset) return;
+  if (el.dataset.in === 'fr-simples') { CFG.simples = el.checked; frGravar(); }
+  else if (el.dataset.in === 'fr-t') { CFG.ferr = CFG.ferr || {}; if (el.checked) CFG.ferr[el.dataset.k] = true; else delete CFG.ferr[el.dataset.k]; frGravar(); }
+});
+/* ---------- «Hoje» no Início, passo seguinte sempre à mão na aula, e ajuda «?» em cada ecrã ---------- */
+
+/* 1. Hoje: as aulas do dia, o que falta em cada uma e um botão para continuar */
+// Uma linha por turma com aula hoje no horário: «Por registar», «Falta o sumário» ou «Feita».
+function vHojeLista(all) {
+  const vistas = new Set(), xs = all.filter(x => !vistas.has(x.t.id) && vistas.add(x.t.id)); if (!xs.length) return '';
+  return `<div class="hj-l" role="list" aria-label="Aulas de hoje"><span class="eyebrow">Hoje</span>${xs.map(x => { const a = aulasOf(x.t.id).find(y => y.data === today());
+    const [st, cls, bt] = !a ? ['Por registar', 'nx', `<button class="btn sm" data-a="hoje-go" data-id="${esc(x.t.id)}">Registar</button>`]
+      : !(a.sumario || '').trim() ? ['Falta o sumário', 'nx', `<button class="btn sm" data-a="hj-cont" data-id="${esc(x.t.id)}">Continuar</button>`]
+      : ['Feita', 'ok', `<button class="link" data-a="hoje-go" data-id="${esc(x.t.id)}">Abrir</button>`];
+    return `<div class="hj-r" role="listitem"><b class="num-t">${esc(x.h)}</b><span class="hj-t">${esc(x.t.nome)}</span><span class="hj-s ${cls}">${cls === 'ok' ? '✓ ' : ''}${st}</span>${bt}</div>`; }).join('')}</div>`;
+}
+A['hj-cont'] = el => { A['hoje-go'](el); UI.mstep = 'depois'; render(); window.scrollTo(0, 0); };
+
+/* 3. Ajuda: «?» no topo explica o ecrã onde está, em duas ou três frases, e abre o guia */
+const GUIA_URL = 'https://claude.ai/artifact/FudQuJqUmQvAfqrskYesgR';
+const AJUDA = {
+  inicio:['Início', 'O que é para hoje e para esta semana, de todas as turmas.', ['Toque na aula de agora para a abrir; a lista «Hoje» diz o que falta em cada aula.', 'Os avisos em «Atenção» levam ao sítio onde se resolve cada coisa.', '«Personalizar o Início», no fundo, escolhe as secções.'], '5. Organizar o dia'],
+  aulas:['Aulas da turma', 'Registar e planear as aulas desta turma.', ['«+ Registar aula» abre a aula de hoje; com o horário definido, as próximas aulas já aparecem com a matéria.', '«Planear o período» define a ordem das matérias e o número de aulas.'], '2. Cada aula'],
+  'aula-antes':['Aula · Antes', 'O plano da aula: aquecimento, exercícios (ou estações por nível) e retorno à calma.', ['Prepare ou reveja o plano e toque em «Começar a aula».'], '2. Cada aula'],
+  'aula-durante':['Aula · Durante', 'Presenças e observação, com o telemóvel na mão.', ['Todos começam presentes: toque num aluno para marcar falta, atraso, sem material ou dispensado.', '«Observar» regista ✓ ou ✗ nas competências; o nível sobe sozinho.', 'No fim, «Terminar a aula».'], '2. Cada aula'],
+  'aula-depois':['Aula · Depois', 'Sumário e reflexão de 30 segundos.', ['O sumário vem do plano e pode ser editado.', '«Concluir» guarda tudo e volta às aulas.'], '2. Cada aula'],
+  alunos:['Alunos', 'A lista da turma: importar, acrescentar e abrir a ficha de cada aluno.', ['«Importar Excel» aceita o ficheiro exportado pelo programa da escola.', 'Toque num aluno para ver a ficha.'], '1. Começar'],
+  aluno:['Ficha do aluno', 'Tudo sobre um aluno: resumo, competências, evolução, FITescola, assiduidade e histórico.', ['«Relatório» faz o relatório individual para o encarregado de educação.'], '3. Avaliar'],
+  planear:['Planear', 'Avaliação inicial, exercícios, aptidão física e espaços.', ['A avaliação inicial forma os grupos de nível das estações.'], '1. Começar'],
+  avaliar:['Avaliar', 'A turma toda numa grelha: matérias, aptidão física, conhecimentos e atitudes.', ['Toque numa célula para lançar; a nota final calcula-se sozinha.', '«Opções» escolhe o que aparece e os filtros; «?» explica as siglas (NI, PI, I…).', '«Notas» ajusta a nota de uma matéria, com comentário.'], '3. Avaliar'],
+  relatorios:['Relatórios', 'Tudo o que se entrega: pauta, relatórios individuais, documentos e gráficos.', ['«Fecho» diz o que falta antes do fim do período, por ordem.', 'Os documentos saem em PDF (Imprimir / Guardar PDF) ou Excel.'], '4. Relatórios e documentos'],
+  defs:['Definições', 'Escola, turmas, ano letivo, cópias e aparência.', ['«Cópias e dados» liga o Google Drive: faça-o em cada aparelho, com a mesma conta.', '«Mais › Ferramentas» liga ou desliga as ferramentas do modo simples.'], '6. Guardar e proteger os dados']
+};
+function ajudaChave() {
+  if (UI.tab === 'defs') return 'defs'; if (UI.tab === 'avaliar') return 'avaliar'; if (UI.tab === 'relatorios') return 'relatorios';
+  if (UI.tab === 'turma') { const s = UI.tsub || 'aulas'; if (s === 'aula') return 'aula-' + (UI.mstep || 'antes'); if (s === 'alunos') return typeof pageAluno === 'function' && pageAluno() && !WIDE() ? 'aluno' : 'alunos'; return s === 'planear' ? 'planear' : 'aulas'; }
+  return 'inicio';
+}
+function sheetAjuda() {
+  const [tit, o, dicas, sec] = AJUDA[ajudaChave()] || AJUDA.inicio;
+  openSheet(tit, `<div class="aj"><p class="aj-o">${esc(o)}</p><ul>${dicas.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+    <p class="small muted">No guia: secção «${esc(sec)}».</p></div>`,
+    `<a class="btn" href="${GUIA_URL}" target="_blank" rel="noopener">Abrir o guia</a><button class="btn primary" data-a="sh-close">Percebi</button>`);
+}
+A['ajuda'] = () => sheetAjuda();
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
 // Medido num telemóvel lento simulado: no Início, as idades e o cálculo das notas (o mesmo aluno calculado várias vezes
 // no mesmo desenho) estavam entre o que mais pesava. (As datas ficaram mais leves em 01-utils.js.)

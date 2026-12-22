@@ -218,6 +218,7 @@ function vGrelha(t) {
   let h = '';
   if (FOCUS && S.aulas[FOCUS]) { const a = S.aulas[FOCUS]; h += `<div class="note">A avaliar a aula de <b>${esc(fmtDate(a.data))}</b>${(a.materias || []).length ? ': ' + esc(a.materias.join(', ')) : ' (sem matérias marcadas)'}. Registe também +/− de participação. <button class="link" data-a="g-unfocus">Ver o período todo</button></div>`; }
   h += gToolbar(!FOCUS);
+  if (als.length && !matsOf(t, c.p).length) h += `<div class="card vazio-ac"><b>Ainda não há matérias neste período.</b><p class="small">Escolha as matérias que vai avaliar: aparecem como colunas na grelha.</p><button class="btn primary" data-a="mats-per">Escolher as matérias</button></div>`;
   if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar. O título da coluna tem mais opções.</p>`;
   const lay = gLayout();
   if (!als.length) return h + `<div class="card empty">${ART}<h3>${UI.todo ? 'Tudo avaliado' : 'Sem alunos'}</h3><p>${UI.todo ? 'Não há alunos com avaliações em falta nas colunas já começadas.' : 'Adicione alunos à turma.'}</p></div>`;

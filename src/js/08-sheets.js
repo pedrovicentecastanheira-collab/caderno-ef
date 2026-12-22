@@ -22,8 +22,8 @@ function sheetAula(a) {
     ${paBox(a)}
     ${papeisAulaHtml(a)}
     ${reflHtml(a)}
-    <button class="btn block" data-a="obs-open">Observar competências nesta aula (✓ / ✗)</button>
-    <button class="btn block" data-a="aula-aval">Avaliar nesta aula: níveis e registos +/−</button>
+    <button class="btn block" data-a="obs-open">Observar nesta aula (✓ / ✗)</button>
+    <button class="btn block" data-a="aula-aval">Avaliar nesta aula (níveis e +/−)</button>
     <div class="field"><div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">Presenças</span><button class="link" data-a="d-allp">Todos presentes</button></div>
     <div class="legend">${PS.map(k => `<span><b>${k}</b> ${PSN[k]}</span>`).join('')}</div>
     <div class="list">${alunosOf(t).map(al => { const s = a.presencas[al.id] || 'P'; return `<div class="pr"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="ps" role="group" aria-label="Presença de ${esc(al.nome)}">${PS.map(k => `<button class="${k} ${s === k ? 'on' : ''}" data-a="d-pres" data-aid="${esc(al.id)}" data-s="${k}" title="${PSN[k]}" aria-pressed="${s === k}">${k}</button>`).join('')}</span></div>`; }).join('') || '<div class="empty">Sem alunos na turma.</div>'}</div></div>

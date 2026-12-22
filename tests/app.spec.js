@@ -23,7 +23,7 @@ const isMobile = testInfo => testInfo.project.name === 'telemovel';
 async function demo(page) {
   await page.goto('/');
   await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG !== null); // espera que a app acabe de arrancar
-  await page.evaluate(() => makeDemo());
+  await page.evaluate(() => (makeDemo(), CFG.simples = false, render()));
   await expect(page.locator('#top .turma-sel select')).toBeVisible();
 }
 const go = (page, tab) => page.locator(`#nav [data-a="tab"][data-t="${tab}"]`).click();
@@ -673,7 +673,7 @@ test('dois aparelhos: alterações em alunos diferentes juntam-se, eliminações
   const abrir = async () => { const ctx = await browser.newContext(); const p = await ctx.newPage(); const er = []; p.on('pageerror', e => er.push(e.message));
     await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort()); await p.goto('/'); await p.waitForFunction(() => typeof CFG !== 'undefined' && CFG && typeof FS !== 'undefined' && FS.dev); return {ctx, p, er}; };
   const A1 = await abrir(), B1 = await abrir();
-  await A1.p.evaluate(() => makeDemo()); await A1.p.waitForTimeout(300);
+  await A1.p.evaluate(() => (makeDemo(), CFG.simples = false, render())); await A1.p.waitForTimeout(300);
   const base = await A1.p.evaluate(() => JSON.stringify(syncData()));
   expect(await B1.p.evaluate(d => syncMerge(JSON.parse(d)), base)).toBeGreaterThan(5);
   // cada aparelho muda um aluno diferente da mesma turma e período
@@ -860,7 +860,7 @@ test('semana, fotografias, comparar turmas, diplomas, arrastar e gestos', async 
   expect(await swipe(-120)).toBe('F'); expect(await swipe(-120)).toBe('P'); expect(await swipe(120)).toBe('A');
   await page.click('#sheet .sh-h [data-a="sh-close"]');
   // comparar turmas (duas turmas)
-  await page.evaluate(() => { makeDemo(); UI.tab = 'relatorios'; UI.pview = 'graf'; render(); });
+  await page.evaluate(() => { (makeDemo(), CFG.simples = false, render()); UI.tab = 'relatorios'; UI.pview = 'graf'; render(); });
   await expect(page.locator('table.cmp tbody tr')).toHaveCount(2);
   expect(er).toEqual([]);
 });
@@ -1704,4 +1704,63 @@ test('fases do salto: salto em altura e minitrampolim, por aluno e pela turma, c
   // plinto: rolamento e roda com a chamada no reuther
   const pl = await page.evaluate(() => fsTecs('3', TRAMP).filter(x => x.T.ap).map(x => [x.c.id, x.T.fases.map(f => f.n).join('|')]));
   expect(pl).toEqual([['I2.3', 'Corrida de balanço|Chamada no reuther|Apoio e rolamento|Saída e receção'], ['A2.2', 'Corrida de balanço|Chamada no reuther|Primeiro voo e apoio|Segundo voo|Receção']]);
+});
+
+test('modo simples: instalação nova só com o essencial; ferramentas ligam-se uma a uma; convite para quem já usava', async ({page}) => {
+  await page.goto('/');
+  await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG !== null);
+  expect(await page.evaluate(() => CFG.simples)).toBe(true);   // instalação nova
+  await page.evaluate(() => makeDemo());
+  // modo aula, durante: as entradas avançadas estão escondidas, as essenciais à vista
+  await page.evaluate(() => { const t = turma(), a = aulasOf(t.id).pop(); UI.tab = 'turma'; UI.tsub = 'aula'; UI.maula = a.id; UI.mstep = 'durante'; render(); });
+  await expect(page.locator('#main [data-a="ma-obs"]')).toBeVisible();
+  for (const a of ['av-open', 'oc-open', 'proj', 'vd-open', 'pv-open']) await expect(page.locator(`#main [data-a="${a}"]`).first()).toBeHidden();
+  // ligar uma ferramenta em ⚙ › Mais › Mais ferramentas
+  await page.evaluate(() => { UI.tab = 'defs'; UI.dsec = 'ferr'; render(); });
+  await expect(page.locator('#main h2')).toContainText(['Mais ferramentas']);
+  await page.locator('[data-in="fr-t"][data-k="proj"]').check();
+  expect(await page.evaluate(() => CFG.ferr)).toEqual({proj:true});
+  await page.evaluate(() => { UI.tab = 'turma'; UI.tsub = 'aula'; render(); });
+  await expect(page.locator('#main [data-a="proj"]')).toBeVisible();
+  await expect(page.locator('#main [data-a="av-open"]')).toBeHidden();
+  // desligar o modo simples: tudo à vista
+  await page.evaluate(() => { UI.tab = 'defs'; UI.dsec = 'ferr'; render(); });
+  await page.locator('[data-in="fr-simples"]').uncheck();
+  await page.evaluate(() => { UI.tab = 'turma'; UI.tsub = 'aula'; render(); });
+  await expect(page.locator('#main [data-a="av-open"]')).toBeVisible();
+  // quem já usava a app (sem escolha feita) recebe o convite no Início
+  await page.evaluate(() => { delete CFG.simples; UI.tab = 'inicio'; render(); });
+  await expect(page.locator('.fr-conv')).toContainText('Quer uma app mais simples?');
+  await page.click('[data-a="fr-sim"]');
+  expect(await page.evaluate(() => CFG.simples)).toBe(true);
+  await expect(page.locator('.fr-conv')).toHaveCount(0);
+});
+
+test('hoje no Início, passo seguinte na aula, ajuda em cada ecrã e grelha sem matérias', async ({page}) => {
+  await demo(page);
+  // duas turmas com aula hoje (quarta): uma já registada sem sumário, outra por registar
+  await page.evaluate(() => { const t = turma(); t.horario = [{d:3, h:'08:15'}];
+    const t2 = JSON.parse(JSON.stringify(t)); t2.id = 'tb'; t2.nome = '8.º B'; t2.horario = [{d:3, h:'23:30'}]; S.turmas.tb = t2;
+    S.aulas['a-hoje'] = {id:'a-hoje', turmaId:t.id, data:today(), materias:['Voleibol'], presencas:{}}; UI.tab = 'inicio'; render(); });
+  const linhas = page.locator('.hj-l .hj-r');
+  await expect(linhas).toHaveCount(2);
+  await expect(linhas.nth(0)).toContainText('Falta o sumário');
+  await expect(linhas.nth(1)).toContainText('Por registar');
+  await linhas.nth(0).locator('[data-a="hj-cont"]').click();
+  expect(await page.evaluate(() => [UI.tab, UI.tsub, UI.mstep, UI.maula])).toEqual(['turma', 'aula', 'depois', 'a-hoje']);
+  await expect(page.locator('#main .ma-next [data-a="ma-sair"]')).toBeVisible();
+  // ajuda do ecrã onde está
+  await page.click('#top [data-a="ajuda"]');
+  await expect(page.locator('#sheet .sh-h h2')).toHaveText('Aula · Depois');
+  await page.click('#sheet .sh-f [data-a="sh-close"]');
+  await page.evaluate(() => { UI.tab = 'avaliar'; render(); });
+  await page.click('#top [data-a="ajuda"]');
+  await expect(page.locator('#sheet .sh-h h2')).toHaveText('Avaliar');
+  await expect(page.locator('#sheet .sh-f a.btn')).toHaveAttribute('href', /claude\.ai/);
+  await page.click('#sheet .sh-f [data-a="sh-close"]');
+  // grelha de um período sem matérias: diz o que fazer
+  await page.evaluate(() => { UI.p = 3; const v = avalOf(turma().id, 3); S.aval[v.id] = v; render(); });
+  await expect(page.locator('.vazio-ac')).toContainText('Ainda não há matérias neste período');
+  await page.click('.vazio-ac [data-a="mats-per"]');
+  await expect(page.locator('#sheet')).toBeVisible();
 });

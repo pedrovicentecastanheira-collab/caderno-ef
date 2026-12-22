@@ -10,6 +10,7 @@ function render() {
       ts.map(x => `<option value="${esc(x.id)}"${x.id === t.id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('') + '<option value="__new">+ Nova turma…</option></select></div>';
     top += `<select class="perchip" data-in="per-sel" aria-label="Período">${CFG.per.slice(0, CFG.nper).map((_, i) => `<option value="${i + 1}"${UI.p === i + 1 ? ' selected' : ''}>${perLabel(i + 1)}</option>`).join('')}</select>`;
   } else top += '<span style="flex:1"></span>';
+  top += `<button class="icon-btn aj-b" data-a="ajuda" aria-label="Ajuda sobre este ecrã" title="Ajuda sobre este ecrã">?</button>`;
   top += `<button class="icon-btn gear${UI.tab === 'defs' ? ' on' : ''}" data-a="tab" data-t="defs" aria-label="Definições" title="Definições">${IC.defs}</button>`;
   morph($('#top'), '<div class="wrap top-in">' + top + '</div>');
   document.documentElement.style.setProperty('--top-h', $('#top').offsetHeight + 'px');
@@ -76,7 +77,7 @@ function vAulas(t) {
   const all = aulasOf(t.id); const num = {}; all.forEach((a, i) => num[a.id] = i + 1);
   const list = all.filter(a => periodOf(a.data) === UI.p).reverse();
   const nAl = (t.alunos || []).length;
-  let h = `<div class="stack">${vHoje()}<div class="btn-row"><button class="btn primary" data-a="aula-new">+ Registar aula</button><button class="btn" data-a="tools">Ferramentas</button><button class="btn" data-a="modo-aluno">Modo aluno</button><button class="btn" data-a="proj">Projetar</button></div>`;
+  let h = `<div class="stack">${vHoje()}<div class="btn-row"><button class="btn primary" data-a="aula-new">+ Registar aula</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="modo-aluno">Modo aluno</button><button class="btn" data-a="proj">Projetar</button></div>`;
   h += `<div class="seg block" role="group" aria-label="Vista">${[['lista', 'Lista de aulas'], ['cal', 'Calendário do ano']].map(([k, n]) => `<button data-a="aview" data-k="${k}" class="${(UI.aview || 'lista') === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (UI.aview === 'cal') return h + vCalendario(t) + '</div>';
   const al = nAl ? alertsOf(t, UI.p) : [];
