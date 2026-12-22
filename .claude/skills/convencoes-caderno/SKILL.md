@@ -19,7 +19,11 @@ user-invocable: false
 ## Nomes únicos (a causa de vários erros)
 - Classes CSS, valores de `data-in` e ações `A['nome']` são globais. Antes de criar um nome, procure-o em todo o `src/`.
 - Já colidiram: `.dom`, `.eq`, `.pa`, `.sem`, `disp` (data-in), `PIN`, `td`, `eqHtml`. Prefira nomes com prefixo do módulo (`rb-`, `ag-`, `go-`).
-- Depois de editar, corra `node tools/verificar-colisoes.mjs`.
+- Depois de editar, corra `node tools/verificar-colisoes.mjs` e `node tools/verificar-js.mjs`.
+
+## Estabilidade (módulo 99)
+- O módulo `99-estabilidade.js` fica sempre em último: protege os ecrãs principais (`protege(nome, fn)`), de modo que um erro numa parte mostra «Esta parte não abriu» e o resto continua. Os módulos novos devem ter números abaixo de 99.
+- As contas (níveis, notas, FITescola, marcas, percentagens) têm testes rápidos em `tests/calculos.spec.js`: qualquer mudança nas contas leva um teste lá.
 
 ## Dados e gravação
 - Estado em `S.turmas`, `S.aulas`, `S.aval`, `S.fotos`, `S.docs`, `S.hist` e `CFG`. Gravar com `Store.save(tipo, obj)`; avaliações com `touchAval(v)`; configuração com `Store.save('cfg', CFG)`.

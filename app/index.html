@@ -1507,6 +1507,10 @@ table.fs-t th{padding-left:2px;padding-right:2px}
 table.fs-t td.nm{white-space:normal;line-height:1.2}
 table.fs-t td.nm .link{font-size:14px;padding:0;min-height:44px}
 table.fs-t td{text-align:center}
+/* Estabilidade: parte que não abriu e aviso de versão nova */
+.sec-erro{border-color:var(--bad)} .sec-erro p{margin:4px 0 0}
+#upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#upd span{flex:1;font-size:14px} #upd .icon-btn{color:var(--surface)}
 </style>
 </head>
 <body>
@@ -6324,7 +6328,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '60135bef';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '5bc9ea70';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -10166,6 +10170,83 @@ Object.assign(A, {
     h = h.slice(0, e + 12) + `<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b></div>${bl}</div>` + h.slice(e + 12); });
   return h;
 }; }
+/* ---------- estabilidade: dados protegidos nas atualizações, ecrãs que não se apagam e avisos de versão nova ---------- */
+// Este módulo fica em último lugar de propósito: protege as versões finais das funções, já com todas as alterações.
+
+/* 1. dados: registos estragados ficam de parte e as conversões de versão correm primeiro numa cópia */
+// Um registo sem identificação (ou uma avaliação sem turma) não abre bem e pode impedir a app de arrancar: sai da
+// memória e fica registado no diagnóstico. Continua guardado no aparelho, por isso nada se perde.
+function sanear(D) {
+  const isO = x => x && typeof x === 'object' && !Array.isArray(x); let n = 0;
+  ['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist'].forEach(k => { if (!isO(D[k])) { if (D[k] != null) n++; D[k] = {}; } });
+  if (!isO(D.cfg)) D.cfg = {};
+  const ok = {turmas:t => isO(t) && t.id, aulas:a => isO(a) && a.id && a.turmaId && typeof a.data === 'string', aval:v => isO(v) && v.id && v.turmaId};
+  Object.entries(ok).forEach(([k, f]) => Object.keys(D[k]).forEach(id => { if (!f(D[k][id])) { delete D[k][id]; n++; } }));
+  Object.values(D.turmas).forEach(t => { if (!Array.isArray(t.alunos)) { t.alunos = []; n++; } else { const a = t.alunos.filter(x => isO(x) && x.id); if (a.length !== t.alunos.length) { n += t.alunos.length - a.length; t.alunos = a; } } });
+  return n;
+}
+{ const _mg = migrate; migrate = function (D, persist) {
+  if (!persist) return _mg(D, persist);
+  // só no arranque (os dados do próprio aparelho)
+  const n = sanear(D);
+  if (n) { logErro(n + ' registos estragados postos de parte ao abrir', 'arranque'); setTimeout(() => toast(`${n} ${n === 1 ? 'registo estragado ficou' : 'registos estragados ficaram'} de parte; o resto abriu normalmente.`, 'bad'), 1500); }
+  const from = ((D.cfg || {}).geral || {}).schema || 1;
+  if (from >= SCHEMA) return _mg(D, persist);
+  // antes de converter dados antigos: uma cópia no aparelho (aparece nas cópias automáticas, pode ser reposta)
+  try { if (Store.mode === 'idb' && Object.keys(D.turmas).length)
+    Store.tx(true).put(JSON.parse(JSON.stringify({app:'Caderno EF', versao:1, sync:true, exportado:new Date().toISOString(), cfg:D.cfg, turmas:D.turmas, aulas:D.aulas, aval:D.aval, fotos:D.fotos, docs:D.docs, hist:D.hist})), 'snap:' + today() + '-antes-de-atualizar');
+  } catch (e) { logErro('cópia antes da atualização: ' + e.message, 'migrar'); }
+  // a conversão corre primeiro numa cópia: se falhar, os dados ficam exatamente como estavam
+  try { _mg(JSON.parse(JSON.stringify(D)), false); }
+  catch (e) { logErro('a atualização dos dados falhou: ' + e.message, 'migrar'); setTimeout(() => toast('Não foi possível atualizar o formato dos dados. Ficaram como estavam; envie o diagnóstico a quem mantém a app.', 'bad'), 1500); return from; }
+  return _mg(D, persist);
+}; }
+
+/* 2. ecrãs: um erro numa parte mostra um aviso nessa parte e o resto continua a funcionar */
+function secErro(nome) {
+  return `<div class="card sec-erro" role="alert"><b>Esta parte não abriu.</b><p class="small muted">O erro ficou registado em ⚙ › Mais › Diagnóstico. O resto da app continua a funcionar; experimente voltar a abrir daqui a pouco.</p></div>`;
+}
+// o erro já ficou registado com o nome da parte: o registo geral não o repete
+window.addEventListener('error', e => { if (e.error && e.error.__ef) e.stopImmediatePropagation(); }, true);
+function protege(nome, fn, falha) {
+  return function () {
+    try { return fn.apply(this, arguments); }
+    catch (e) {
+      logErro(e && e.message, nome);
+      // volta a comunicar o erro fora do desenho, para aparecer na consola (e para os testes darem por ele)
+      try { if (e && typeof e === 'object') e.__ef = 1; (window.reportError || (x => queueMicrotask(() => { throw x; })))(e); } catch (x) {}
+      return falha !== undefined ? falha : secErro(nome);
+    }
+  };
+}
+vInicio = protege('Início', vInicio); vTurma = protege('Turma', vTurma); vAvaliar = protege('Avaliar', vAvaliar);
+vPauta = protege('Relatórios', vPauta); vDefs = protege('Definições', vDefs); vModoAula = protege('Modo aula', vModoAula);
+vAlunoPage = protege('Ficha do aluno', vAlunoPage); vAulas = protege('Aulas', vAulas); vAlunos = protege('Alunos', vAlunos);
+vPlanear = protege('Planear', vPlanear); vEvolucao = protege('Evolução', vEvolucao);
+vAgendaIni = protege('Agenda', vAgendaIni, ''); vSemanaIni = protege('Esta semana', vSemanaIni, ''); vPainelPer = protege('Painel do período', vPainelPer, '');
+alertsOf = protege('Atenção', alertsOf, []);
+// o editor da grelha desenha-se depois do ecrã: se falhar, o ecrã já está desenhado
+gEditor = protege('Editor da grelha', gEditor, null);
+
+/* 3. versão nova: aviso com botão para atualizar, e procura de atualizações quando a app volta a primeiro plano */
+function avisoVersao() {
+  if ($('#upd')) return; const d = document.createElement('div'); d.id = 'upd'; d.setAttribute('role', 'status');
+  d.innerHTML = '<span>Há uma versão nova do Caderno EF.</span><button class="btn primary sm" data-a="upd-go">Atualizar</button><button class="icon-btn" data-a="upd-x" aria-label="Agora não">×</button>';
+  document.body.appendChild(d);
+}
+Object.assign(A, {
+  'upd-go': () => { try { Store.flush(); } catch (e) {} location.reload(); },
+  'upd-x': () => { const d = $('#upd'); if (d) d.remove(); }
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // com uma app já aberta (o caso normal no telemóvel), a versão nova instala-se em segundo plano: avisa quando estiver pronta
+  const tinha = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) avisoVersao(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+    navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  });
+}
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>

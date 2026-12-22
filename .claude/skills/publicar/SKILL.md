@@ -12,6 +12,8 @@ Fluxo completo que o professor espera em cada ronda. Pare e diga o que falhou se
 - O ramo atual não pode ser `main`. Se for, crie um: `git checkout -b <nome-curto-em-portugues>`.
 - `node build.mjs` (o hook já o faz ao editar `src/`, mas confirme).
 - `node tools/verificar-colisoes.mjs` — tem de sair com código 0. Leia também os avisos: uma classe CSS repetida pode ser um erro visual real (ex.: `.sem` usada para duas coisas).
+- `node tools/verificar-js.mjs` — tem de sair com código 0 (nomes declarados duas vezes, variáveis inexistentes, chaves repetidas).
+- A versão do service worker (`app/sw.js`) muda sozinha no build; não é preciso mexer à mão. O build falha se a app passar do limite de tamanho (`LIMITE_KB` em `build.mjs`).
 
 ## 2. Testar (duas vezes seguidas)
 - Na nuvem (existe `/opt/pw-browsers/chromium`): `npx playwright test -c pw.local.config.js --trace off`
@@ -20,7 +22,7 @@ Fluxo completo que o professor espera em cada ronda. Pare e diga o que falhou se
 - Se a alteração for visual, corra também o subagente `verificador-visual`.
 
 ## 3. Commit e PR
-- `git add` só do que pertence à alteração (src, tests, tools, app/index.html, artifact/index.html, .claude); nunca `pw.local.config.js`.
+- `git add` só do que pertence à alteração (src, tests, tools, app/index.html, app/sw.js, artifact/index.html, .claude); nunca `pw.local.config.js`.
 - Mensagem em português, a terminar com as linhas de atribuição que a sessão indicar.
 - `git push -u origin <ramo>` (repetir até 4 vezes se a rede falhar).
 - O `gh pr` não funciona neste ambiente (GraphQL recusado): crie o PR por REST, com o corpo num ficheiro JSON:

@@ -1,0 +1,141 @@
+// Testes rápidos às contas da avaliação e à proteção dos dados. Não dependem do aparelho: correm só no projeto
+// «computador». Cada teste monta uma turma pequena dentro da página e confere os resultados com contas feitas à mão.
+import {test, expect} from '@playwright/test';
+
+let errs = [];
+test.beforeEach(async ({page}, ti) => {
+  test.skip(ti.project.name !== 'computador', 'contas iguais em todos os aparelhos');
+  errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.clock.setFixedTime(new Date('2026-11-25T10:00:00'));
+  await page.goto('/');
+  await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG !== null);
+  // uma turma de teste com uma aluna de 14 anos, sem aulas (0 faltas, 0 sem material)
+  await page.evaluate(() => {
+    const t = {id:'tt', nome:'9.º T', ciclo:'3', ano:9, escala:'0-20', alunos:[{id:'a1', nome:'Ana Teste', sexo:'F', i31:14, num:1, disp:[]}]};
+    S.turmas.tt = t; UI.turma = 'tt'; UI.p = 1;
+    window.T = t; window.AL = t.alunos[0];
+    window.V = p => { const v = avalOf('tt', p || 1); S.aval[v.id] = v; return v; };
+  });
+});
+test.afterEach(() => expect(errs, 'erros de JavaScript na página').toEqual([]));
+
+test('nível das matérias e nota das atividades físicas (AF)', async ({page}) => {
+  const r = await page.evaluate(() => { const v = V(); v.af = {a1:{Voleibol:'E', Basquetebol:'E', Futebol:'A'}}; return calc(T, 1, AL); });
+  expect(r.lv).toEqual({Voleibol:'E', Basquetebol:'E', Futebol:'A'});
+  expect(r.AF).toBeCloseTo((15 + 15 + 19) / 3, 10);
+  // valor de cada nível
+  expect(await page.evaluate(() => LVP)).toEqual({NI:4, PI:8, I:11, PE:13, E:15, PA:17, A:19});
+});
+
+test('nível a partir das competências assinaladas: metade de um nível dá PI, PE ou PA', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const cs = compsOf('3', 'Voleibol'), ids = k => compsNivel(cs, k).map(c => c.id), tk = l => Object.fromEntries(l.map(id => [id, true]));
+    const I = ids('I'), E = ids('E'), A = ids('A'), meio = l => l.slice(0, Math.ceil(l.length / 2)), quase = l => l.slice(0, Math.ceil(l.length / 2) - 1);
+    return {nada:lvFromTicks('3', 'Voleibol', {}), poucoI:lvFromTicks('3', 'Voleibol', tk(quase(I))), meioI:lvFromTicks('3', 'Voleibol', tk(meio(I))), I:lvFromTicks('3', 'Voleibol', tk(I)),
+      meioE:lvFromTicks('3', 'Voleibol', tk([...I, ...meio(E)])), E:lvFromTicks('3', 'Voleibol', tk([...I, ...E])), meioA:lvFromTicks('3', 'Voleibol', tk([...I, ...E, ...meio(A)])),
+      A:lvFromTicks('3', 'Voleibol', tk([...I, ...E, ...A])), soE:lvFromTicks('3', 'Voleibol', tk(E)), nI:I.length};
+  });
+  expect(r.nI).toBeGreaterThan(1);
+  expect(r).toMatchObject({nada:'NI', poucoI:'NI', meioI:'PI', I:'I', meioE:'PE', E:'E', meioA:'PA', A:'A', soE:'NI'});
+});
+
+test('aptidão física: zona pela idade e pelo sexo, lado pior nos testes com dois lados, nota APF', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const out = {incoerentes:[], zonas:[]};
+    // tabelas coerentes: a zona do perfil atlético fica sempre do lado melhor da zona saudável
+    FIT.filter(f => !f.bool).forEach(f => ['M', 'F'].forEach(sx => { for (let age = 9; age <= 18; age++) { const ref = fitRef(f.k, sx, age); if (!ref) continue;
+      if (ref.za != null && (f.dir > 0 ? ref.za < ref.zs : ref.za > ref.zs)) out.incoerentes.push(`${f.k} ${sx} ${age}`);
+      const al = {sexo:sx}, pior = ref.zs - f.dir * (Math.abs(ref.zs) * .5 + 1), melhor = ref.za != null ? ref.za : ref.zs;
+      out.zonas.push([autoZone(f, al, age, ref.zs) >= 1, autoZone(f, al, age, pior) === 0, autoZone(f, al, age, melhor) === (ref.za != null ? 2 : 1)].every(Boolean) || `${f.k} ${sx} ${age}`); } }));
+    // a idade conta: o mesmo resultado pode mudar de zona com a idade
+    const vv = FIT.find(f => f.k === 'vaivem'), r12 = fitRef('vaivem', 'M', 12), r17 = fitRef('vaivem', 'M', 17);
+    out.idade = [r12.zs !== r17.zs];
+    // dois lados: conta o pior
+    const om = FIT.find(f => f.bi && !f.bool); out.pior = om ? fitPior(om, om.dir > 0 ? 10 : 20, om.dir > 0 ? 20 : 10) : null; out.piorEsperado = 10;
+    // nota APF: todas as zonas saudáveis
+    const v = V(); v.fit = {a1:{}}; FIT.forEach(f => { if (f.bool) v.fit.a1[f.k] = 'S'; else { const ref = fitRef(f.k, 'F', 14); if (ref) { if (f.bi) { v.fit.a1[f.k + '_d'] = ref.zs; v.fit.a1[f.k + '_e'] = ref.zs; } v.fit.a1[f.k] = ref.zs; } } });
+    const c = calc(T, 1, AL), esperado = Math.max(0, Math.min(20, FIT.reduce((s, f) => s + (c.zones[f.k] != null ? f.pts[c.zones[f.k]] || 0 : 0), 0) + 5));
+    out.apf = [c.APF, esperado]; out.zonasCalc = Object.values(c.zones).filter(z => z != null).every(z => z >= 1);
+    return out;
+  });
+  expect(r.incoerentes).toEqual([]);
+  expect(r.zonas.filter(x => x !== true)).toEqual([]);
+  expect(r.idade).toEqual([true]);
+  expect(r.pior).toBe(r.piorEsperado);
+  expect(r.apf[0]).toBe(r.apf[1]); expect(r.zonasCalc).toBe(true);
+});
+
+test('nota final: percentagens do regime, regra dos 10 valores, escala 1-5 e atitudes', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const v = V(); v.af = {a1:{Voleibol:'E', Basquetebol:'E', Futebol:'A'}}; v.con = {a1:14}; v.av = {a1:{resp:2, emp:3, lid:1}};
+    v.fit = {a1:{}}; FIT.forEach(f => { if (f.bool) v.fit.a1[f.k] = 'S'; else { const ref = fitRef(f.k, 'F', 14); if (ref) { if (f.bi) { v.fit.a1[f.k + '_d'] = ref.zs; v.fit.a1[f.k + '_e'] = ref.zs; } v.fit.a1[f.k] = ref.zs; } } });
+    const a = calc(T, 1, AL);
+    const AV = .1 * 19 + .2 * 19 + .3 * 15.5 + .2 * 19 + .2 * 11.5;   // pontualidade e material sem faltas: nível 3
+    const fin = Math.round(a.AF * .45 + a.APF * .15 + 14 * .15 + AV * .25);
+    v.con.a1 = 9; const b = calc(T, 1, AL);                                // um domínio abaixo de 10: Não apto, no máximo 9
+    v.con.a1 = 14; T.escala = '1-5'; v.con.a1 = 4; const e = calc(T, 1, AL); T.escala = '0-20'; v.con.a1 = 14;
+    AL.regime = 'Dispensa Total'; const d = calc(T, 1, AL); AL.regime = 'Normal';
+    return {AVc:a.AV, AV, FIN:a.FIN, fin, EST:a.EST, b:[b.FIN, b.EST], CON15:e.CON, d:[d.FIN, Math.round(14 * .75 + AV * .25), d.afOn, d.apfOn]};
+  });
+  expect(r.AVc).toBeCloseTo(r.AV, 10);
+  expect(r.FIN).toBe(r.fin); expect(r.EST).toBe('Apto');
+  expect(r.b[1]).toBe('Não apto'); expect(r.b[0]).toBeLessThanOrEqual(9);
+  expect(r.CON15).toBe(16);
+  expect(r.d[0]).toBe(r.d[1]); expect(r.d.slice(2)).toEqual([false, false]);
+});
+
+test('faltas e material contam nas atitudes; percentagens editáveis só valem se somarem 100%', async ({page}) => {
+  expect(await page.evaluate(() => [0, 1, 2, 3, 4, 9].map(idxFromCount))).toEqual([3, 2, 1, 1, 0, 0]);
+  const r = await page.evaluate(() => {
+    const orig = JSON.stringify(REG.Normal), out = {};
+    CFG.pond = {reg:{Normal:{af:50, apf:15, con:15, av:25}}}; pondAplicar(); out.soma105 = JSON.stringify(REG.Normal) === orig;   // 105%: ficam as oficiais
+    CFG.pond = {reg:{Normal:{af:40, apf:20, con:15, av:25}}}; pondAplicar(); out.soma100 = [REG.Normal.af, REG.Normal.apf];
+    delete CFG.pond; pondAplicar(); out.reposto = JSON.stringify(REG.Normal) === orig;
+    return out;
+  });
+  expect(r.soma105).toBe(true); expect(r.soma100).toEqual([.4, .2]); expect(r.reposto).toBe(true);
+});
+
+test('nota ajustada de uma matéria entra na média das matérias', async ({page}) => {
+  const r = await page.evaluate(() => { const v = V(); v.af = {a1:{Voleibol:'E', Basquetebol:'I'}}; v.mn = {a1:{Voleibol:{n:20, c:''}}}; const c = calc(T, 1, AL); return [c.AF, c.notaM && c.notaM.Voleibol]; });
+  expect(r[1]).toBe(20); expect(r[0]).toBeCloseTo((20 + 11) / 2, 10);
+});
+
+test('marcas do atletismo: nota entre a marca dos 10 e a dos 20, limitada de 0 a 20, e nível pela nota', async ({page}) => {
+  const r = await page.evaluate(() => MKM.map(m => { const [p20, p10] = mkRef(m, AL), meio = (p20 + p10) / 2, alem = p20 + (p20 - p10), aquem = p10 - 3 * (p20 - p10);
+    return [m, mkNota(m, p20, AL), mkNota(m, p10, AL), mkNota(m, meio, AL), mkNota(m, alem, AL), mkNota(m, aquem, AL)]; }));
+  r.forEach(([m, ...ns]) => expect(ns, m).toEqual([20, 10, 15, 20, 0]));
+  expect(await page.evaluate(() => [0, 5.9, 6, 9.5, 12, 14, 16, 18, 20].map(mkNivel))).toEqual(['NI', 'NI', 'PI', 'I', 'PE', 'E', 'PA', 'A', 'A']);
+  // a idade e o sexo mudam a tabela
+  expect(await page.evaluate(() => JSON.stringify(mkRef(MKM[0], {sexo:'F', i31:12})) !== JSON.stringify(mkRef(MKM[0], {sexo:'M', i31:12})))).toBe(true);
+});
+
+test('dados protegidos: registos estragados de parte; atualização que falha deixa os dados como estavam', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const D = {cfg:{geral:{schema:SCHEMA}}, turmas:{t1:{id:'t1', alunos:[{id:'x'}, null, {nome:'sem id'}]}, mau:'texto', t2:{id:'t2'}},
+      aulas:{a1:{id:'a1', turmaId:'t1', data:'2026-10-01'}, a2:{id:'a2'}}, aval:{v1:{id:'v1', turmaId:'t1'}, v2:{turmaId:'t1'}}, fotos:null, docs:[], hist:{}};
+    const n = sanear(D);
+    // uma conversão que rebenta: corre numa cópia e os dados ficam iguais
+    const E = {cfg:{geral:{schema:SCHEMA - 1}}, turmas:{t1:{id:'t1', alunos:[]}}, aulas:{}, aval:{}, fotos:{}, docs:{}, hist:{}}, antes = JSON.stringify(E);
+    MIGRATIONS.push({v:SCHEMA, run() { throw new Error('conversão de teste'); }});
+    let ret; const st = Store.save; Store.save = () => {}; try { ret = migrate(E, true); } finally { MIGRATIONS.pop(); Store.save = st; }
+    return {n, turmas:Object.keys(D.turmas), alunos:D.turmas.t1.alunos.length, t2:D.turmas.t2.alunos, aulas:Object.keys(D.aulas), aval:Object.keys(D.aval), docs:D.docs,
+      igual:JSON.stringify(E) === antes, ret, esperado:SCHEMA - 1, log:ERRLOG.some(x => /atualização dos dados falhou/.test(x.msg))};
+  });
+  expect(r).toMatchObject({turmas:['t1', 't2'], alunos:1, t2:[], aulas:['a1'], aval:['v1'], docs:{}, igual:true, log:true}); expect(r.ret).toBe(r.esperado);
+  expect(r.n).toBe(7);   // 2 alunos, 1 turma, 1 turma sem lista de alunos, 1 aula, 1 avaliação, docs
+  await page.waitForTimeout(1700);   // o aviso aparece depois
+  await expect(page.locator('#toast')).toContainText('Ficaram como estavam');
+});
+
+test('ecrãs protegidos: um erro numa parte mostra um aviso e fica registado', async ({page}) => {
+  const r = await page.evaluate(() => { const f = protege('Teste', () => { throw new Error('rebentou de propósito'); }); return [f(), ERRLOG.some(x => x.msg === 'rebentou de propósito' && x.onde === 'Teste')]; });
+  expect(r[0]).toContain('Esta parte não abriu'); expect(r[1]).toBe(true);
+  await page.waitForTimeout(50);
+  expect(errs).toEqual(['rebentou de propósito']); errs = [];   // volta a ser lançado fora do desenho, para a consola
+  // aviso de versão nova
+  await page.evaluate(() => avisoVersao());
+  await expect(page.locator('#upd')).toContainText('versão nova');
+  await page.click('#upd [data-a="upd-x"]');
+  await expect(page.locator('#upd')).toHaveCount(0);
+});
