@@ -400,7 +400,7 @@ test('linguagem do aluno, desafio com treino, passaporte e relatório de uma pá
   await demo(page);
   const r = await page.evaluate(() => { const t = turma(), c = compsOf('3', 'Voleibol').find(x => x.id === 'E4.1'), d = desafioPlus(t, 1, t.alunos[1], 'Voleibol');
     return [cAluno('3', 'Voleibol', c), !!(d && d.alvo), !!(d && d.ex)]; });
-  expect(r).toEqual(['Serve por baixo ou por cima.', true, true]);
+  expect(r).toEqual(['Serve por baixo ou por cima, para onde for difícil receber.', true, true]);   // frase escrita à mão
   await page.evaluate(() => { CFG.cal = {'3|Voleibol|E4.1': 'Sirvo para longe do adversário.'}; });
   expect(await page.evaluate(() => cAluno('3', 'Voleibol', compsOf('3', 'Voleibol').find(x => x.id === 'E4.1')))).toBe('Sirvo para longe do adversário.');
   await page.evaluate(() => A['doc-pass']()); await page.locator('[data-a="pass-go"]').first().click();
@@ -579,7 +579,7 @@ test('Google Drive: ligar (início de sessão simulado), guardar sozinho, juntar
   // Drive simulado: ficheiros em memória
   const F = {}; let n = 0, pedidoAuth = null;
   const novo = (meta, content = '') => { const id = 'f' + (++n); F[id] = {id, name: meta.name, parents: meta.parents || [], mime: meta.mimeType, content, modifiedTime: new Date(Date.now() + n).toISOString()}; return id; };
-  await page.route(/accounts\.google\.com\/o\/oauth2\/v2\/auth/, r => {
+  await page.context().route(/accounts\.google\.com\/o\/oauth2\/v2\/auth/, r => {
     const u = new URL(r.request().url()); pedidoAuth = Object.fromEntries(u.searchParams);
     return r.fulfill({status: 302, headers: {location: u.searchParams.get('redirect_uri') + '#access_token=ATG&token_type=Bearer&expires_in=3599&state=' + u.searchParams.get('state')}});
   });
@@ -746,7 +746,7 @@ test('visual: mapa de calor, pavilhão, evolução, selos, apresentação, iníc
   expect(await page.evaluate(() => document.body.classList.contains('pav'))).toBe(true);
   await page.evaluate(() => { UI.pav = false; applyLook(); });
   // selos no passaporte e radar/semáforo no relatório
-  const r = await page.evaluate(() => { const t = turma(); return [passDoc(t, 1, [t.alunos[3]], 'Voleibol').includes('class="selos"'), relAlunoHtml(t, 1, t.alunos[1]).includes('ra-vis')]; });
+  const r = await page.evaluate(() => { const t = turma(); return [passDoc(t, 1, [t.alunos[3]], 'Voleibol').includes('class="selos"'), relAlunoHtml(t, 1, t.alunos[1]).includes('class="esc"')]; });   // escada dos níveis no cartão do aluno
   expect(r).toEqual([true, true]);
   // linha do tempo do aluno
   await page.evaluate(() => { UI.atab = 'evol'; });
@@ -1845,4 +1845,47 @@ test('ecrãs vazios com ilustração própria', async ({page}) => {
   await page.evaluate(() => { UI.tsub = 'aulas'; render(); });
   await expect(page.locator('.card.empty svg[data-ilu]')).toHaveCount(await page.locator('.card.empty').count());
   expect(await page.evaluate(() => Object.keys(ILU).length)).toBe(9);
+});
+
+test('relatório do aluno: um cartão por matéria, escada dos níveis, FITescola com números e ouvir', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(), d = document.createElement('div'); d.innerHTML = relAlunoHtml(t, UI.p, t.alunos[2]);
+    return {cartoes:d.querySelectorAll('.ra-m.ca').length, escada:d.querySelectorAll('.esc').length, passo:d.querySelectorAll('.ca-b.nx .ca-alvo').length, fit:d.querySelector('.ra-fit2') ? d.querySelector('.ra-fit2').textContent : '', ouvir:!!d.querySelector('[data-a="ra-ouvir"]'), texto:ouvirTexto(t, UI.p, t.alunos[2])}; });
+  expect(r.cartoes).toBeGreaterThan(2); expect(r.escada).toBe(r.cartoes); expect(r.passo).toBe(r.cartoes);
+  expect(r.fit).toMatch(/Zona Saudável/); expect(r.ouvir).toBe(true); expect(r.texto).toMatch(/próximos passos/);
+});
+
+test('Google Drive: a ligação abre numa janela pequena e renova-se ao primeiro toque, sem sair da app', async ({page}) => {
+  const pedidos = [];
+  await page.context().route(/accounts\.google\.com\/o\/oauth2\/v2\/auth/, r => { const u = new URL(r.request().url()); pedidos.push(Object.fromEntries(u.searchParams));
+    return r.fulfill({status: 302, headers: {location: u.searchParams.get('redirect_uri') + '#access_token=NOVO&token_type=Bearer&expires_in=3599&state=' + u.searchParams.get('state')}}); });
+  await page.route(/www\.googleapis\.com\//, r => r.fulfill({status: 200, contentType: 'application/json', body: '{"files":[]}'}));
+  await demo(page);
+  const url = page.url();
+  await page.evaluate(() => { GD.t = {at:'VELHO', exp:Date.now() - 1000, email:'p@exemplo.pt'}; GD.a = true; gdSave(); localStorage.removeItem('ef:gdtent'); });
+  await go(page, 'turma');
+  await expect.poll(() => page.evaluate(() => GD.t.at), {timeout: 10000}).toBe('NOVO');
+  expect(pedidos[0].prompt).toBe('none');
+  expect(page.url()).toBe(url);   // a app não saiu do ecrã
+  expect(await page.evaluate(() => GD.a)).toBe(false);
+});
+
+test('proteção dos dados: instalar no iPhone e pedido de cópia ao abrir, sem cópia há mais de 3 dias', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1'}));
+  await demo(page);
+  await go(page, 'inicio');
+  await expect(page.locator('.inst-av')).toContainText('ecrã principal');
+  await page.click('[data-a="inst-adiar"]');
+  await expect(page.locator('.inst-av')).toHaveCount(0);
+  // os dados ficaram gravados: ao abrir de novo, sem cópia nenhuma, aparece logo o pedido (uma vez por dia)
+  await page.evaluate(() => Store.flush());
+  await page.waitForTimeout(800);
+  await page.reload(); await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && Object.keys(S.aulas).length > 0);
+  await page.clock.runFor(3000);
+  await expect(page.locator('#sheet .sh-h h2')).toHaveText('Guardar uma cópia', {timeout: 6000});
+  await expect(page.locator('#sheet [data-a="backup"]')).toBeVisible();
+  await page.click('#sheet .sh-f [data-a="sh-close"]');
+  await page.reload(); await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && Object.keys(S.aulas).length > 0);
+  await page.clock.runFor(3000);
+  await expect(page.locator('#sheet')).toBeHidden();
 });

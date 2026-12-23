@@ -13,4 +13,5 @@
   if (UI.p > CFG.nper) UI.p = CFG.nper;
   normTab(); if (!S.turmas[UI.turma] && UI.tab !== 'defs') UI.tab = 'inicio';
   render();
+  document.dispatchEvent(new Event('ef-pronto'));   // os módulos que decidem algo ao abrir (ex.: pedir cópia) esperam por isto
 })();

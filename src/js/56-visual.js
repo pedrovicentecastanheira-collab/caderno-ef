@@ -89,17 +89,6 @@ passHtml = function (t, p, al, m, ecra) {
   return h.replace('<div class="pass-bar">', `<div class="selos">${ks.map(x => selo(x.k, x.ok)).join('')}</div><div class="pass-bar">`);
 };
 
-/* 6. relatório do aluno: radar das matérias e semáforo da aptidão física */
-const _relAluno = relAlunoHtml;
-relAlunoHtml = function (t, p, al) {
-  let h = _relAluno(t, p, al); const r = calc(t, p, al), ms = Object.keys(r.lv); if (!ms.length) return h;
-  const media = m => { const ls = alunosOf(t).map(a => calc(t, p, a).lv[m]).filter(l => l in LVP); return ls.length ? ls.reduce((s, l) => s + LVP[l], 0) / ls.length : null; };
-  const keep = CHW; CHW = 300; const radar = ms.length >= 3 ? chRadar(ms.map(m => ({label:m.length > 14 ? m.slice(0, 13) + '…' : m, v:LVP[r.lv[m]], m:media(m)})), {w:300}) : ''; CHW = keep;
-  const sem = r.apfOn ? FIT.filter(f => r.zones[f.k] != null).map(f => `<span class="sem z${r.zones[f.k]}"><i></i>${esc(f.n)}</span>`).join('') : '';
-  const bloco = `<div class="ra-vis">${radar ? `<div><span class="ra-k">As tuas matérias (linha a cheio) e a média da turma</span>${radar}</div>` : ''}${sem ? `<div><span class="ra-k">Aptidão física</span><div class="sems">${sem}</div><p class="rel-s">Verde: Zona Saudável ou Atlética. Vermelho: a melhorar.</p></div>` : ''}</div>`;
-  return h.replace(/(<div class="rel-id">[^]*?<\/div><\/div><\/div>)/, '$1' + bloco);
-};
-
 /* 7. QR nos cartões de desafio: abre o vídeo ou a explicação do exercício (biblioteca carregada quando é precisa) */
 let QRLIB = null;
 function qrCarregar() {

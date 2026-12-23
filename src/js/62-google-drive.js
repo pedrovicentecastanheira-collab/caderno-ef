@@ -20,14 +20,22 @@ async function gdEntrar(silencioso) {
   Store.flush(); try { await Promise.race([Promise.all(Object.values(Store.q)), new Promise(r => setTimeout(r, 3000))]); } catch (e) {}   // só sai depois de tudo gravado (no máximo 3 s)
   const p = {client_id:gdCid(), redirect_uri:odRedirect(), response_type:'token', scope:GD_SC, include_granted_scopes:'true', state:st};
   if (silencioso) { p.prompt = 'none'; if (GD.t && GD.t.email) p.login_hint = GD.t.email; } else p.prompt = 'consent';
-  location.href = GD_AUTH + '?' + new URLSearchParams(p);
+  const url = GD_AUTH + '?' + new URLSearchParams(p);
+  // Numa janela pequena: a app não sai do ecrã e a renovação é quase invisível. Se a janela for bloqueada
+  // (ou na app instalada no iPhone, onde as janelas não voltam), usa-se a página inteira como antes.
+  if (!gdSoPagina()) { const w = window.open(url, 'ef-google', 'width=480,height=640'); if (w) { GD.jan = w; return; } }
+  location.href = url;
 }
+const gdSoPagina = () => navigator.standalone === true;
+// Dentro da janela pequena, de volta da Google: entrega o resultado à app que a abriu e fecha-se.
+if (window.opener && window.name === 'ef-google' && /access_token=|error=/.test(location.hash)) { try { window.opener.postMessage({ef:'gd', h:location.hash}, location.origin); } catch (e) {} window.close(); }
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.ef === 'gd') { GD.jan = null; gdRetorno(e.data.h); } });
 // Volta da página da Google: o token vem depois do "#".
-async function gdRetorno() {
-  const h = new URLSearchParams(location.hash.slice(1)); if (!h.has('access_token') && !(h.has('error') && h.has('state'))) return;
+async function gdRetorno(hash) {
+  const daJanela = hash != null, h = new URLSearchParams(String(daJanela ? hash : location.hash).slice(1)); if (!h.has('access_token') && !(h.has('error') && h.has('state'))) return;
   let pk = null; try { pk = JSON.parse(sessionStorage.getItem('ef:gdst') || 'null'); sessionStorage.removeItem('ef:gdst'); } catch (e) {}
   if (!pk || pk.st !== h.get('state')) return;   // não é nosso
-  history.replaceState(null, '', odRedirect() + location.search);
+  if (!daJanela) history.replaceState(null, '', odRedirect() + location.search);
   if (h.has('error')) { if (pk.silencioso) { GD.a = true; render(); return; } toast('O Google Drive não foi ligado: ' + (h.get('error_description') || h.get('error')).slice(0, 120), 'bad'); return; }
   if (h.get('scope') && !/drive\.file|\/auth\/drive(\s|$)/.test(h.get('scope'))) { GD.erro = gdMotivo({gd:{st:403, rz:'insufficientPermissions', msg:''}}); toast(GD.erro, 'bad'); }
   const novo = !GD.t;
@@ -133,6 +141,15 @@ Object.assign(A, {
 (function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
   gdLoad(); gdRetorno();
   if (!gdOn() || /access_token=/.test(location.hash)) return;
-  if (GD.t.exp < Date.now()) { const ult = +(localStorage.getItem('ef:gdtent') || 0); if (Date.now() - ult > 600000) setTimeout(() => gdEntrar(true), 2500); else GD.a = true; return; }
+  if (GD.t.exp < Date.now()) { const ult = +(localStorage.getItem('ef:gdtent') || 0); if (gdSoPagina() && Date.now() - ult > 600000) setTimeout(() => gdEntrar(true), 2500); else GD.a = true; return; }
   setTimeout(() => { gdPuxar(); if (!GD.ultimo || Date.now() - new Date(GD.ultimo) > 12 * 3600e3) gdGuardar(); }, 4000);
 })();
+
+// Renovação sem sair da app: no primeiro toque depois de a ligação expirar (ou 5 minutos antes), abre-se a janela
+// pequena em silêncio. Os navegadores só deixam abrir janelas a partir de um toque, por isso espera-se por um.
+document.addEventListener('click', () => {
+  if (!gdOn() || gdSoPagina() || GD.jan && !GD.jan.closed) return;
+  if (GD.t.exp - Date.now() > 300000 && !GD.a) return;
+  const ult = +(localStorage.getItem('ef:gdtent') || 0); if (Date.now() - ult < 600000) return;
+  gdEntrar(true);
+}, true);

@@ -598,7 +598,7 @@ function ae26Of(ciclo, m) {
       if (its.some(([o]) => o.startsWith(n + '.'))) return;
       const ps = n.split('.'), ctx = [];
       for (let i = 1; i < ps.length; i++) { const p = txt[ps.slice(0, i).join('.')]; if (p) ctx.push(p.replace(/[:.]\s*$/, '')); }
-      out.push({k, id:k + n, n, ctx:ctx.join(' — '), txt:t, of:true});
+      out.push({k, id:k + n, n, ctx:ctx.join(' — '), txt:String(t).replace(/[‚„]/g, '').replace(/\s+([.,;:])/g, '$1'), of:true});   // limpa vírgulas tipográficas soltas do texto oficial
     });
   });
   return out;
@@ -2784,6 +2784,7 @@ function makeDemo() {
   if (UI.p > CFG.nper) UI.p = CFG.nper;
   normTab(); if (!S.turmas[UI.turma] && UI.tab !== 'defs') UI.tab = 'inicio';
   render();
+  document.dispatchEvent(new Event('ef-pronto'));   // os módulos que decidem algo ao abrir (ex.: pedir cópia) esperam por isto
 })();
 /* ---------- banco de exercícios ---------- */
 // Exercícios de base por matéria e nível (I = Introdução, E = Elementar, A = Avançado). O professor junta os seus,
@@ -3948,7 +3949,45 @@ function autoShort(s) {
   out = out.replace(/\s+-\s*$/, ''); while (FIMX.test(out)) out = out.replace(FIMX, '');
   out = paraAluno(out).trim().replace(/\s*,\s*\.\s*/g, '. ').replace(/[,;:\-]$/, ''); return out.charAt(0).toUpperCase() + out.slice(1) + '.';
 }
-function cAluno(ciclo, m, c) { const own = ((CFG && CFG.cal) || {})[calKey(ciclo, m, c)]; return own || autoShort(c.txt); }
+// Frases de lista («Realiza com correção…, no jogo e em exercícios critério, as ações: a) passe, b) remate…»): diz-se o que se faz.
+function listaAluno(s) {
+  s = String(s).replace(/\s*\([^)]*\)/g, ''); const i = s.search(/(^|[\s,;:])a\)\s*/);
+  if (i < 0 || !/^(em [^,]*,\s*)?(realiza|executa|efetua|aplica)\b/i.test(s)) return null;
+  const its = s.slice(i).split(/(?:^|[\s,;:])[a-z]\)\s*/).map(x => x.replace(/[,;.:]+\s*$/, '').replace(/,?\s+(e,?\s+)?(em situação de exercício|em exercício critério|no ataque|na defesa)$/i, '').replace(/\s+(e|ou|o|a|os|as)$/i, '').replace(/,?\s+(e,?\s+)?(em situação de exercício|em exercício critério|no ataque|na defesa)$/i, '').replace(/^(e|o|a|os|as)\s+/i, '').trim()).filter(x => x && x.split(' ').length <= 6);
+  if (!its.length) return null;
+  const ver = /refer|anterior/i.test(s.slice(0, i)) ? 'Além do que já fazias, faz bem' : 'Faz bem';
+  return `${ver} no jogo: ${its.slice(0, 3).map(x => x.charAt(0).toLowerCase() + x.slice(1)).join(', ')}${its.length > 3 ? '…' : ''}.`.replace(/\s+/g, ' ');
+}
+// Depois de «se», «quando»… o verbo passa à 2.ª pessoa (o aluno lê «se tens espaço», não «se tem espaço»).
+const VB2 = {tem:'tens', 'está':'estás', estiver:'estiveres', tiver:'tiveres', recebe:'recebes', receber:'receberes', pode:'podes', puder:'puderes', consegue:'consegues', conseguir:'conseguires', vai:'vais', for:'fores', 'é':'és', dispõe:'dispões', possui:'possuis', ganha:'ganhas', perde:'perdes', vê:'vês', fica:'ficas', ficar:'ficares', recupera:'recuperas', recuperar:'recuperares', dribla:'driblas', conquista:'conquistas', ganhar:'ganhares', perder:'perderes'};
+// Palavras difíceis para um aluno de 10 a 15 anos, trocadas por palavras do dia a dia.
+const GLOS = [[/,?\s*(no jogo e |em jogo e |em situação de jogo e )?em exercícios[- ]critério,?/gi, ''], [/\s*(,|\be\b|\bou\b)?\s*em exercícios?[- ]critério/gi, ''], [/\bcorreta e oportunamente\b/gi, 'bem e a tempo'], [/\boportunamente\b/gi, 'no momento certo'], [/\bcom oportunidade\b/gi, 'no momento certo'], [/\bconsoante\b/gi, 'conforme'],
+  [/\brepulsão dos braços\b/gi, 'empurrão dos braços'], [/\bem extensão\b/gi, 'esticados'], [/\bnum plano vertical\b/gi, 'na parede'], [/\benquadra-te ofensivamente\b/gi, 'vira-te para a baliza'], [/\benquadra-te\b/gi, 'vira-te de frente para o jogo'],
+  [/\badequadamente\b/gi, 'bem'], [/\bcorreção global\b/gi, 'boa técnica'], [/\bo respetivo\b/gi, 'o seu'], [/\ba respetiva\b/gi, 'a sua'], [/,?\s*(em|no) jogo e (em )?exercícios?[- ]critério/gi, ''], [/\bexercícios?[- ]critério\b/gi, 'exercícios'],
+  [/^realiza com (correção|boa técnica)( técnica)?( e (oportunidade|no momento certo))?:\s*/i, 'No jogo, faz bem: ']];
+function simplesAluno(s) {
+  GLOS.forEach(([r, x]) => { s = s.replace(r, x); });
+  s = s.replace(/(^|\s)(se|quando|sempre que|caso|enquanto)\s+([^\s,.;:]+)/gi, (w, i, a, v) => VB2[v.toLowerCase()] ? i + a + ' ' + VB2[v.toLowerCase()] : w);
+  s = paraAluno(s).trim(); s = s.charAt(0).toUpperCase() + s.slice(1);
+  return s.replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').replace(/,\s*\./g, '.');
+}
+// Subitens que só fazem sentido com a frase-mãe («Para finalizar.», «Logo que perde a bola.»): junta-se a ação da frase-mãe.
+const FRAG = /^(para|se|ao|à|aos|às|logo que|nos|nas|face|na sequência|com o base|com os dois|com o volante|o base|o volante|dois bases|base em|batendo|executando|controlando|realizando|desmarcações|[“"«])/i;
+// Infinitivo do programa (Natação) para o imperativo do aluno: «Nadar 50 m» → «Nada 50 m».
+const INF = {fazer:'Faz', ter:'Tem', ver:'Vê', manter:'Mantém', propor:'Propõe'};
+const INFS = /^(coordenar|flutuar|associar|deslocar|saltar|realizar|nadar|iniciar|utilizar|combinar|manter|executar|efetuar|aplicar|mergulhar|respirar|propor|conhecer|cooperar|participar|apresentar|elaborar|identificar|analisar|interpretar|fazer|ter|ver)(-se|-te)?\b/i;
+function imperativo(s) { if (!INFS.test(s)) return s; s = s.replace(/\be (combinar|realizar|manter|executar|coordenar)\b/gi, (w, v) => 'e ' + v.slice(0, -1)); return s.replace(/^([A-Za-zçãõáéíóúâêô]+)(r)(-te|-se)?\b/, (w, b, r, cl) => { const k = (b + r).toLowerCase(); const v = INF[k] || (/ar$|er$/.test(k) ? b : /ir$/.test(k) ? b.slice(0, -1) + 'e' : null); return v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() + (cl ? '-te' : '') : w; }); }
+// Restos sem sentido no fim de uma frase cortada: uma frase de até 3 palavras depois do ponto, ou um verbo sem complemento.
+function limpaFim(s) { s = s.replace(/\.\s+[^.]{1,25}\.$/, '.').replace(/\s+(realiza|realizar|mantém|executa|efetua|favoreçam|diferentes|este|esta|em diferentes)\.$/i, '.').replace(/\.{2,}$/, '.'); return s.replace(/[,;:]\.$/, '.'); }
+function curtoAluno(c) {
+  let t = c.txt; const ctxU = String(c.ctx || '').split(' — ').pop();
+  if (FRAG.test(t.trim()) && ctxU) { const pai = autoShort(ctxU).replace(/[.:]$/, ''), fr = autoShort(t), j = pai + ': ' + fr.replace(/^./, x => x.toLowerCase()); return j.split(' ').length > 16 && fr.split(' ').length >= 5 ? fr : j; }
+  const r = autoShort(t);
+  // Ficou só um bocado da frase («Para finalizar.»): junta-se a ação da frase-mãe.
+  if ((r.split(' ').length < 4 || /^(Para|Se|Ao|À|Logo que)\b/.test(r) && !/,/.test(r)) && ctxU) return autoShort(ctxU).replace(/[.:]$/, '') + ': ' + r.replace(/^./, x => x.toLowerCase());
+  return r;
+}
+function cAluno(ciclo, m, c) { const own = ((CFG && CFG.cal) || {})[calKey(ciclo, m, c)]; if (own) return own; const k = calT(c.txt), cur = CALT[k] || Object.keys(CALT).find(x => k.startsWith(x)); if (cur) return CALT[cur] || CALT[k]; return limpaFim(simplesAluno(imperativo(listaAluno(c.txt) || curtoAluno(c)))); }
 // Exercício do banco que melhor treina uma competência: mesmo nível e mais palavras em comum.
 const palavras = s => new Set(String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 5));
 function exPara(m, c) {
@@ -3996,21 +4035,55 @@ function passHtml(t, p, al, m, ecra) {
 }
 const passDoc = (t, p, als, m) => `<section class="rel">${docHead('Passaportes · ' + m, t.nome + ' · ' + perLabel(p, true))}<div class="pass-g">${als.map(al => passHtml(t, p, al, m)).join('')}</div></section>`;
 
-/* relatório de uma página para o aluno */
+/* relatório de uma página para o aluno: um cartão por matéria, com perguntas que o aluno entende */
+// Escada dos níveis: o aluno vê em que degrau está e qual é o seguinte.
+function escadaHtml(l) {
+  const i = l ? LVI(l) : -1, ks = ['I', 'E', 'A'];
+  return `<div class="esc" role="img" aria-label="${esc(l ? 'Estás em ' + LVN[l] : 'Ainda sem nível')}">${ks.map((k, j) => `<span class="esc-d${LVI(k) <= i ? ' on' : ''}${ks.findIndex(x => LVI(x) > i) === j ? ' prox' : ''}" style="--h:${(j + 1) * 6 + 6}px">${LVI(k) <= i && (j === 2 || LVI(ks[j + 1]) > i) ? '<i class="esc-eu" aria-hidden="true"></i>' : ''}<b>${LVN[k]}</b></span>`).join('')}</div>`;
+}
+// Os passos do treino: frases curtas da descrição do exercício (no máximo 3).
+const passosDe = s => String(s || '').split(/(?<=[.;])\s+|\s*;\s*/).map(x => x.replace(/[.;]\s*$/, '').trim()).filter(x => x && x.split(' ').length <= 18).slice(0, 3);
+const critDe = s => String(s || '').split(/\s*;\s*/).map(x => x.replace(/\.$/, '').trim()).filter(Boolean).slice(0, 3);
+function cartaoMateria(t, p, al, m, r, v) {
+  const l = r.lv[m], cs = compsOf(t.ciclo, m), feitos = cs.filter(c => domina(v, al.id, m, c)), d = desafioPlus(t, p, al, m);
+  const ult = feitos.slice(-2).map(c => cAluno(t.ciclo, m, c)), ex = d && d.ex, ps = ex ? passosDe(ex.desc) : [], cr = d && d.crit ? critDe(d.crit) : [];
+  const lk = ex && ex.link ? ex.link : '';
+  return `<div class="ra-m ca" data-m="${esc(m)}"><div class="ra-h"><b>${typeof subIcon === 'function' ? subIcon(m) : ''}${esc(m)}</b>${escadaHtml(l)}</div>
+    <div class="ca-g">
+      <div class="ca-b ok"><span class="ca-k"><i aria-hidden="true">✅</i>O que já consegues</span>${ult.length ? `<ul>${ult.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Ainda estamos a observar.</p>'}</div>
+      <div class="ca-b nx"><span class="ca-k"><i aria-hidden="true">🎯</i>O teu próximo passo</span><p class="ca-alvo">${d ? esc(d.alvo) : 'Mantém o que já consegues e ajuda os colegas.'}</p></div>
+      ${ex ? `<div class="ca-b tr"><span class="ca-k"><i aria-hidden="true">🏃</i>Como treinar: ${esc(ex.nome)}</span>${ps.length ? `<ol>${ps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${lk ? `<span class="ca-qr" data-qr="${esc(lk)}">${window.qrcode ? qrSvg(lk, 64) : ''}</span><span class="ca-qrt">Vê o vídeo: aponta a câmara</span>` : ''}</div>` : ''}
+      ${cr.length ? `<div class="ca-b sei"><span class="ca-k"><i aria-hidden="true">👀</i>Sabes que consegues quando…</span><ul>${cr.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    </div></div>`;
+}
+// FITescola com números: o resultado, onde começa a Zona Saudável e quanto falta.
+function fitAluno(t, p, al, r, v) {
+  const fv = (v.fit || {})[al.id] || {}, num = x => String(Math.round(x * 10) / 10).replace('.', ',');
+  const ls = FIT.filter(f => r.zones[f.k] != null).map(f => {
+    const z = r.zones[f.k], ref = f.bool ? null : fitRef(f.k, al.sexo, r.age), val = parseFloat(String(fv[f.k] ?? '').replace(',', '.')), u = f.u ? ' ' + f.u : '';
+    let txt = '';
+    if (ref && !isNaN(val)) { const falta = f.dir > 0 ? ref.zs - val : val - ref.zs;
+      txt = `${num(val)}${u}${z ? ' — estás na Zona Saudável.' : ` — a Zona Saudável começa em ${num(ref.zs)}${u}. ${falta > 0 ? (f.dir > 0 ? 'Faltam ' : 'Tens de baixar ') + num(falta) + u + '.' : ''}`}`; }
+    else txt = z ? 'Estás na Zona Saudável.' : 'Ainda fora da Zona Saudável.';
+    return `<li class="${z ? 'ok' : 'nx'}"><b>${z ? '✓' : '↑'} ${esc(f.n)}:</b> ${esc(txt)}</li>`; });
+  return ls.length ? `<h2>A tua aptidão física</h2><ul class="ra-fit2">${ls.join('')}</ul>${pfitOf(t, al) ? '<p class="rel-s">Tens um plano para melhorar: pede-o ao teu professor.</p>' : ''}` : '';
+}
 function relAlunoHtml(t, p, al) {
   const r = calc(t, p, al), v = avalOf(t.id, p), ms = [...new Set([...Object.keys(r.lv), ...matsOf(t, p)])].filter(m => compsOf(t.ciclo, m).length || r.lv[m]);
   const ph = S.fotos[al.id] ? `<img src="${esc(S.fotos[al.id].d)}" alt="">` : `<span class="rph">${esc((al.nome || '?')[0])}</span>`;
-  let h = `<section class="rel relal">${docHead('O meu percurso em Educação Física', perLabel(p, true))}<div class="rel-id">${ph}<div><h1>${esc(al.nome)}</h1><div class="rel-s">Turma ${esc(t.nome)}</div></div></div>`;
-  h += ms.map(m => { const l = r.lv[m], cs = compsOf(t.ciclo, m), feitos = cs.filter(c => domina(v, al.id, m, c)), d = desafioPlus(t, p, al, m);
-    const ult = feitos.slice(-3).map(c => cAluno(t.ciclo, m, c));
-    return `<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b><span class="ra-sc">${['I', 'E', 'A'].map(k => `<i class="${l && LVI(l) >= LVI(k) ? 'on' : ''}">${LVN[k]}</i>`).join('')}</span></div>
-      <div class="ra-c"><div><span class="ra-k ok">Já consegues</span>${ult.length ? `<ul>${ult.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Ainda estamos a observar.</p>'}</div>
-      <div><span class="ra-k nx">O teu próximo passo</span>${d ? desafioBloco(d, true) : '<p>Mantém o que já consegues e ajuda os colegas.</p>'}</div></div></div>`; }).join('');
-  if (r.apfOn) { const fz = FIT.filter(f => r.zones[f.k] != null);
-    if (fz.length) h += `<h2>A tua aptidão física</h2><div class="ra-fit">${fz.map(f => `<span class="${r.zones[f.k] ? 'ok' : 'nx'}">${r.zones[f.k] ? '✓' : '↑'} ${esc(f.n)}</span>`).join('')}</div>${pfitOf(t, al) ? '<p class="rel-s">Tens um plano para melhorar: pede-o ao teu professor.</p>' : ''}`; }
+  let h = `<section class="rel relal">${docHead('O meu percurso em Educação Física', perLabel(p, true))}<div class="rel-id">${ph}<div><h1>${esc(al.nome)}</h1><div class="rel-s">Turma ${esc(t.nome)}</div></div><button class="btn sm noprint ra-ouvir" data-a="ra-ouvir" data-aid="${esc(al.id)}" aria-label="Ouvir os próximos passos">🔊 Ouvir</button></div>`;
+  h += ms.map(m => cartaoMateria(t, p, al, m, r, v)).join('');
+  if (r.apfOn) h += fitAluno(t, p, al, r, v);
+  if (!window.qrcode && h.includes('data-qr=') && typeof qrCarregar === 'function') qrCarregar().then(ok => { if (ok) document.querySelectorAll('.ca-qr[data-qr]').forEach(e => { if (!e.firstChild) e.innerHTML = qrSvg(e.dataset.qr, 64); }); });
   const pp = papeisDe(t, p, al.id); if (Object.keys(pp).length) h += `<h2>Papéis que desempenhaste</h2><p class="rel-p">${esc(papeisTxt(pp))}.</p>`;
-  return h + `<p class="rel-s" style="margin-top:14px">Este resumo mostra o que já consegues e o que vem a seguir. Fala com o teu professor se tiveres dúvidas.</p></section>`;
+  return h + `<p class="rel-s" style="margin-top:14px">Em cada matéria: o que já consegues, um próximo passo e como o treinar. Fala com o teu professor se tiveres dúvidas.</p></section>`;
 }
+// «Ouvir»: lê os próximos passos com a voz do próprio aparelho (nada sai do aparelho).
+function ouvirTexto(t, p, al) {
+  const r = calc(t, p, al); return [`${nome2 ? nome2(al.nome) : al.nome}, estes são os teus próximos passos.`, ...[...new Set([...Object.keys(r.lv), ...matsOf(t, p)])].map(m => { const d = desafioPlus(t, p, al, m); return d ? `${m}: ${d.alvo}${d.ex ? ' Treina com: ' + d.ex.nome + '.' : ''}` : ''; }).filter(Boolean)].join(' ');
+}
+A['ra-ouvir'] = el => { const t = turma(), al = alunosOf(t).find(a => a.id === el.dataset.aid); if (!al || !window.speechSynthesis) return toast('Este aparelho não consegue ler em voz alta.', 'bad');
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(ouvirTexto(t, UI.p, al)); u.lang = 'pt-PT'; const vz = speechSynthesis.getVoices().find(x => /^pt-PT/i.test(x.lang)); if (vz) u.voice = vz; speechSynthesis.speak(u); };
 
 /* conselho de turma: síntese extra */
 function conselhoExtra(t, p) {
@@ -4053,6 +4126,94 @@ Object.assign(A, {
   'rel-al': el => { const t = turma(), al = alunosOf(t).find(x => x.id === el.dataset.id); closeSheet(); printDoc('Relatório para o aluno', relAlunoHtml(t, UI.p, al)); },
   'doc-rel-alunos': () => { const t = turma(); printDoc('Relatórios para os alunos', alunosOf(t).map(al => relAlunoHtml(t, UI.p, al)).join('')); }
 });
+/* ---------- frases para o aluno escritas à mão ----------
+   Para as competências em que a frase automática fica confusa. A chave é o início do texto oficial (sem acentos nem
+   pontuação), para servir em todos os ciclos onde a mesma competência aparece. O professor pode sempre reescrever. */
+const calT = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 70);
+const CALT = {};
+[
+  ['desmarca-se oferecendo linha de passe, se entre ele e o companheiro com bola se encontra um defesa', 'Sai de trás do defesa, para o colega com bola te poder passar.'],
+  ['Em concurso em grupos de quatro, num campo de dimensões reduzidas e bola afável, com dois jogadores de cada lado da rede', 'Dois de cada lado da rede: mantém a bola no ar com toques por cima e manchete.'],
+  ['Efetua uma corrida de velocidade, com partida de pé', 'Parte de pé e acelera até à tua velocidade máxima.'],
+].forEach(([o, a]) => { CALT[calT(o)] = a; });
+[
+  ['enquadra-se com a bola, sem perder a noção da sua posição relativa à baliza, procurando impedir o golo', 'Como guarda-redes, fica de frente para a bola e sabe onde está a baliza.'],
+  ['enquadra-se constantemente com a bola, sem perder a noção da sua posição relativa à baliza', 'Como guarda-redes, acompanha sempre a bola sem perder a baliza.'],
+  ['como guarda-redes, enquadra-se com a bola para impedir o golo. Ao recuperar a bola, passa a um jogador desmarcado', 'Como guarda-redes, defende de frente para a bola e passa a um colega livre.'],
+  ['na sequência da receção do serviço, posiciona-se correta e oportunamente para passar a bola a um companheiro', 'Depois da receção, coloca-te bem para passar a um colega que possa continuar.'],
+  ['Como passador, posiciona-se correta e oportunamente para passar a bola a um companheiro à sua escolha', 'Como passador, coloca-te a tempo e escolhe o colega mais bem colocado.'],
+  ['desloca-se com oportunidade, para conseguir o posicionamento correto dos apoios e uma atitude corporal', 'Chega a tempo ao volante, com os pés bem colocados, para bater com equilíbrio.'],
+  ['Realiza com intencionalidade os batimentos - clear, drive, lob, remate e amorti', 'Escolhe o batimento (clear, drive, lob, remate, amorti) para pôr o volante longe do adversário.'],
+].forEach(([o, a]) => { CALT[calT(o)] = a; });
+[
+  // Andebol
+  ['inicia o contra-ataque, se recupera a posse da bola, passando a um jogador desmarcado', 'Como guarda-redes, quando apanhas a bola, passa logo a um colega livre.'],
+  ['fixando a ação do seu adversário direto, de modo a potenciar o espaço', 'Atrai o teu defesa para abrir espaço aos colegas.'],
+  ['se recupera a bola, inicia de imediato o contra-ataque, com um passe rápido', 'Como guarda-redes, quando apanhas a bola, lança logo o contra-ataque com um passe rápido.'],
+  ['se recupera a posse da bola, inicia de imediato o contra-ataque, com um passe rápido', 'Como guarda-redes, quando apanhas a bola, lança logo o contra-ataque com um passe rápido.'],
+  ['se, na sequência de um cruzamento, recebe a bola em posição ofensiva e oportuna', 'Depois de um cruzamento, se recebes a bola bem colocado, remata.'],
+  ['ao movimento de bloqueio de um companheiro, desloca o seu adversário direto', 'Usa o bloqueio do colega: leva o teu defesa até ao bloqueio e avança.'],
+  ['na sequência dos bloqueios que realiza, desfaz o bloqueio, ganhando posição', 'Como pivô, depois de bloquear, solta-te para receber a bola e rematar.'],
+  ['na sequência das movimentações ofensivas da sua equipa, colabora com os companheiros na reposição', 'No ataque, ajuda a equipa a manter os lugares equilibrados.'],
+  ['face à realização de bloqueios concretizados pelos atacantes, utiliza o contra bloqueio', 'Na defesa, quando te bloqueiam, faz contra-bloqueio.'],
+  // Basquetebol
+  ['passa a um companheiro que lhe garante linha de passe ofensiva ou', 'A caminho do cesto, passa ao colega que está mais à frente e livre.'],
+  ['se o companheiro dribla na sua direção, deixando espaço livre', 'Se o colega com bola vem na tua direção, corta para o cesto e deixa-lhe espaço.'],
+  ['se na tentativa de receção não consegue abrir linha de passe', 'Se não consegues ficar livre para receber, corta para o cesto.'],
+  ['apos passe que aproxime a bola do cesto penetrante, corta para o cesto', 'Depois de passar para perto do cesto, corta para receber e lançar.'],
+  ['nos espacos aclarados pelas movimentacoes dos companheiros ou aproveitando', 'Sem bola, aproveita os espaços livres e os bloqueios dos colegas.'],
+  ['se no seu movimento de rececao nao se consegue libertar do seu adversario direto', 'Se não te consegues soltar do defesa, corta para o cesto.'],
+  ['a penetracao de um companheiro com bola, aclara saindo do lado contrario', 'Quando um colega entra com bola, abre espaço ou ajuda-o.'],
+  ['na sequencia da realizacao de bloqueio direto ou indireto', 'Depois de fazeres um bloqueio, abre logo para receber a bola.'],
+  ['a subida a poste alto de um companheiro do seu lado, aproveita o espaco aclarado', 'Quando um colega sobe ao poste alto, corta rápido para o cesto.'],
+  ['se e ultrapassado pelo jogador em drible, recupera rapidamente o enquadramento', 'Se te passam em drible, recupera depressa a posição de defesa.'],
+  ['ao aumento de pressao sobre o jogador com bola, fecha as linhas de passe', 'Quando a equipa aperta o portador da bola, fecha as linhas de passe.'],
+  ['ao lancamento, coloca se entre o adversario direto e o cesto', 'No lançamento, mete-te entre o teu adversário e o cesto para ganhar o ressalto.'],
+  // Futebol
+  ['logo que perde a posse da bola defesa, marca o seu atacante', 'Quando perdes a bola, marca logo o teu adversário.'],
+  ['logo que a sua equipa recupera a posse da bola, procura criar situacoes de superioridade', 'Quando a equipa recupera a bola, ataca depressa com mais jogadores que o adversário.'],
+  ['desmarcacoes, atraves de mudancas rapidas de ritmo e direcao da corrida', 'Desmarca-te mudando de ritmo e de direção, para criar espaço.'],
+  ['logo que a sua equipa perde a posse da bola, assume de imediato uma atitude defensiva', 'Quando a equipa perde a bola, passa logo a defender.'],
+  // Voleibol
+  ['serve por baixo, a uma distancia de 3 a 4.5 metros da rede, colocando a bola', 'Serve por baixo, a 3 ou 4 metros da rede, para o lado que te indicarem.'],
+  ['serve por baixo ou por cima tipo tenis, colocando a bola numa zona de dificil rececao', 'Serve por baixo ou por cima, para onde for difícil receber.'],
+  ['serve por baixo ou por cima tipo tenis, colocando a bola no meio campo oposto', 'Serve por baixo ou por cima, para onde for difícil receber.'],
+  ['ao remate da sua equipa, colaborando com os companheiros, avanca no terreno', 'Quando a tua equipa remata, avança para proteger o atacante.'],
+  ['ao ataque da equipa adversaria em remate, se se encontra na posicao de passador', 'Quando o adversário remata, se estás perto, defende para a frente.'],
+  ['ao bloco da sua equipa, desloca se em atitude defensiva jogador da posicao 6', 'Quando a tua equipa faz bloco, fica atrás a proteger.'],
+  // Badminton
+  ['servico, curto e comprido na area de servico e na diagonal', 'Serve curto e comprido, para a esquerda e para a direita.'],
+  // Ginástica Acrobática (figuras a par e em trio)
+  ['o base em posicao de deitado dorsal com os membros superiores em elevacao, segura o volante', 'Par: o base, deitado de costas, segura o volante em cima com os braços.'],
+  ['o base sentado, com pernas afastadas e estendidas, segura pelas ancas o volante', 'Par: o base sentado segura pelas ancas o volante, que faz pino.'],
+  ['o base com um joelho no chao e outra perna fletida', 'Par: o base de joelho no chão; o volante sobe para a coxa dele.'],
+  ['com o base de joelhos sentado sobre os pes, o volante faz a subida lateral', 'Par: o base de joelhos; o volante sobe pelo lado e equilibra-se.'],
+  ['dois bases em posicao de deitado dorsal em oposicao', 'Trio: dois bases deitados de costas seguram o volante no ar.'],
+  ['dois bases, frente a frente, em posicao de afundo com um dos joelhos em contacto', 'Trio: dois bases em afundo seguram o volante, que fica de pé nas coxas deles.'],
+  ['dois bases, com pega de cotovelos, suportam o volante em prancha facial', 'Trio: dois bases de braços dados seguram o volante esticado como uma prancha.'],
+  ['dois bases, frente a frente, de joelhos sentados sobre os pes, sustentam o volante em pino', 'Trio: dois bases de joelhos seguram o volante em pino nas coxas.'],
+  ['com o base em posicao de deitado dorsal com as pernas em extensao e perpendiculares ao solo', 'Par: o base deitado com as pernas para cima sustenta o volante.'],
+  ['o base de pe com joelhos fletidos ligeiro desequilibrio a retaguarda', 'Par: o base de pé, joelhos dobrados; o volante equilibra-se de pé nas coxas.'],
+  ['com o base em pe, o volante realiza subida lateral simples, equilibrio de pe nos seus ombros', 'Par: o volante sobe pelo lado e fica de pé nos ombros do base (coluna).'],
+  ['base em pe, suporta um volante que se equilibra de pe sobre as suas coxas', 'Trio: o base de pé segura o volante, de pé nas coxas, e é ajudado por outro.'],
+  ['o base em pe, suporta um volante que se equilibra de pe sobre as suas coxas', 'Trio: o base de pé segura o volante, de pé nas coxas, e é ajudado por outro.'],
+  ['com o base em posicao de deitado dorsal com os membros superiores em elevacao e perpendiculares', 'Par: o base deitado de braços esticados segura o volante em equilíbrio.'],
+  ['com o base em posicao de deitado dorsal, joelhos fletidos e pes no solo', 'Par: o base deitado com os joelhos dobrados; o volante equilibra-se em cima do base.'],
+  ['com o base em pe, o volante realiza, a partir de subida lateral simples', 'Par: o volante sobe pelo lado para os ombros do base e equilibra-se de pé.'],
+  ['com o base com um joelho no solo e a outra perna fletida, o volante executa', 'Par: o base de joelho no chão; o volante entra por baixo e faz a figura.'],
+  ['com o base de joelhos, sentado sobre os pes e de costas, o volante salta entre maos', 'Par: o volante salta por cima das costas do base, com as mãos apoiadas.'],
+  ['com o base em posicao de deitado dorsal, o volante efetua um salto de maos', 'Par: o volante faz salto de mãos com apoio nos joelhos do base.'],
+  ['com os dois bases, frente a frente, em posicao de afundo', 'Trio: dois bases em afundo; o volante sobe e equilibra-se sobre eles.'],
+  ['com os dois bases em pe, frente a frente, com os membros inferiores afastados e fletidos', 'Trio: dois bases de pé, pernas dobradas; o volante sobe e faz a figura.'],
+  ['base em pe suporta um volante que realiza um pino nas suas coxas', 'Trio: o base de pé segura pela bacia o volante, que faz pino nas coxas dele.'],
+  ['dois bases, com pega de cotovelos, suportam o volante em prancha facial com segmentos alinhados', 'Trio: dois bases de braços dados seguram o volante esticado e direito.'],
+].forEach(([o, a]) => { CALT[calT(o)] = a; });
+[
+  ['em drible ou aproveitando a regra dos apoios, para finalizar', 'Passa pelo teu defesa, em drible ou com os 3 apoios, para rematar.'],
+  ['apos passe, para se desmarcar', 'Depois de passares, passa pelo teu defesa para ficares livre.'],
+  ['na defesa, e se e o jogador mais proximo da zona da queda da bola', 'Na defesa, se a bola cai perto de ti, joga-a em passe alto ou manchete.'],
+  ['em corte, para a bola ou para o cesto, pela frente ou nas costas do defensor', 'Sem bola, corta para a bola ou para o cesto, para receberes e lançares.'],
+].forEach(([o, a]) => { CALT[calT(o)] = a; });
 /* ---------- sincronizar entre aparelhos ---------- */
 // Três caminhos, do mais simples ao mais manual:
 // 1) a versão na conta Claude, que já guarda tudo na conta e é igual em qualquer aparelho;
@@ -4831,7 +4992,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'c6489d5a';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'be44c636';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -5041,17 +5202,6 @@ passHtml = function (t, p, al, m, ecra) {
   const h = _passHtml(t, p, al, m, ecra); if (!h) return h; const v = avalOf(t.id, p), cs = compsOf(t.ciclo, m);
   const ks = ['I', 'E', 'A'].filter(k => cs.some(c => c.k === k)).map(k => ({k, ok:compsNivel(cs, k).every(c => domina(v, al.id, m, c))}));
   return h.replace('<div class="pass-bar">', `<div class="selos">${ks.map(x => selo(x.k, x.ok)).join('')}</div><div class="pass-bar">`);
-};
-
-/* 6. relatório do aluno: radar das matérias e semáforo da aptidão física */
-const _relAluno = relAlunoHtml;
-relAlunoHtml = function (t, p, al) {
-  let h = _relAluno(t, p, al); const r = calc(t, p, al), ms = Object.keys(r.lv); if (!ms.length) return h;
-  const media = m => { const ls = alunosOf(t).map(a => calc(t, p, a).lv[m]).filter(l => l in LVP); return ls.length ? ls.reduce((s, l) => s + LVP[l], 0) / ls.length : null; };
-  const keep = CHW; CHW = 300; const radar = ms.length >= 3 ? chRadar(ms.map(m => ({label:m.length > 14 ? m.slice(0, 13) + '…' : m, v:LVP[r.lv[m]], m:media(m)})), {w:300}) : ''; CHW = keep;
-  const sem = r.apfOn ? FIT.filter(f => r.zones[f.k] != null).map(f => `<span class="sem z${r.zones[f.k]}"><i></i>${esc(f.n)}</span>`).join('') : '';
-  const bloco = `<div class="ra-vis">${radar ? `<div><span class="ra-k">As tuas matérias (linha a cheio) e a média da turma</span>${radar}</div>` : ''}${sem ? `<div><span class="ra-k">Aptidão física</span><div class="sems">${sem}</div><p class="rel-s">Verde: Zona Saudável ou Atlética. Vermelho: a melhorar.</p></div>` : ''}</div>`;
-  return h.replace(/(<div class="rel-id">[^]*?<\/div><\/div><\/div>)/, '$1' + bloco);
 };
 
 /* 7. QR nos cartões de desafio: abre o vídeo ou a explicação do exercício (biblioteca carregada quando é precisa) */
@@ -6043,14 +6193,22 @@ async function gdEntrar(silencioso) {
   Store.flush(); try { await Promise.race([Promise.all(Object.values(Store.q)), new Promise(r => setTimeout(r, 3000))]); } catch (e) {}   // só sai depois de tudo gravado (no máximo 3 s)
   const p = {client_id:gdCid(), redirect_uri:odRedirect(), response_type:'token', scope:GD_SC, include_granted_scopes:'true', state:st};
   if (silencioso) { p.prompt = 'none'; if (GD.t && GD.t.email) p.login_hint = GD.t.email; } else p.prompt = 'consent';
-  location.href = GD_AUTH + '?' + new URLSearchParams(p);
+  const url = GD_AUTH + '?' + new URLSearchParams(p);
+  // Numa janela pequena: a app não sai do ecrã e a renovação é quase invisível. Se a janela for bloqueada
+  // (ou na app instalada no iPhone, onde as janelas não voltam), usa-se a página inteira como antes.
+  if (!gdSoPagina()) { const w = window.open(url, 'ef-google', 'width=480,height=640'); if (w) { GD.jan = w; return; } }
+  location.href = url;
 }
+const gdSoPagina = () => navigator.standalone === true;
+// Dentro da janela pequena, de volta da Google: entrega o resultado à app que a abriu e fecha-se.
+if (window.opener && window.name === 'ef-google' && /access_token=|error=/.test(location.hash)) { try { window.opener.postMessage({ef:'gd', h:location.hash}, location.origin); } catch (e) {} window.close(); }
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.ef === 'gd') { GD.jan = null; gdRetorno(e.data.h); } });
 // Volta da página da Google: o token vem depois do "#".
-async function gdRetorno() {
-  const h = new URLSearchParams(location.hash.slice(1)); if (!h.has('access_token') && !(h.has('error') && h.has('state'))) return;
+async function gdRetorno(hash) {
+  const daJanela = hash != null, h = new URLSearchParams(String(daJanela ? hash : location.hash).slice(1)); if (!h.has('access_token') && !(h.has('error') && h.has('state'))) return;
   let pk = null; try { pk = JSON.parse(sessionStorage.getItem('ef:gdst') || 'null'); sessionStorage.removeItem('ef:gdst'); } catch (e) {}
   if (!pk || pk.st !== h.get('state')) return;   // não é nosso
-  history.replaceState(null, '', odRedirect() + location.search);
+  if (!daJanela) history.replaceState(null, '', odRedirect() + location.search);
   if (h.has('error')) { if (pk.silencioso) { GD.a = true; render(); return; } toast('O Google Drive não foi ligado: ' + (h.get('error_description') || h.get('error')).slice(0, 120), 'bad'); return; }
   if (h.get('scope') && !/drive\.file|\/auth\/drive(\s|$)/.test(h.get('scope'))) { GD.erro = gdMotivo({gd:{st:403, rz:'insufficientPermissions', msg:''}}); toast(GD.erro, 'bad'); }
   const novo = !GD.t;
@@ -6156,9 +6314,18 @@ Object.assign(A, {
 (function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
   gdLoad(); gdRetorno();
   if (!gdOn() || /access_token=/.test(location.hash)) return;
-  if (GD.t.exp < Date.now()) { const ult = +(localStorage.getItem('ef:gdtent') || 0); if (Date.now() - ult > 600000) setTimeout(() => gdEntrar(true), 2500); else GD.a = true; return; }
+  if (GD.t.exp < Date.now()) { const ult = +(localStorage.getItem('ef:gdtent') || 0); if (gdSoPagina() && Date.now() - ult > 600000) setTimeout(() => gdEntrar(true), 2500); else GD.a = true; return; }
   setTimeout(() => { gdPuxar(); if (!GD.ultimo || Date.now() - new Date(GD.ultimo) > 12 * 3600e3) gdGuardar(); }, 4000);
 })();
+
+// Renovação sem sair da app: no primeiro toque depois de a ligação expirar (ou 5 minutos antes), abre-se a janela
+// pequena em silêncio. Os navegadores só deixam abrir janelas a partir de um toque, por isso espera-se por um.
+document.addEventListener('click', () => {
+  if (!gdOn() || gdSoPagina() || GD.jan && !GD.jan.closed) return;
+  if (GD.t.exp - Date.now() > 300000 && !GD.a) return;
+  const ult = +(localStorage.getItem('ef:gdtent') || 0); if (Date.now() - ult < 600000) return;
+  gdEntrar(true);
+}, true);
 /* ---------- Google Drive mais simples ---------- */
 // O ecrã Sincronizar passa a mostrar primeiro o Google Drive com um único botão e o estado em linguagem simples;
 // as outras formas (ficheiro, OneDrive, cópias neste aparelho) ficam em «Outras formas». No topo aparece uma nuvem
@@ -6346,10 +6513,10 @@ function diasSemCopia() { const lb = lastBackup(); return lb ? Math.floor((new D
 // aparece no Início, logo a seguir à saudação (30-painel-inicial.js)
 function iniCopiaAv() {
   if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return '';
-  const d = diasSemCopia(); if (d !== null && d <= 7) return '';
+  const d = diasSemCopia(); if (d !== null && d <= 3) return iniInstalarAv();   // aviso a partir de 3 dias sem cópia
   const liga = typeof gdOn === 'function' && gdOn();
   return `<div class="copia-av" role="status"><span class="cp-t"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b></span>
-    <span class="cp-b">${liga ? '<button class="btn sm" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn sm" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou num ficheiro</button>'}</span></div>`;
+    <span class="cp-b">${liga ? '<button class="btn sm" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn sm" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou num ficheiro</button>'}</span></div>` + iniInstalarAv();
 }
 /* ---------- relatórios num toque: resumo para a ata, evolução inicial → atual, comentários da pauta ---------- */
 const listaPT = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : (xs[0] || '');
@@ -8627,12 +8794,12 @@ function relLinhasFases(h, t, p, al) {
 { const _ra = relAlunoHtml; relAlunoHtml = function (t, p, al) {
   let h = _ra.apply(this, arguments);
   FS_MATS.forEach(m => { const xs = fsCorrige(t, p, al, m); if (!xs.length) return;
-    const i = h.indexOf(`<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</span></div>', i);
-    const bl = `<div class="ra-fs"><span class="ra-k nx">No salto, corrige</span><ul>${xs.map(x => `<li><b>${esc(x.T.nome)} · ${esc(x.f.n)}:</b> ${esc(x.dica)}</li>`).join('')}</ul></div>`;
-    if (j >= 0) { h = h.slice(0, j + 13) + bl + h.slice(j + 13); return; }
+    const i = h.indexOf(`<div class="ra-m ca" data-m="${esc(m)}">`), j = i < 0 ? -1 : h.indexOf('<div class="ca-g">', i);
+    const bl = `<div class="ra-fs"><span class="ca-k"><i aria-hidden="true">🪜</i>No salto, corrige</span><ul>${xs.map(x => `<li><b>${esc(x.T.nome)} · ${esc(x.f.n)}:</b> ${esc(x.dica)}</li>`).join('')}</ul></div>`;
+    if (j >= 0) { h = h.slice(0, j) + bl + h.slice(j); return; }
     // matéria sem secção neste período: entra logo a seguir à identificação do aluno
     const k = h.indexOf('<div class="rel-id">'), e = k < 0 ? -1 : h.indexOf('</div></div>', k); if (e < 0) return;
-    h = h.slice(0, e + 12) + `<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b></div>${bl}</div>` + h.slice(e + 12); });
+    h = h.slice(0, e + 12) + `<div class="ra-m ca" data-m="${esc(m)}"><div class="ra-h"><b>${esc(m)}</b></div>${bl}</div>` + h.slice(e + 12); });
   return h;
 }; }
 /* ---------- modo simples: só o essencial à vista; o resto liga-se em «Mais ferramentas» ---------- */
@@ -8991,6 +9158,34 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 })();
 /* ---------- aspeto: colunas em botões na vista «Uma coluna» ---------- */
 A['gcol-ir'] = el => { UI.gcol = el.dataset.k; if (SEL) SEL.k = el.dataset.k; gRefresh(); requestAnimationFrame(() => { const b = $('.gc-chips .chip.on'); if (b && b.scrollIntoView) b.scrollIntoView({block:'nearest', inline:'center'}); }); };
+/* ---------- proteção dos dados no aparelho ----------
+   1) No iPhone e no iPad, fora da app instalada, o Safari pode apagar os dados de um site ao fim de 7 dias sem o
+      abrir. Pede-se, no Início, que o caderno seja instalado no ecrã principal (aí isso não acontece).
+   2) Sem Google Drive nem OneDrive ligados e sem cópia há mais de 3 dias, ao abrir a app aparece logo o pedido de
+      cópia (no máximo uma vez por dia). */
+const ehIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const instalada = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+function iniInstalarAv() {
+  if (!ehIOS() || instalada() || Store.mode === 'cloud') return '';
+  const ad = +(localStorage.getItem('ef:instAdiar') || 0); if (Date.now() < ad) return '';
+  return `<div class="copia-av inst-av" role="status"><span class="cp-t"><b>Instale o caderno no ecrã principal</b> No Safari, toque em Partilhar <span aria-hidden="true">⬆︎</span> e em «Adicionar ao ecrã principal». Assim o iPhone não apaga os dados quando não abre o caderno durante uns dias.</span>
+    <span class="cp-b"><button class="link" data-a="inst-adiar">Mais tarde</button></span></div>`;
+}
+A['inst-adiar'] = () => { try { localStorage.setItem('ef:instAdiar', String(Date.now() + 7 * 864e5)); } catch (e) {} render(); };
+function pedirCopia(d) {
+  openSheet('Guardar uma cópia', `<div class="form"><p>${d === null ? 'Ainda não há nenhuma cópia do caderno fora deste aparelho.' : `A última cópia foi há ${d} dias.`} Se o aparelho se perder ou avariar, perdem-se as notas.</p>
+    <p class="muted small">O mais simples é ligar o Google Drive: depois o caderno guarda uma cópia sozinho.</p></div>`,
+    `<button class="btn" data-a="sh-close">Mais tarde</button><button class="btn" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="btn primary" data-a="backup">Guardar cópia agora</button>`);
+}
+// Decide-se uma só vez, com os dados que havia ao abrir a app.
+document.addEventListener('ef-pronto', () => {
+  if (Store.mode === 'cloud' || Object.keys(S.aulas).length < 3) return;
+  if ((typeof gdOn === 'function' && gdOn()) || (typeof odOn === 'function' && odOn())) return;
+  const d = diasSemCopia(); if (d !== null && d <= 3) return;
+  const hoje = today(); if (localStorage.getItem('ef:copiaPedida') === hoje) return;
+  try { localStorage.setItem('ef:copiaPedida', hoje); } catch (e) {}
+  setTimeout(() => { if ($('#sheet') && $('#sheet').hidden) pedirCopia(d); }, 1500);
+}, {once:true});
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
 // Medido num telemóvel lento simulado: no Início, as idades e o cálculo das notas (o mesmo aluno calculado várias vezes
 // no mesmo desenho) estavam entre o que mais pesava. (As datas ficaram mais leves em 01-utils.js.)

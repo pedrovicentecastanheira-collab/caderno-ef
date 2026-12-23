@@ -277,11 +277,11 @@ function relLinhasFases(h, t, p, al) {
 { const _ra = relAlunoHtml; relAlunoHtml = function (t, p, al) {
   let h = _ra.apply(this, arguments);
   FS_MATS.forEach(m => { const xs = fsCorrige(t, p, al, m); if (!xs.length) return;
-    const i = h.indexOf(`<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</span></div>', i);
-    const bl = `<div class="ra-fs"><span class="ra-k nx">No salto, corrige</span><ul>${xs.map(x => `<li><b>${esc(x.T.nome)} · ${esc(x.f.n)}:</b> ${esc(x.dica)}</li>`).join('')}</ul></div>`;
-    if (j >= 0) { h = h.slice(0, j + 13) + bl + h.slice(j + 13); return; }
+    const i = h.indexOf(`<div class="ra-m ca" data-m="${esc(m)}">`), j = i < 0 ? -1 : h.indexOf('<div class="ca-g">', i);
+    const bl = `<div class="ra-fs"><span class="ca-k"><i aria-hidden="true">🪜</i>No salto, corrige</span><ul>${xs.map(x => `<li><b>${esc(x.T.nome)} · ${esc(x.f.n)}:</b> ${esc(x.dica)}</li>`).join('')}</ul></div>`;
+    if (j >= 0) { h = h.slice(0, j) + bl + h.slice(j); return; }
     // matéria sem secção neste período: entra logo a seguir à identificação do aluno
     const k = h.indexOf('<div class="rel-id">'), e = k < 0 ? -1 : h.indexOf('</div></div>', k); if (e < 0) return;
-    h = h.slice(0, e + 12) + `<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b></div>${bl}</div>` + h.slice(e + 12); });
+    h = h.slice(0, e + 12) + `<div class="ra-m ca" data-m="${esc(m)}"><div class="ra-h"><b>${esc(m)}</b></div>${bl}</div>` + h.slice(e + 12); });
   return h;
 }; }
