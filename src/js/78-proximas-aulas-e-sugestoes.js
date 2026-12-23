@@ -38,9 +38,12 @@ function udPos(t, d, m) {
 }
 
 const minusc = s => { s = String(s || '').trim().replace(/\.\s*$/, ''); return s.charAt(0).toLowerCase() + s.slice(1); };
-function sugMat(t, d, m, desl) {
+// k0: número da aula na unidade (para o documento da progressão); sem ele, conta pelas aulas dadas e previstas.
+function sugMat(t, d, m, desl, k0) {
   const p = periodOf(d), v = avalOf(t.id, p), als = alunosOf(t), cs = compsOf(t.ciclo, m).filter(contaNivel);
-  const u = planOf(t, p).find(x => x.m === m), n = u ? u.n : 0, k = udPos(t, d, m), lv = nivelTurma(t, m);
+  const u = planOf(t, p).find(x => x.m === m), n = u ? u.n : 0, k = k0 || udPos(t, d, m), lv0 = nivelTurma(t, m);
+  // progressão: no último terço de uma unidade com 4 ou mais aulas, o foco passa para o nível seguinte (I → E → A)
+  const lv = n >= 4 && k > Math.ceil(n * 2 / 3) && cs.some(c => c.k === ({I:'E', E:'A'}[lv0])) ? {I:'E', E:'A'}[lv0] : lv0;
   let alvo = cs.filter(c => c.k === lv); if (!alvo.length) alvo = cs;
   alvo = alvo.map((c, i) => ({c, i, n:als.filter(al => domina(v, al.id, m, c)).length})).sort((x, y) => x.n - y.n || x.i - y.i).map(x => x.c);
   const o = ((k - 1) + (desl || 0)) * 2, foco = alvo.length ? [...new Set([alvo[o % alvo.length], alvo[(o + 1) % alvo.length]])] : [];

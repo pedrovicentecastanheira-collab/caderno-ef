@@ -80,6 +80,7 @@ function vDocs(t) {
     ['doc-rel-alunos', 'Relatórios para os alunos', 'Uma página por aluno: o que já consegue e o próximo passo em cada matéria, com o exercício para treinar, em linguagem simples.'],
     ['doc-pass', 'Passaportes de uma matéria', 'O caminho todo da matéria em linguagem do aluno, com as competências que já consegue assinaladas e o nível em que está.'],
     ['doc-des', 'Cartões de desafio', 'Um cartão por aluno com o próximo desafio em cada matéria, escrito para o aluno: a competência que lhe falta.'],
+    ['doc-teste', 'Teste de conhecimentos', 'Perguntas do banco para o ano da turma, com as opções baralhadas e a folha de respostas para o professor. Cada impressão sai diferente.'],
     ['doc-plan', 'Planificação anual', 'Unidades didáticas por período e verificação das matérias mínimas das Aprendizagens Essenciais.'],
     ['modo-aluno', 'Modo aluno', 'Autoavaliação e coavaliação por competência e questionários de conhecimentos: passa o telemóvel ou o tablet aos alunos, sem mostrar notas.'],
     ['auto-first', 'Autoavaliação dos alunos', 'Cada aluno avalia-se no telemóvel do professor, aluno a aluno; a comparação com a avaliação do professor entra no relatório.']

@@ -2005,3 +2005,40 @@ test('FITescola por fazer e evolução das marcas na ficha do aluno', async ({pa
   expect(r.al).toContain('FITescola por fazer');
   expect(r.mk).toContain('2500 m'); expect(r.mk).toContain('10:10');
 });
+
+test('progressão das unidades didáticas: todas as aulas, com subida de nível no fim', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(); t.plano = t.plano || {}; t.plano[UI.p] = [{m:'Voleibol', n:9}]; const d = CFG.per[UI.p - 1].ini;
+    const lv = Array.from({length:9}, (_, i) => sugMat(t, d, 'Voleibol', 0, i + 1).lv); return {lv, h:udProgHtml(t, UI.p)}; });
+  expect(r.h).toContain('Voleibol · 9 aulas'); expect((r.h.match(/<tr><td>\d+<\/td>/g) || []).length).toBe(9);
+  expect(r.lv[0]).not.toBe(r.lv[8]);
+  await page.evaluate(() => A['ud-prog']()); await expect(page.locator('#print .rel-t tbody tr')).toHaveCount(9);
+});
+
+test('teste de conhecimentos para imprimir, com soluções certas', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(), h = testeHtml(t, 8), d = document.createElement('div'); d.innerHTML = h;
+    const qs = [...d.querySelectorAll('.teste-q > li')], sol = [...d.querySelectorAll('.teste-sol tbody tr td:nth-child(2)')].map(x => x.textContent);
+    const ok = qs.every((li, i) => { const q = QB.find(x => x.q === li.querySelector('p').textContent), L = 'ABCDE', o = [...li.querySelectorAll('ul li')].map(x => x.textContent.replace(/^☐ [A-E]\) /, ''));
+      return q && o[L.indexOf(sol[i])] === q.o[0]; });
+    return {n:qs.length, ok}; });
+  expect(r.n).toBe(8); expect(r.ok).toBe(true);
+  await go(page, 'relatorios'); await page.click('[data-a="pview"][data-k="rel"]');
+  await page.click('[data-a="doc-teste"]'); await expect(page.locator('#print .teste-q > li')).toHaveCount(12);
+});
+
+test('comparação com a turma na ficha do aluno (sem nomes)', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(), als = alunosOf(t), v = avalOf(t.id, UI.p); als.slice(0, 6).forEach((al, i) => mkGuardar(v, al.id, ATL_RES, [600 + i * 20]));
+    return {l:compTurmaLinhas(t, UI.p, als[0]), h:compTurmaHtml(t, UI.p, als[0])}; });
+  const mk = r.l.find(x => x.n === '2500 m'); expect(mk.ab).toBe(5); expect(mk.tot).toBe(5);
+  expect(r.h).toContain('melhor que 10 em cada 10');
+});
+
+test('aviso de FITescola só no 1.º e no 2.º período', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(); [1, 2, 3].forEach(p => { avalOf(t.id, p).fit = {}; }); const per = CFG.per.map(x => ({...x}));
+    const em = p => { CFG.per[p - 1].ini = somaDias(today(), -40); return alertsOf(t, p).some(x => /FITescola por fazer/.test(x.txt)); };
+    const out = [em(1), em(2), em(3)]; CFG.per = per; return out; });
+  expect(r).toEqual([true, true, false]);
+});
