@@ -173,3 +173,18 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 .pj-rot-n { font-size:clamp(16px, 2.4vw, 26px); margin:0; opacity:.85; }
 .subst h2 { font-size:17px; margin:14px 0 6px; }
 .emp-m { line-height:1.35; }
+
+/* teste de conhecimentos (impressão) */
+.teste .teste-id { font-size:15px; margin:10px 0; }
+.teste-q { padding-left:22px; }
+.teste-q > li { margin:0 0 12px; break-inside:avoid; page-break-inside:avoid; }
+.teste-q > li p { margin:0 0 4px; font-weight:600; }
+.teste-q ul { list-style:none; margin:0; padding:0; }
+.teste-q ul li { margin:2px 0; }
+.teste-sol { break-before:page; page-break-before:always; }
+
+/* comparação com a turma */
+.comp-t .ct-r { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(60px, 1fr) auto; gap:8px; align-items:center; padding:5px 0; border-top:1px solid var(--line); }
+.comp-t .ct-b { height:8px; border-radius:4px; background:var(--line); overflow:hidden; }
+.comp-t .ct-b i { display:block; height:100%; background:var(--lve); }
+.comp-t .ct-t { color:var(--mut); white-space:nowrap; }
