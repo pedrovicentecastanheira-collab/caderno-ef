@@ -64,6 +64,24 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Funciona sem internet (57); dados protegidos e versão nova com aviso (99); erros com botão da solução (88).
 - Acessibilidade: janelas com foco, Ouvir, leitura fácil, gráficos em tabela e com padrões, grelha por teclado, vibração (73, 75).
 
+## Duplicados (análise de 23/12/2026)
+Para o professor:
+- Cópias automáticas no aparelho em dois sistemas: diárias, 7 dias (52) e semanais, até 4 (74).
+- Contagem decrescente feita três vezes: Projetar (56), Aula no pavilhão › Tempo (70), rotação de estações (93).
+- Cronómetro que conta para cima em dois sítios: ferramentas, um a um (17), e com nomes, partida conjunta (92).
+- «Vários alunos de uma vez» em dois sítios: Observar › Grupos (51) e Aplicar a vários (73).
+- Autoavaliação por dois caminhos: aluno a aluno (26) e Modo aluno (44); dois cartões lado a lado nos Documentos.
+- Simplificação em três camadas (64, 84, 86) mais Personalizar o Início (56).
+- «Modo pavilhão» (56, alto contraste) e «Aula no pavilhão» (70): nomes quase iguais para coisas diferentes.
+- Capitão nas equipas (92) e papéis na aula (45) guardados à parte.
+- Fecho do período (49) e fecho guiado (76).
+
+No código:
+- Ações escritas duas vezes em que a primeira nunca corre: backup (09 → 54), hoje-go (09 → 46).
+- Blocos copiados: leitor de vídeo (69/71), comentários no relatório (83/85), fórmula da nota (03/81), aulasOf (03/73), abrir cópia cifrada (54/57), receber sincronização (48/54), chips das matérias da aula (08/78), vídeos de minitrampolim (80/82), espera pelo arranque (48, 52, 55, 62), leitura de campos data-in (49, 51, 54, 57, 58, 59).
+- Google Drive em dois módulos (62, 63).
+- 33 funções com 2 a 4 camadas por cima (as maiores: applyLook, vDocs, kiRender, projRender).
+
 ## Sobreposições a ter em conta
 - Cronómetro com nomes (92, partida conjunta, 2500 m) e cronómetro das ferramentas (17, um a um, 40 m e agilidade FITescola).
 - Capitão nas equipas (92) e papéis na aula (45).
