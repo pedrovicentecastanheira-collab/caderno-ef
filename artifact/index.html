@@ -2803,6 +2803,8 @@ function vMais(t) {
 }
 
 /* ---------- sheets ---------- */
+// Escolha das matérias da aula (registar aula e planear uma aula futura).
+const matAulaField = (t, a) => `<div class="field"><span class="lbl">Matérias da aula</span>${matChips(t, m => `<button class="chip ${a.materias.includes(m) ? 'on' : ''}" data-a="d-mat" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`, a.materias)}</div>`;
 function openSheet(title, body, foot) {
   $('#sheet').innerHTML = `<div class="sh-back" data-a="sh-close"></div><section class="sh" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="sh-h"><h2>${esc(title)}</h2><button class="icon-btn" data-a="sh-close" aria-label="Fechar">×</button></header><div class="sh-b">${body}</div>${foot ? `<footer class="sh-f">${foot}</footer>` : ''}</section>`;
   $('#sheet').hidden = false; document.body.classList.add('locked');
@@ -2819,7 +2821,7 @@ function sheetAula(a) {
   const body = `<div class="form">
     <div class="grid2"><div class="field"><label for="d-data">Data</label><input type="date" id="d-data" data-in="d-data" value="${esc(a.data)}"></div>
     <div class="field"><span class="lbl">Lição</span><div class="licao" style="padding-top:8px">N.º <span class="num-t">${n}</span> <span class="muted small" style="font-family:var(--f-body);font-weight:500">· ${perLabel(periodOf(a.data), true)}</span></div></div></div>
-    <div class="field"><span class="lbl">Matérias da aula</span>${matChips(t, m => `<button class="chip ${a.materias.includes(m) ? 'on' : ''}" data-a="d-mat" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`, a.materias)}</div>
+    ${matAulaField(t, a)}
     <div class="field"><label for="d-sum">Sumário</label><textarea id="d-sum" data-in="d-sum" placeholder="Ex.: Voleibol: passe e manchete em situação de 2x2. Condição física: resistência.">${esc(a.sumario)}</textarea>
     <div class="sug">${[...a.materias.flatMap(m => SUMB[m] || []), ...SUMG].map(x => `<button data-a="d-sug" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     ${last ? `<button class="link" style="align-self:flex-start" data-a="d-last">Copiar o sumário da lição anterior</button>` : ''}</div>
@@ -3665,7 +3667,9 @@ function nivel(t, fin) {
 const nivelLbl = t => t.ciclo === '1' ? 'Menção' : 'Nível';
 
 /* ---------- gráficos da turma (Pauta → Gráficos) ---------- */
-function vGraficos(t) {
+// Gráficos: evolução da turma (66), gráficos da turma, dispersão (59) e comparar turmas (58).
+function vGraficos(t) { return vEvolTurma(t) + graficosTurma(t) + vDispersao(t) + vComparar(); }
+function graficosTurma(t) {
   const p = UI.p, als = alunosOf(t), rows = als.map(al => ({al, r:calc(t, p, al)})), ms = matsOf(t, p), v = avalOf(t.id, p);
   if (!als.length) return `<div class="card empty">${ILU.graficos}<h3>Sem alunos</h3></div>`;
   let h = '';
@@ -4446,17 +4450,24 @@ function vWizHorario() {
 /* ---------- aparência e acessibilidade ---------- */
 function vAparencia() {
   const opt = (k, v, n) => `<button data-a="ver" data-k="${k}" data-v="${v}" class="${(UI[k] || '') === v ? 'on' : ''}">${n}</button>`;
-  return `<div class="sec-h"><h2>Aparência</h2></div><div class="card form">
+  return `<div class="sec-h"><h2>Ecrã para o sol</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ecrã para o sol</b><br><span class="hint">Letra e botões maiores e contraste alto, para ler no exterior ou com pressa. (A aula em ecrã inteiro é outra coisa: «Aula no pavilhão», no modo aula.)</span></span></label></div><div class="sec-h"><h2>Aparência</h2></div><div class="card form">
     <div class="field"><span class="lbl">Tema</span><div class="seg block">${opt('theme', '', 'Automático')}${opt('theme', 'light', 'Claro')}${opt('theme', 'dark', 'Escuro')}</div></div>
     <div class="field"><span class="lbl">Tamanho do texto</span><div class="seg block">${opt('zoom', '', 'Normal')}${opt('zoom', '1.12', 'Grande')}${opt('zoom', '1.25', 'Muito grande')}</div></div>
     <div class="field"><span class="lbl">Contraste</span><div class="seg block">${opt('contrast', '', 'Normal')}${opt('contrast', 'high', 'Alto (útil ao sol)')}</div></div>
-    <p class="hint" style="margin:0">Estas opções ficam guardadas só neste aparelho.</p></div>`;
+    <label class="cli"><input type="checkbox" data-in="foto-g"${UI.fotoG ? ' checked' : ''}> Fotografias maiores na grelha de avaliação</label>${APAR_OPC.map(aparOpcHtml).join('')}<p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. Estas opções ficam só neste aparelho.</p></div>`;
 }
+// Aparência num só sítio: tema, contraste, letra, espaçamento, símbolos, movimento, ecrã para o sol (56) e fotografias grandes (67).
 function applyLook() {
-  const r = document.documentElement;
+  const r = document.documentElement, b = document.body;
   if (UI.theme) r.dataset.theme = UI.theme; else delete r.dataset.theme;
   if (UI.contrast) r.dataset.contrast = UI.contrast; else delete r.dataset.contrast;
-  document.body.style.zoom = UI.zoom || '';
+  if (!b) return;
+  b.style.zoom = UI.zoom || '';
+  if (!UI.zoom) { const f = letraDoAparelho(); if (f > 1.05) b.style.zoom = String(Math.min(1.4, f)); }
+  b.classList.toggle('lin-amplo', UI.esp === 'amplo'); b.classList.toggle('simb', UI.simb !== 'nao');
+  b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches);
+  b.classList.toggle('pav', !!UI.pav); if (UI.pav) r.dataset.contrast = 'high';
+  b.classList.toggle('fotog', UI.fotoG != null ? !!UI.fotoG : fotoGAuto());
 }
 /* ---------- calendário do ano ---------- */
 const SUBC = {JDC:1, GIN:2, ATL:3, ARE:4, PAT:5, RAQ:6, OUT:7, JOG:8};
@@ -6815,7 +6826,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '77ba7402';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'b94d64bd';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -6942,12 +6953,8 @@ aoArrancar(() => {
 // 9) Início personalizável; 10) animações discretas; 11) modo apresentação (projetar).
 
 /* 1. ecrã para o sol (antes «modo pavilhão»): contraste alto, letra e botões grandes */
-const _applyLook = applyLook;
-applyLook = function () { _applyLook(); document.body.classList.toggle('pav', !!UI.pav); if (UI.pav) document.documentElement.dataset.contrast = 'high'; };
-const _vAparencia = vAparencia;
-vAparencia = function () {
-  return `<div class="sec-h"><h2>Ecrã para o sol</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ecrã para o sol</b><br><span class="hint">Letra e botões maiores e contraste alto, para ler no exterior ou com pressa. (A aula em ecrã inteiro é outra coisa: «Aula no pavilhão», no modo aula.)</span></span></label></div>` + _vAparencia();
-};
+// (ecrã para o sol: em applyLook, 31a-pagina-aluno.js)
+// (secção «Ecrã para o sol»: em vAparencia, 31a-pagina-aluno.js)
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'pav') { UI.pav = el.checked; render(); } });
 
 /* 8. ícones por matéria (traço simples, cor do subdomínio) */
@@ -7451,10 +7458,8 @@ function sheetQuem(open) {
 }
 const _vAlunos58 = vAlunos;
 vAlunos = function (t) { return _vAlunos58(t).replace('<button class="btn" data-a="fotos-import">Fotografias</button>', '<button class="btn" data-a="fotos-import">Fotografias</button><button class="btn" data-a="fs-open">Sessão de fotografias</button><button class="btn" data-a="qq-open">Quem é quem?</button>'); };
-const _applyLook58 = applyLook;
-applyLook = function () { _applyLook58(); document.body.classList.toggle('fotog', !!UI.fotoG); };
-const _vAparencia58 = vAparencia;
-vAparencia = function () { return _vAparencia58().replace('<p class="hint" style="margin:0">Estas opções', `<label class="cli"><input type="checkbox" data-in="foto-g"${UI.fotoG ? ' checked' : ''}> Fotografias maiores na grelha de avaliação</label><p class="hint" style="margin:0">Estas opções`); };
+// (classe «fotog»: em applyLook, 31a-pagina-aluno.js)
+// (fotografias maiores: em vAparencia, 31a-pagina-aluno.js)
 
 /* K. Comparar turmas */
 const media = xs => { const v = xs.filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; };
@@ -7472,8 +7477,7 @@ function vComparar() {
     return `<tr><td class="l"><span class="tdot" style="--tc:var(--v${tcor(t)})"></span> ${esc(t.nome)}</td><td>${n}</td><td>${media(rs.map(r => r.FIN)) ?? '—'}</td><td>${pct(rs.filter(r => r.EST === 'Apto').length)}</td><td>${zs.length ? Math.round(zs.filter(z => z >= 1).length / zs.length * 100) + '%' : '—'}</td><td>${n ? (Math.round(f / n * 10) / 10).toLocaleString('pt-PT') : '—'}</td>${ms.map(m => matsOf(t, p).includes(m) ? `<td>${pct(rs.filter(r => ate(r)(m)).length)}</td>` : '<td class="muted">—</td>').join('')}</tr>`; }).join('')}</tbody></table></div><p class="hint" style="margin:6px 0 0">${esc(perLabel(p, true))}. As matérias aparecem quando são dadas em pelo menos duas turmas.</p></div>`;
   return h;
 }
-const _vGraficos58 = vGraficos;
-vGraficos = function (t) { return _vGraficos58(t) + vComparar(); };
+// (vComparar entra em vGraficos, 15-graficos-da-turma.js)
 
 /* L. Diplomas de unidade */
 const DIPN = {I:'Introdução', E:'Elementar', A:'Avançado'};
@@ -7746,7 +7750,7 @@ function vDispersao(t) {
     + tableView(['Aluno', DVAR[ky][0], DVAR[kx][0]], pts.map(o => [o.al.nome, nf(o.y), nf(o.x)]));
   return h + '</div>';
 }
-{ const _g = vGraficos; vGraficos = function (t) { const h = _g(t), i = h.indexOf('<div class="sec-h"><h2>Comparar turmas'); const d = vDispersao(t); return i < 0 ? h + d : h.slice(0, i) + d + h.slice(i); }; }
+// (vDispersao entra em vGraficos, 15-graficos-da-turma.js)
 
 Object.assign(A, {
   'ag-novo': el => { const d = el && el.dataset && el.dataset.d; sheetAgenda({id:'ag' + uid(), tipo:'tarefa', tit:'', data:d || today(), hora:'', tid:UI.tab === 'inicio' ? '' : (UI.turma || '')}); },
@@ -8069,15 +8073,17 @@ async function gdPuxar() {
   if (n) { render(); toast(`Sincronizado com o Google Drive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.`); }
   return n;
 }
+// O estado (a guardar, guardado, erro) aparece logo na nuvem do topo e no ecrã Sincronizar.
+const gdMostrar = () => { if (UI.tab === 'defs' && UI.dsec === 'sync') render(); else gdNuvem(); };
 async function gdGuardar(manual) {
-  if (!gdOn()) return; GD.erro = null;
+  if (!gdOn()) return; GD.erro = null; GD.busy = true; gdMostrar();
   try { await gdPuxar(); const txt = JSON.stringify(syncData());
     if (typeof FS !== 'undefined' && FS.on) await gdEnviar('dev-' + FS.dev + '.json', txt);
     await gdEnviar('caderno-ef.json', txt); await gdEnviar('caderno-ef-' + DIAS7[new Date().getDay()] + '.json', txt);
     GD.ultimo = new Date().toISOString(); try { localStorage.setItem('ef:gdUlt', GD.ultimo); localStorage.setItem('ef:lastBackup', today()); } catch (e) {}
     if (manual) toast('Cópia guardada no Google Drive.'); }
   catch (e) { GD.erro = gdMotivo(e); if (manual) toast(GD.erro, 'bad'); }
-  if (UI.tab === 'defs') render();
+  finally { GD.busy = false; gdMostrar(); }
 }
 // Explica em português o que a Google respondeu (os erros mais comuns na primeira configuração).
 function gdMotivo(e) {
@@ -8135,12 +8141,12 @@ document.addEventListener('click', () => {
   const ult = +(localStorage.getItem('ef:gdtent') || 0); if (Date.now() - ult < 600000) return;
   gdEntrar(true);
 }, true);
-/* ---------- Google Drive mais simples ---------- */
+
+/* ---------- Google Drive mais simples (antes 63-google-drive-simples.js) ---------- */
 // O ecrã Sincronizar passa a mostrar primeiro o Google Drive com um único botão e o estado em linguagem simples;
 // as outras formas (ficheiro, OneDrive, cópias neste aparelho) ficam em «Outras formas». No topo aparece uma nuvem
 // com o estado da cópia (guardado, a guardar, precisa de atenção), que abre este ecrã.
 GD.busy = false;
-{ const _g = gdGuardar; gdGuardar = async function (manual) { if (!gdOn()) return; GD.busy = true; if (UI.tab === 'defs' && UI.dsec === 'sync') render(); else gdNuvem(); try { return await _g(manual); } finally { GD.busy = false; if (UI.tab === 'defs' && UI.dsec === 'sync') render(); else gdNuvem(); } }; }
 function gdHa(iso) {
   if (!iso) return 'ainda não';
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -8390,7 +8396,7 @@ function vEvolAluno(t, al) {
   const ds = evolDados(t).map(d => ({m:d.m, x:d.pares.find(p => p.al.id === al.id)})).filter(d => d.x); if (!ds.length) return '';
   return `<div class="card evo-al"><b>Desde a avaliação inicial</b><div class="evo-chips">${ds.map(({m, x}) => { const s = LVI(x.b) - LVI(x.a); return `<span class="evo-c ${s > 0 ? 'up' : s < 0 ? 'down' : 'eq'}"><b>${esc(m)}</b> ${x.a} → ${x.b}${s > 0 ? ' ↑' : s < 0 ? ' ↓' : ''}</span>`; }).join('')}</div></div>`;
 }
-{ const _g = vGraficos; vGraficos = function (t) { return vEvolTurma(t) + _g(t); }; }
+// (vEvolTurma entra em vGraficos, 15-graficos-da-turma.js)
 
 /* entradas: Documentos e barra da pauta */
 // (cartões em vDocs, 28-documentos-imprimiveis.js)
@@ -8404,7 +8410,7 @@ Object.assign(A, {
 /* ---------- fotografias por defeito, ícone da matéria na grelha ---------- */
 // 13. Fotografias maiores na grelha ligam-se sozinhas quando pelo menos metade da turma tem fotografia (a opção em Aparência continua a mandar).
 function fotoGAuto() { const t = turma(); if (!t) return false; const als = alunosOf(t); return als.length > 0 && als.filter(al => S.fotos[al.id] && S.fotos[al.id].d).length >= als.length / 2; }
-{ const _al = applyLook; applyLook = function () { _al(); document.body.classList.toggle('fotog', UI.fotoG != null ? !!UI.fotoG : fotoGAuto()); }; }
+// (classe «fotog»: em applyLook, 31a-pagina-aluno.js)
 // 15. Ícone e cor da matéria ao lado do seletor de coluna da grelha e nas matérias da observação rápida
 function gcolIcone() {
   document.querySelectorAll('.gcnav').forEach(nav => { const s = nav.querySelector('select[data-in="gcol"]'); if (!s) return; nav.querySelector('.gc-ic') && nav.querySelector('.gc-ic').remove();
@@ -8595,6 +8601,19 @@ function vidEmbed(u) {
 }
 const vidBusca = (m, txt) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(m + ' ' + txt + ' educação física');
 function vidMats(t) { const a = t && aulasOf(t.id).filter(x => x.data === today()).pop(), ms = (a && (a.materias || []).length ? a.materias : matsOf(t, UI.p)); return ms.filter(m => compsOf(t.ciclo, m).some(contaNivel)); }
+// Leitor e editor do vídeo de demonstração (competências e tarefas usam os mesmos).
+function vidPlayer(vd, semTxt) {
+  if (vd && vd.f) return `<video class="vd-v" id="vd-v" controls playsinline loop aria-label="Demonstração"></video>`;
+  if (vd && vd.u) { const e = vidEmbed(vd.u); return e ? `<iframe class="vd-v" src="${esc(e)}" title="Demonstração" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<a class="btn primary big" href="${esc(vd.u)}" target="_blank" rel="noopener">Abrir o vídeo ›</a>`; }
+  return `<div class="vd-sem"><p>${esc(semTxt)}</p></div>`;
+}
+function vidEditor(vd, busca, nota) {
+  return `<details class="vd-ed"${vd ? '' : ' open'}><summary>${vd ? 'Trocar o vídeo' : 'Juntar um vídeo'}</summary><div class="vd-edc">
+      <a class="btn" href="${esc(vidBusca(VID.m, busca))}" target="_blank" rel="noopener">Procurar no YouTube</a>
+      <div class="vd-url"><input type="url" id="vd-url" placeholder="Colar a ligação (YouTube, Vimeo, Google Drive…)" aria-label="Ligação do vídeo" value="${esc(vd && vd.u || '')}"><button class="btn primary" data-a="vd-gu">Guardar</button></div>
+      <button class="btn" data-a="vd-f">Usar um vídeo deste aparelho</button>${vd ? '<button class="btn" data-a="vd-del">Retirar o vídeo</button>' : ''}
+      ${nota ? '<p class="small muted" style="margin:0">A ligação passa para os seus outros aparelhos. Um vídeo do aparelho fica só aqui.</p>' : ''}</div></details>`;
+}
 function vidCorpo() {
   const t = turma(); if (!t) return '<p class="pj-vazio">Escolha primeiro uma turma.</p>';
   const ms = vidMats(t); if (!ms.length) return '<p class="pj-vazio">A turma ainda não tem matérias com competências neste período.</p>';
@@ -8603,20 +8622,13 @@ function vidCorpo() {
   if (!ks.includes(VID.k)) VID.k = ks.includes(nivelTurma(t, VID.m)) ? nivelTurma(t, VID.m) : ks[0];
   const xs = cs.filter(c => c.k === VID.k); if (!xs.some(c => c.id === VID.c)) VID.c = xs[0] && xs[0].id;
   const c = xs.find(x => x.id === VID.c), vd = c && vidOf(VID.m, c.id), txt = c ? cAluno(t.ciclo, VID.m, c) : '';
-  let player = '';
-  if (vd && vd.f) player = `<video class="vd-v" id="vd-v" controls playsinline loop aria-label="Demonstração"></video>`;
-  else if (vd && vd.u) { const e = vidEmbed(vd.u); player = e ? `<iframe class="vd-v" src="${esc(e)}" title="Demonstração" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<a class="btn primary big" href="${esc(vd.u)}" target="_blank" rel="noopener">Abrir o vídeo ›</a>`; }
-  else player = `<div class="vd-sem"><p>Ainda sem vídeo para esta competência.</p></div>`;
+  const player = vidPlayer(vd, 'Ainda sem vídeo para esta competência.');
   const i = xs.findIndex(x => x.id === VID.c);
   return `<div class="vd"><div class="vd-top"><div class="chips">${ms.map(m => `<button class="chip ${m === VID.m ? 'on' : ''}" data-a="vd-m" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('')}</div>
       <div class="seg">${ks.map(k => `<button data-a="vd-k" data-k="${k}" class="${k === VID.k ? 'on' : ''}">${LVN[k]}</button>`).join('')}</div></div>
     <div class="vd-main"><div class="vd-nav"><button class="btn big" data-a="vd-c" data-d="-1" aria-label="Competência anterior"${i <= 0 ? ' disabled' : ''}>‹</button><h2 class="vd-txt">${esc(txt)}</h2><button class="btn big" data-a="vd-c" data-d="1" aria-label="Competência seguinte"${i >= xs.length - 1 ? ' disabled' : ''}>›</button></div>
       <div class="vd-pl">${player}</div><p class="vd-n small">${i + 1} de ${xs.length} · ${esc(VID.m)} · ${esc(LVN[VID.k])}</p></div>
-    <details class="vd-ed"${vd ? '' : ' open'}><summary>${vd ? 'Trocar o vídeo' : 'Juntar um vídeo'}</summary><div class="vd-edc">
-      <a class="btn" href="${esc(vidBusca(VID.m, txt))}" target="_blank" rel="noopener">Procurar no YouTube</a>
-      <div class="vd-url"><input type="url" id="vd-url" placeholder="Colar a ligação (YouTube, Vimeo, Google Drive…)" aria-label="Ligação do vídeo" value="${esc(vd && vd.u || '')}"><button class="btn primary" data-a="vd-gu">Guardar</button></div>
-      <button class="btn" data-a="vd-f">Usar um vídeo deste aparelho</button>${vd ? '<button class="btn" data-a="vd-del">Retirar o vídeo</button>' : ''}
-      <p class="small muted" style="margin:0">A ligação passa para os seus outros aparelhos. Um vídeo do aparelho fica só aqui.</p></div></details></div>`;
+    ${vidEditor(vd, txt, true)}</div>`;
 }
 async function vidCarregar() {
   const el = $('#vd-v'), t = turma(); if (!el || !t) return; if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; }
@@ -8862,18 +8874,12 @@ const vidTarefas = (m, k) => exAll().filter(x => x.m === m && x.lv === k);
   const xs = vidTarefas(VID.m, VID.k); if (!xs.some(x => 'ex:' + x.id === VID.c)) VID.c = 'ex:' + xs[0].id;
   // reaproveita o desenho das competências e troca o texto pela tarefa
   const ex = xs.find(x => 'ex:' + x.id === VID.c), i = xs.indexOf(ex), vd = vidOf(VID.m, VID.c);
-  let player = '';
-  if (vd && vd.f) player = `<video class="vd-v" id="vd-v" controls playsinline loop aria-label="Demonstração"></video>`;
-  else if (vd && vd.u) { const e = vidEmbed(vd.u); player = e ? `<iframe class="vd-v" src="${esc(e)}" title="Demonstração" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<a class="btn primary big" href="${esc(vd.u)}" target="_blank" rel="noopener">Abrir o vídeo ›</a>`; }
-  else player = `<div class="vd-sem"><p>${esc(ex.desc || '')}</p></div>`;
+  const player = vidPlayer(vd, ex.desc || '');
   return `<div class="vd"><div class="vd-top">${tog()}<div class="chips">${ms.map(m => `<button class="chip ${m === VID.m ? 'on' : ''}" data-a="vd-m" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('')}</div>
       <div class="seg">${ks.map(k => `<button data-a="vd-k" data-k="${k}" class="${k === VID.k ? 'on' : ''}">${LVN[k]}</button>`).join('')}</div></div>
     <div class="vd-main"><div class="vd-nav"><button class="btn big" data-a="vd-c" data-d="-1" aria-label="Tarefa anterior"${i <= 0 ? ' disabled' : ''}>‹</button><h2 class="vd-txt">${esc(ex.nome)}</h2><button class="btn big" data-a="vd-c" data-d="1" aria-label="Tarefa seguinte"${i >= xs.length - 1 ? ' disabled' : ''}>›</button></div>
       <div class="vd-pl">${player}</div>${ex.crit ? `<p class="vd-crit"><b>Critérios de êxito:</b> ${esc(ex.crit)}</p>` : ''}<p class="vd-n small">${i + 1} de ${xs.length} · ${esc(VID.m)} · ${esc(LVN[VID.k])}</p></div>
-    <details class="vd-ed"${vd ? '' : ' open'}><summary>${vd ? 'Trocar o vídeo' : 'Juntar um vídeo'}</summary><div class="vd-edc">
-      <a class="btn" href="${esc(vidBusca(VID.m, ex.nome))}" target="_blank" rel="noopener">Procurar no YouTube</a>
-      <div class="vd-url"><input type="url" id="vd-url" placeholder="Colar a ligação (YouTube, Vimeo, Google Drive…)" aria-label="Ligação do vídeo" value="${esc(vd && vd.u || '')}"><button class="btn primary" data-a="vd-gu">Guardar</button></div>
-      <button class="btn" data-a="vd-f">Usar um vídeo deste aparelho</button>${vd ? '<button class="btn" data-a="vd-del">Retirar o vídeo</button>' : ''}</div></details></div>`;
+    ${vidEditor(vd, ex.nome, false)}</div>`;
 }; }
 { const _c = A['vd-c']; A['vd-c'] = el => { if (VID.modo !== 'tar') return _c(el); const xs = vidTarefas(VID.m, VID.k), i = xs.findIndex(x => 'ex:' + x.id === VID.c) + +el.dataset.d; if (xs[i]) { VID.c = 'ex:' + xs[i].id; projRender(); } }; }
 A['vd-modo'] = el => { VID.modo = el.dataset.k; VID.c = null; VID.k = null; projRender(); };
@@ -8887,11 +8893,7 @@ A['vd-tar'] = el => { const ex = exById(el.dataset.id); if (!ex) return; VID.mod
 
 /* 1 e 6. Aparência: espaço entre linhas, símbolos além da cor, animações; a letra segue o tamanho escolhido no telemóvel */
 function letraDoAparelho() { try { const p = document.createElement('div'); p.style.cssText = 'font-size:medium;position:absolute;visibility:hidden'; document.body.appendChild(p); const n = parseFloat(getComputedStyle(p).fontSize) || 16; p.remove(); return n / 16; } catch (e) { return 1; } }
-{ const _al = applyLook; applyLook = function () {
-  _al(); const b = document.body; if (!b) return;
-  if (!UI.zoom) { const f = letraDoAparelho(); if (f > 1.05) b.style.zoom = String(Math.min(1.4, f)); }
-  b.classList.toggle('lin-amplo', UI.esp === 'amplo'); b.classList.toggle('simb', UI.simb !== 'nao');
-  b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches); }; }
+// (letra, espaçamento, símbolos e movimento: em applyLook, 31a-pagina-aluno.js)
 /* Ganchos partilhados (em vez de uma camada nova por módulo):
    aposRender(fn) corre depois de cada ecrã; APAR_OPC junta opções à Aparência. */
 // (ganchos aposRender e tempo do desenho: agora em 05-render.js)
@@ -8906,9 +8908,7 @@ function aparOpcHtml(o) {
   return `<div class="field"><span class="lbl">${esc(o.n)}</span><div class="seg block">${o.ops.map(([v, n]) => `<button ${o.set ? `data-a="apar-set" data-k="${o.k}"` : `data-a="ver" data-k="${o.k}"`} data-v="${v}" class="${cur === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${o.dica ? `<p class="hint" style="margin:4px 0 0">${esc(o.dica)}</p>` : ''}</div>`;
 }
 A['apar-set'] = el => { const o = APAR_OPC.find(x => x.k === el.dataset.k); if (o && o.set) o.set(el.dataset.v); render(); };
-{ const _va = vAparencia; vAparencia = function () {
-  return _va().replace(/(<p class="hint" style="margin:0">Estas opções)/, () => APAR_OPC.map(aparOpcHtml).join('') + '<p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. Estas opções')
-    .replace('Estas opções ficam guardadas só neste aparelho.', 'Estas opções ficam só neste aparelho.'); }; }
+// (opções de leitura APAR_OPC: em vAparencia, 31a-pagina-aluno.js)
 
 /* 3. Janelas acessíveis: o foco entra, fica lá dentro (Tab), Esc fecha e o foco volta ao botão que a abriu */
 const FOC = {de:null};
@@ -9553,7 +9553,7 @@ function sheetPrev(k) {
   UI.draft = a; UI.paPick = false; UI.sgDesl = 0;
   if (!pv) sugAplicar(a, t);
   const body = `<div class="form px-f"><p class="small muted" style="margin:0">${esc(fmtDate(d, {weekday:'long', day:'numeric', month:'long'}))}${hh ? ' · ' + esc(hh) : ''} · ${perLabel(periodOf(d), true)}</p>
-    <div class="field"><span class="lbl">Matérias da aula</span>${matChips(t, m => `<button class="chip ${a.materias.includes(m) ? 'on' : ''}" data-a="d-mat" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`, a.materias)}</div>
+    ${matAulaField(t, a)}
     <div id="sg-box">${sugBox(t, a)}</div>
     <div class="field"><label for="d-sum">Sumário previsto</label><textarea id="d-sum" data-in="d-sum" rows="3" placeholder="Ex.: Voleibol: passe e manchete em 2x2.">${esc(a.sumario)}</textarea></div>
     ${paBox(a)}

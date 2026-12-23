@@ -47,7 +47,7 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Exportar para o programa da escola (57); classificação para a escola (14); Excel com pauta, sumários e presenças.
 
 ## Ferramentas da aula (17) e projeção (56, 69, 93)
-- **Vaivém** com sinais sonoros, **cronómetro** de velocidade e agilidade um a um, **cadência** para abdominais e flexões, **equipas** (aleatórias ou equilibradas, pares separados, capitão, árbitros) (17, 18, 92), sorteio.
+- **Vaivém** com sinais sonoros, **cronómetro** com dois modos, todos juntos ou um a um (17, 92), **cadência** para abdominais e flexões, **equipas** (aleatórias ou equilibradas, pares separados, capitão, árbitros) (17, 18, 92), sorteio.
 - Projetar: cronómetro decrescente, estações, **rotação automática** com apito (93), equipas, vídeos de demonstração (69, 79, 80), fases do salto.
 - Modo aluno: autoavaliação, coavaliação e questionários no aparelho do professor; banco de perguntas próprio e partilhado (44, 59).
 - Autoavaliação aluno a aluno em escada, com objetivo do período no relatório (26, 47).
@@ -55,7 +55,7 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 ## Definições
 - A minha escola: turmas, ano letivo e calendário oficial, horário, **calendário das aulas (.ics)** (93), escola e regras de cálculo.
 - Avaliação: tabelas FITescola, grupo de EF (partilha de critérios, caderno de um colega só leitura) (40, 57).
-- Cópias e dados: **Google Drive** em janela (62, 63), OneDrive e cópias diárias no aparelho (52, 74), enviar/receber entre aparelhos (48, 53), cópia num ficheiro **verificada** (54, 92), **apagados recentemente** 30 dias (92), privacidade: código de acesso, cópias cifradas, arquivar turma, exportação sem nomes (54).
+- Cópias e dados: **Google Drive** em janela (62), OneDrive e cópias diárias no aparelho (52, 74), enviar/receber entre aparelhos (48, 53), cópia num ficheiro **verificada** (54, 92), **apagados recentemente** 30 dias (92), privacidade: código de acesso, cópias cifradas, arquivar turma, exportação sem nomes (54).
 - Mais: lembretes (39), aparência e acessibilidade (31a, 75), diagnóstico e saúde da app (55, 74).
 - Novo ano letivo (57).
 
@@ -64,26 +64,19 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Funciona sem internet (57); dados protegidos e versão nova com aviso (99); erros com botão da solução (88).
 - Acessibilidade: janelas com foco, Ouvir, leitura fácil, gráficos em tabela e com padrões, grelha por teclado, vibração (73, 75).
 
-## Duplicados (análise de 23/12/2026)
-Para o professor:
-- Cópias automáticas no aparelho em dois sistemas: diárias, 7 dias (52) e semanais, até 4 (74).
-- Contagem decrescente feita três vezes: Projetar (56), Aula no pavilhão › Tempo (70), rotação de estações (93).
-- Cronómetro que conta para cima em dois sítios: ferramentas, um a um (17), e com nomes, partida conjunta (92).
-- «Vários alunos de uma vez» em dois sítios: Observar › Grupos (51) e Aplicar a vários (73).
-- Autoavaliação por dois caminhos: aluno a aluno (26) e Modo aluno (44); dois cartões lado a lado nos Documentos.
-- Simplificação em três camadas (64, 84, 86) mais Personalizar o Início (56).
-- «Modo pavilhão» (56, alto contraste) e «Aula no pavilhão» (70): nomes quase iguais para coisas diferentes.
-- Capitão nas equipas (92) e papéis na aula (45) guardados à parte.
-- Fecho do período (49) e fecho guiado (76).
+## Duplicados (análise de 23/12/2026) — resolvidos
+- Cópias no aparelho: uma só secção «Cópias neste aparelho» (diárias, 7 dias, e semanais verificadas, 4) (52, 74).
+- Contagem decrescente: um motor comum `cdTick`/`cdIr` (56), usado por Projetar, Aula no pavilhão e rotação (70, 93).
+- Cronómetro: um só, com «Todos juntos» (92) e «Um a um (FITescola)» (17); o cartão das Ferramentas abre o mesmo.
+- Vários alunos de uma vez: competências só em Observar › Grupos (51); «Aplicar a vários» (73) fica com presença, atitude, conhecimentos e frase, e leva os alunos escolhidos a Observar.
+- Autoavaliação: um cartão «Autoavaliação e modo aluno» (28); a do período (degrau e objetivo, 26) abre-se de dentro do modo aluno (44).
+- «Modo pavilhão» passou a «Ecrã para o sol» (56), para não se confundir com «Aula no pavilhão» (70).
+- Capitães e árbitros das equipas passam para os papéis da aula de hoje com um toque (18 → 45).
+- Fecho guiado faz parte do ecrã Fecho (`feGuia`, 49).
+- Código: uma regra da nota final (`notaFinal`, 03), uma lista de aulas (`aulasOf`, 03), uma leitura de cópias (`lerCopia`, 54), uma linha de matéria no relatório (`relMatLinha`, 83), um leitor e editor de vídeo (`vidPlayer`/`vidEditor`, 69), um campo de matérias da aula (`matAulaField`, 08), arranque por evento (`aoArrancar`, 01) em vez de 8 esperas, Google Drive num só módulo (62), sem as ações que nunca corriam (backup e hoje-go em 09), sem a lista repetida de vídeos de minitrampolim (80).
+- Camadas juntas na função de base: `vDocs` (28), `applyLook` e `vAparencia` (31a), `vGraficos` (15).
 
-No código:
-- Ações escritas duas vezes em que a primeira nunca corre: backup (09 → 54), hoje-go (09 → 46).
-- Blocos copiados: leitor de vídeo (69/71), comentários no relatório (83/85), fórmula da nota (03/81), aulasOf (03/73), abrir cópia cifrada (54/57), receber sincronização (48/54), chips das matérias da aula (08/78), vídeos de minitrampolim (80/82), espera pelo arranque (48, 52, 55, 62), leitura de campos data-in (49, 51, 54, 57, 58, 59).
-- Google Drive em dois módulos (62, 63).
-- 33 funções com 2 a 4 camadas por cima (as maiores: applyLook, vDocs, kiRender, projRender).
+Ainda por juntar (só código, sem efeito no que se vê): camadas de `kiRender`, `projRender`, `vAvaliar`, `gEditor`, `vidCorpo`, e os 38 ouvintes de campos `data-in`.
 
 ## Sobreposições a ter em conta
-- Cronómetro com nomes (92, partida conjunta, 2500 m) e cronómetro das ferramentas (17, um a um, 40 m e agilidade FITescola).
-- Capitão nas equipas (92) e papéis na aula (45).
 - Cópia num ficheiro verificada (92) e cópias automáticas verificadas (74).
-- Fecho do período (49) e fecho guiado (76): o segundo ordena os passos do primeiro.

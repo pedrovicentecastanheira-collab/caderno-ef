@@ -2,11 +2,7 @@
 
 /* 1 e 6. Aparência: espaço entre linhas, símbolos além da cor, animações; a letra segue o tamanho escolhido no telemóvel */
 function letraDoAparelho() { try { const p = document.createElement('div'); p.style.cssText = 'font-size:medium;position:absolute;visibility:hidden'; document.body.appendChild(p); const n = parseFloat(getComputedStyle(p).fontSize) || 16; p.remove(); return n / 16; } catch (e) { return 1; } }
-{ const _al = applyLook; applyLook = function () {
-  _al(); const b = document.body; if (!b) return;
-  if (!UI.zoom) { const f = letraDoAparelho(); if (f > 1.05) b.style.zoom = String(Math.min(1.4, f)); }
-  b.classList.toggle('lin-amplo', UI.esp === 'amplo'); b.classList.toggle('simb', UI.simb !== 'nao');
-  b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches); }; }
+// (letra, espaçamento, símbolos e movimento: em applyLook, 31a-pagina-aluno.js)
 /* Ganchos partilhados (em vez de uma camada nova por módulo):
    aposRender(fn) corre depois de cada ecrã; APAR_OPC junta opções à Aparência. */
 // (ganchos aposRender e tempo do desenho: agora em 05-render.js)
@@ -21,9 +17,7 @@ function aparOpcHtml(o) {
   return `<div class="field"><span class="lbl">${esc(o.n)}</span><div class="seg block">${o.ops.map(([v, n]) => `<button ${o.set ? `data-a="apar-set" data-k="${o.k}"` : `data-a="ver" data-k="${o.k}"`} data-v="${v}" class="${cur === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${o.dica ? `<p class="hint" style="margin:4px 0 0">${esc(o.dica)}</p>` : ''}</div>`;
 }
 A['apar-set'] = el => { const o = APAR_OPC.find(x => x.k === el.dataset.k); if (o && o.set) o.set(el.dataset.v); render(); };
-{ const _va = vAparencia; vAparencia = function () {
-  return _va().replace(/(<p class="hint" style="margin:0">Estas opções)/, () => APAR_OPC.map(aparOpcHtml).join('') + '<p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. Estas opções')
-    .replace('Estas opções ficam guardadas só neste aparelho.', 'Estas opções ficam só neste aparelho.'); }; }
+// (opções de leitura APAR_OPC: em vAparencia, 31a-pagina-aluno.js)
 
 /* 3. Janelas acessíveis: o foco entra, fica lá dentro (Tab), Esc fecha e o foco volta ao botão que a abriu */
 const FOC = {de:null};

@@ -1,7 +1,7 @@
 /* ---------- fotografias por defeito, ícone da matéria na grelha ---------- */
 // 13. Fotografias maiores na grelha ligam-se sozinhas quando pelo menos metade da turma tem fotografia (a opção em Aparência continua a mandar).
 function fotoGAuto() { const t = turma(); if (!t) return false; const als = alunosOf(t); return als.length > 0 && als.filter(al => S.fotos[al.id] && S.fotos[al.id].d).length >= als.length / 2; }
-{ const _al = applyLook; applyLook = function () { _al(); document.body.classList.toggle('fotog', UI.fotoG != null ? !!UI.fotoG : fotoGAuto()); }; }
+// (classe «fotog»: em applyLook, 31a-pagina-aluno.js)
 // 15. Ícone e cor da matéria ao lado do seletor de coluna da grelha e nas matérias da observação rápida
 function gcolIcone() {
   document.querySelectorAll('.gcnav').forEach(nav => { const s = nav.querySelector('select[data-in="gcol"]'); if (!s) return; nav.querySelector('.gc-ic') && nav.querySelector('.gc-ic').remove();

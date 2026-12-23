@@ -4,12 +4,8 @@
 // 9) Início personalizável; 10) animações discretas; 11) modo apresentação (projetar).
 
 /* 1. ecrã para o sol (antes «modo pavilhão»): contraste alto, letra e botões grandes */
-const _applyLook = applyLook;
-applyLook = function () { _applyLook(); document.body.classList.toggle('pav', !!UI.pav); if (UI.pav) document.documentElement.dataset.contrast = 'high'; };
-const _vAparencia = vAparencia;
-vAparencia = function () {
-  return `<div class="sec-h"><h2>Ecrã para o sol</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ecrã para o sol</b><br><span class="hint">Letra e botões maiores e contraste alto, para ler no exterior ou com pressa. (A aula em ecrã inteiro é outra coisa: «Aula no pavilhão», no modo aula.)</span></span></label></div>` + _vAparencia();
-};
+// (ecrã para o sol: em applyLook, 31a-pagina-aluno.js)
+// (secção «Ecrã para o sol»: em vAparencia, 31a-pagina-aluno.js)
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'pav') { UI.pav = el.checked; render(); } });
 
 /* 8. ícones por matéria (traço simples, cor do subdomínio) */
