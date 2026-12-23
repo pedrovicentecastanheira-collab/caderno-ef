@@ -50,7 +50,7 @@ GICO.mapa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 function estadoComp(v, aid, m, c) { if ((tksOf(v, aid, m) || {})[c.id]) return 'dom'; return evState(evMap(v, aid, m)[c.id]); }
 function vMapa(c, als) {
   const t = c.t, v = c.v, ms = matsOf(t, c.p).filter(m => compsOf(t.ciclo, m).length);
-  if (!ms.length) return `<div class="card empty"><h3>Sem matérias com competências</h3><p>Junte matérias ao período para ver o mapa.</p></div>`;
+  if (!ms.length) return `<div class="card empty">${ILU.materias}<h3>Sem matérias com competências</h3><p>Junte matérias ao período para ver o mapa.</p></div>`;
   if (!ms.includes(UI.mapaM)) UI.mapaM = ms[0]; const m = UI.mapaM, cs = compsOf(t.ciclo, m).filter(contaNivel);
   const grupos = ['I', 'E', 'A'].map(k => ({k, xs:cs.filter(x => x.k === k)})).filter(g => g.xs.length), lista = als.filter(al => (REG[regAt(al, c.p)] || REG.Normal).af > 0);
   const pct = x => { const n = lista.filter(al => estadoComp(v, al.id, m, x) === 'dom').length; return lista.length ? Math.round(n / lista.length * 100) : 0; };

@@ -58,7 +58,7 @@ const SUBI = {
 function subIcon(m, ano) { const s = subOf(m, ano || 7, true); return `<svg class="si" style="color:var(--v${SUBC[s] || 7})" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><title>${esc(SUBN[s])}</title>${SUBI[s]}</svg>`; }
 
 /* ---------- estados vazios e assistente inicial ---------- */
-const ART = '<svg class="art" viewBox="0 0 120 80" aria-hidden="true"><circle cx="42" cy="44" r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/><path d="M20 44h44M42 22c7 7 7 37 0 44M42 22c-7 7-7 37 0 44" fill="none" stroke="var(--accent)" stroke-width="2"/><rect x="72" y="30" width="30" height="18" rx="9" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="2.5"/><circle cx="96" cy="39" r="4" fill="var(--warn)"/><path d="M72 39H62" stroke="var(--warn)" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const ART = ILU.bola;
 const emptyCard = (t, p) => `<div class="card empty">${ART}<h3>${esc(t)}</h3>${p ? `<p>${esc(p)}</p>` : ''}</div>`;
 function vWizard() {
   const st = UI.wiz || 1;

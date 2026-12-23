@@ -333,6 +333,24 @@ function tcor(t) { if (!t) return 1; if (t.cor) return t.cor; const i = Object.v
 
 // Símbolo do Caderno EF (o mesmo desenho do ícone da app, em tools/icone.mjs).
 const LOGO = '<svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B7BF0"/><stop offset=".55" stop-color="#1C55CF"/><stop offset="1" stop-color="#0F2F86"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lg-f)"/><g transform="rotate(-6 244 250)"><rect x="120" y="96" width="248" height="316" rx="30" fill="#fff"/><rect x="188" y="150" width="40" height="40" rx="10" fill="#18A86B"/><rect x="188" y="216" width="40" height="40" rx="10" fill="#18A86B"/><rect x="244" y="161" width="92" height="18" rx="9" fill="#CFDDFB"/><rect x="244" y="227" width="92" height="18" rx="9" fill="#CFDDFB"/><rect x="244" y="293" width="70" height="18" rx="9" fill="#E3ECFD"/></g><circle cx="356" cy="364" r="82" fill="#F7781F"/><g fill="none" stroke="#8C3305" stroke-width="9" opacity=".5"><path d="M356 282V446M274 364H438"/></g></svg>';
+
+/* Ilustrações dos ecrãs vazios: desenhos simples de Educação Física, com as cores da app (servem no claro e no escuro). */
+const ILU_CHAO = '<ellipse cx="80" cy="92" rx="66" ry="5" fill="var(--line)"/>';
+const iluSvg = (b, nome) => `<svg class="art" viewBox="0 0 160 100" aria-hidden="true" data-ilu="${nome}">${ILU_CHAO}${b}</svg>`;
+const ILU_BOLA = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--marca-soft)" stroke="var(--marca)" stroke-width="3"/><path d="M${x - r} ${y}h${2 * r}M${x} ${y - r}v${2 * r}M${x - r * .7} ${y - r * .7}c${r * .5} ${r * .45} ${r * .5} ${r * .95} 0 ${r * 1.4}M${x + r * .7} ${y - r * .7}c${-r * .5} ${r * .45} ${-r * .5} ${r * .95} 0 ${r * 1.4}" fill="none" stroke="var(--marca)" stroke-width="2"/>`;
+const ILU_CONE = (x, h) => `<path d="M${x - 12} 90L${x} ${90 - h}L${x + 12} 90Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x - 7} ${90 - h * .35}h14" stroke="var(--accent)" stroke-width="2.5"/><rect x="${x - 16}" y="88" width="32" height="4" rx="2" fill="var(--accent)"/>`;
+const ILU_PESSOA = (x, cor, solo) => `<circle cx="${x}" cy="${solo ? 34 : 38}" r="9" fill="var(--surface)" stroke="${cor}" stroke-width="3"/><path d="M${x - 14} 88v-26a14 14 0 0 1 28 0v26" fill="${cor}" opacity=".9"/>`;
+const ILU = {
+  bola: iluSvg(ILU_BOLA(62, 60, 26) + ILU_CONE(112, 46), 'bola'),
+  alunos: iluSvg(ILU_PESSOA(48, 'var(--accent)') + ILU_PESSOA(80, 'var(--marca)', 1) + ILU_PESSOA(112, 'var(--lve)'), 'alunos'),
+  aulas: iluSvg(`<rect x="38" y="20" width="72" height="66" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="3"/><path d="M38 38h72" stroke="var(--accent)" stroke-width="3"/><rect x="38" y="20" width="72" height="18" rx="8" fill="var(--accent-soft)"/><path d="M54 14v12M94 14v12" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>${[0, 1, 2, 3].map(i => [0, 1, 2].map(j => `<circle cx="${52 + i * 15}" cy="${50 + j * 12}" r="2.5" fill="var(--muted)"/>`).join('')).join('')}<circle cx="82" cy="62" r="7" fill="none" stroke="var(--marca)" stroke-width="3"/>` + ILU_BOLA(122, 74, 14), 'aulas'),
+  materias: iluSvg(ILU_CONE(36, 34) + ILU_CONE(124, 34) + ILU_BOLA(80, 66, 22), 'materias'),
+  plano: iluSvg(`<rect x="30" y="16" width="100" height="70" rx="8" fill="var(--lve-soft)" stroke="var(--lve)" stroke-width="3"/><path d="M80 16v70" stroke="var(--lve)" stroke-width="2"/><circle cx="80" cy="51" r="12" fill="none" stroke="var(--lve)" stroke-width="2"/><path d="M48 36l8 8M56 36l-8 8M98 58l8 8M106 58l-8 8" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="66" r="5" fill="none" stroke="var(--marca)" stroke-width="3"/><path d="M64 62c10-10 22-14 30-14" fill="none" stroke="var(--marca)" stroke-width="2.5" stroke-dasharray="4 4"/><path d="M90 44l5 4-6 3" fill="none" stroke="var(--marca)" stroke-width="2.5" stroke-linejoin="round"/>`, 'plano'),
+  feito: iluSvg(`<rect x="34" y="56" width="30" height="32" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/><rect x="64" y="40" width="32" height="48" rx="3" fill="var(--marca-soft)" stroke="var(--marca)" stroke-width="2.5"/><rect x="96" y="64" width="30" height="24" rx="3" fill="var(--lve-soft)" stroke="var(--lve)" stroke-width="2.5"/><circle cx="80" cy="22" r="12" fill="var(--marca)"/><path d="M74 22l4 4 8-8" fill="none" stroke="var(--surface)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="70" text-anchor="middle" font-size="16" font-weight="700" fill="var(--marca)">1</text>`, 'feito'),
+  graficos: iluSvg(`<path d="M30 88V20M30 88h104" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/><rect x="42" y="62" width="16" height="26" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/><rect x="68" y="48" width="16" height="40" rx="3" fill="var(--lve-soft)" stroke="var(--lve)" stroke-width="2.5"/><rect x="94" y="34" width="16" height="54" rx="3" fill="var(--marca-soft)" stroke="var(--marca)" stroke-width="2.5"/>` + ILU_BOLA(122, 22, 10), 'graficos'),
+  exercicios: iluSvg(`<circle cx="70" cy="52" r="28" fill="var(--surface)" stroke="var(--accent)" stroke-width="3.5"/><rect x="64" y="14" width="12" height="8" rx="2" fill="var(--accent)"/><path d="M70 52V34M70 52l12 8" stroke="var(--marca)" stroke-width="3.5" stroke-linecap="round"/>` + ILU_CONE(118, 30), 'exercicios'),
+  rubricas: iluSvg(`<rect x="46" y="16" width="68" height="72" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="3"/><rect x="64" y="10" width="32" height="12" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>${[0, 1, 2].map(j => [0, 1, 2].map(i => `<path transform="translate(${62 + i * 18} ${38 + j * 16}) scale(.9)" d="M0-7l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="${i <= 2 - j ? 'var(--marca)' : 'var(--line)'}"/>`).join('')).join('')}`, 'rubricas')
+};
 /* ---------- render ---------- */
 function render() {
   normTab(); saveUI(); applyLook();
@@ -421,7 +439,7 @@ function vAulas(t) {
   if (Store.local && all.length >= 3) { const lb = lastBackup(); const days = lb ? (new Date(today()) - new Date(lb)) / 864e5 : 999; if (days > 7 && !odOn() && !(typeof gdOn === 'function' && gdOn())) h += `<div class="note warn">${lb ? 'A última cópia fora deste aparelho tem mais de uma semana.' : 'Ainda não fez nenhuma cópia fora deste aparelho.'} Se o caderno for apagado, perde os dados. <button class="link" data-a="sync-env">Enviar cópia agora</button> · <button class="link" data-a="dsec-go" data-k="sync">Guardar sozinho no Google Drive</button></div>`; }
   h += `<div class="sec-h"><h2>Aulas · ${perLabel(UI.p, true)}</h2><span class="muted small num-t">${list.length} ${list.length === 1 ? 'aula' : 'aulas'} · <button class="link" data-a="sum-open">Copiar sumários</button>${(() => { const n = aulasEmFalta(t).length; return n ? ` · <button class="link" data-a="af-open">${n} por registar</button>` : ''; })()}</span></div>`;
   if (!nAl) h += `<div class="note warn">Esta turma ainda não tem alunos. Adicione-os no separador Alunos para registar presenças.</div>`;
-  if (!list.length) h += `<div class="card empty">${ART}<h3>Sem aulas neste período</h3><p>Registe a primeira aula: data, matérias, sumário e presenças, tudo no mesmo ecrã.</p></div>`;
+  if (!list.length) h += `<div class="card empty">${ILU.aulas}<h3>Sem aulas neste período</h3><p>Registe a primeira aula: data, matérias, sumário e presenças, tudo no mesmo ecrã.</p></div>`;
   list.forEach(a => {
     const c = {F:0, A:0, M:0, D:0}; Object.values(a.presencas || {}).forEach(s => { if (s in c) c[s]++; });
     h += `<button class="card" data-a="aula-edit" data-id="${esc(a.id)}">
@@ -438,7 +456,7 @@ function vAlunos(t) {
   const als = alunosOf(t);
   let h = `<div class="stack"><div class="btn-row"><button class="btn primary" data-a="xls-import">Importar Excel</button><button class="btn" data-a="fotos-import">Fotografias</button><button class="btn" data-a="aluno-new">+ Aluno</button><button class="btn" data-a="alunos-paste">Colar lista</button></div>`;
   h += `<div class="sec-h"><h2>${esc(t.nome)}</h2><span class="muted small">${esc(CICLOS[t.ciclo])} · ${als.length} alunos</span></div>`;
-  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Importe a lista do Excel do programa da escola (GIAE, Inovar…).</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
+  if (!als.length) return h + `<div class="card empty">${ILU.alunos}<h3>Sem alunos</h3><p>Importe a lista do Excel do programa da escola (GIAE, Inovar…).</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
   h += '<div class="list">';
   als.forEach(al => {
     const c = counts(t, UI.p, al.id); const age = idadeDe(al);
@@ -451,7 +469,7 @@ function vAlunos(t) {
 function vAvaliar(t) {
   const als = alunosOf(t);
   let h = `<div class="stack">${UI.avMode === 'dominio' ? gToolbar(false) : ''}`;
-  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Adicione alunos à turma para começar a avaliar.</p></div></div>`;
+  if (!als.length) return h + `<div class="card empty">${ILU.alunos}<h3>Sem alunos</h3><p>Adicione alunos à turma para começar a avaliar.</p></div></div>`;
   if (UI.avMode !== 'dominio') return h + vGrelha(t) + '</div>';
   h += `<div class="seg block" role="group" aria-label="Domínio">` +
     [['mat','Matérias'],['fit','FITescola'],['con','Conhec.'],['av','Atitudes']].map(([k, n]) => `<button data-a="avtab" data-k="${k}" class="${UI.avTab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>';
@@ -460,7 +478,7 @@ function vAvaliar(t) {
     const ms = matsOf(t, UI.p);
     if (!ms.includes(UI.mat)) UI.mat = ms[0] || null;
     h += `<div class="chips">${ms.map(m => `<button class="chip ${m === UI.mat ? 'on' : ''}" data-a="mat-sel" data-m="${esc(m)}">${esc(m)}</button>`).join('')}<button class="chip add" data-a="mat-add">+ Matéria</button></div>`;
-    if (!UI.mat) return h + `<div class="card empty">${ART}<h3>Sem matérias neste período</h3><p>As matérias entram aqui automaticamente quando as indica nas aulas. Também pode adicionar uma diretamente.</p></div></div>`;
+    if (!UI.mat) return h + `<div class="card empty">${ILU.materias}<h3>Sem matérias neste período</h3><p>As matérias entram aqui automaticamente quando as indica nas aulas. Também pode adicionar uma diretamente.</p></div></div>`;
     h += descHtml(t.ciclo, UI.mat);
     h += '<div class="list">';
     als.forEach(al => {
@@ -790,7 +808,7 @@ function vGrelha(t) {
   if (als.length && !matsOf(t, c.p).length) h += `<div class="card vazio-ac"><b>Ainda não há matérias neste período.</b><p class="small">Escolha as matérias que vai avaliar: aparecem como colunas na grelha.</p><button class="btn primary" data-a="mats-per">Escolher as matérias</button></div>`;
   if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar. O título da coluna tem mais opções.</p>`;
   const lay = gLayout();
-  if (!als.length) return h + `<div class="card empty">${ART}<h3>${UI.todo ? 'Tudo avaliado' : 'Sem alunos'}</h3><p>${UI.todo ? 'Não há alunos com avaliações em falta nas colunas já começadas.' : 'Adicione alunos à turma.'}</p></div>`;
+  if (!als.length) return h + `<div class="card empty">${UI.todo ? ILU.feito : ILU.alunos}<h3>${UI.todo ? 'Tudo avaliado' : 'Sem alunos'}</h3><p>${UI.todo ? 'Não há alunos com avaliações em falta nas colunas já começadas.' : 'Adicione alunos à turma.'}</p></div>`;
   return h + (lay === 'coluna' ? vColuna(c, cols, als) : lay === 'cartoes' ? vCartoes(c, cols, als) : vTabela(c, cols, als));
 }
 // Uma só barra: domínios visíveis, disposição, desfazer e filtros.
@@ -950,7 +968,7 @@ function vPauta(t) {
   if (UI.pview === 'fecho') return `<div class="stack">${seg}${vFecho(t)}</div>`;
   let h = `<div class="stack">${seg}<div class="sec-h"><h2>Pauta · ${perLabel(UI.p, true)}</h2><span class="muted small">${ms.length} ${ms.length === 1 ? 'matéria' : 'matérias'}</span></div>`;
   h += `<div class="tiles"><div class="tile"><b>${rows.length}</b><span>Alunos</span></div><div class="tile ok"><b>${nA}</b><span>Aptos</span></div><div class="tile bad"><b>${nN}</b><span>Não aptos</span></div><div class="tile"><b>${nI}</b><span>Incompletos</span></div></div>`;
-  if (!rows.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>A pauta aparece quando a turma tiver alunos.</p></div></div>`;
+  if (!rows.length) return h + `<div class="card empty">${ILU.alunos}<h3>Sem alunos</h3><p>A pauta aparece quando a turma tiver alunos.</p></div></div>`;
   h += vConsist(t);
   const cell = (x, cls) => `<td class="${x != null && x < 10 ? 'low' : ''} ${cls || ''}">${f1(x)}</td>`;
   h += `<div class="tbl-wrap pauta-w"><table class="pauta-t"><thead><tr><th>Nº</th><th class="l">Aluno</th><th>AF</th><th>Apt.</th><th>Con.</th><th>Atit.</th><th>Final</th>${t.ciclo !== 'S' ? '<th>' + nivelLbl(t) + '</th>' : ''}<th>Estado</th>${AE[anoOf(t)] ? '<th title="Aprendizagens Essenciais: atividades físicas / aptidão física / conhecimentos">AE</th>' : ''}<th>F</th></tr></thead><tbody>`;
@@ -1868,7 +1886,7 @@ const nivelLbl = t => t.ciclo === '1' ? 'Menção' : 'Nível';
 /* ---------- gráficos da turma (Pauta → Gráficos) ---------- */
 function vGraficos(t) {
   const p = UI.p, als = alunosOf(t), rows = als.map(al => ({al, r:calc(t, p, al)})), ms = matsOf(t, p), v = avalOf(t.id, p);
-  if (!als.length) return `<div class="card empty">${ART}<h3>Sem alunos</h3></div>`;
+  if (!als.length) return `<div class="card empty">${ILU.graficos}<h3>Sem alunos</h3></div>`;
   let h = '';
   // 1. Classificações
   if (t.ciclo === 'S') {
@@ -2593,7 +2611,7 @@ const SUBI = {
 function subIcon(m, ano) { const s = subOf(m, ano || 7, true); return `<svg class="si" style="color:var(--v${SUBC[s] || 7})" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><title>${esc(SUBN[s])}</title>${SUBI[s]}</svg>`; }
 
 /* ---------- estados vazios e assistente inicial ---------- */
-const ART = '<svg class="art" viewBox="0 0 120 80" aria-hidden="true"><circle cx="42" cy="44" r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/><path d="M20 44h44M42 22c7 7 7 37 0 44M42 22c-7 7-7 37 0 44" fill="none" stroke="var(--accent)" stroke-width="2"/><rect x="72" y="30" width="30" height="18" rx="9" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="2.5"/><circle cx="96" cy="39" r="4" fill="var(--warn)"/><path d="M72 39H62" stroke="var(--warn)" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const ART = ILU.bola;
 const emptyCard = (t, p) => `<div class="card empty">${ART}<h3>${esc(t)}</h3>${p ? `<p>${esc(p)}</p>` : ''}</div>`;
 function vWizard() {
   const st = UI.wiz || 1;
@@ -2928,13 +2946,13 @@ function vPlanear(t) {
 }
 
 function vAvInicial(t) {
-  if (t.ciclo === '1') return `<div class="card empty"><h3>Avaliação inicial</h3><p>No 1.º ciclo a avaliação faz-se por blocos do programa, diretamente na grelha.</p></div>`;
+  if (t.ciclo === '1') return `<div class="card empty">${ILU.alunos}<h3>Avaliação inicial</h3><p>No 1.º ciclo a avaliação faz-se por blocos do programa, diretamente na grelha.</p></div>`;
   const ai = aiOf(t), pr = aiProg(t), prazo = aiPrazo(), dias = diasAte(prazo), pct = pr.tot ? Math.round(pr.done / pr.tot * 100) : 0;
   let h = `<div class="card ai-h"><div class="sec-h" style="margin:0"><h2 style="font-size:18px">Avaliação inicial</h2><span class="pill ${dias < 0 ? 'inc' : dias <= 10 ? 'bad' : 'ok'}">${dias < 0 ? 'Prazo terminado' : dias === 0 ? 'Termina hoje' : 'Faltam ' + dias + ' dias'}</span></div>
     <p class="hint" style="margin:4px 0 10px">As Aprendizagens Essenciais de 2026 pedem a avaliação inicial até meados de outubro (${fmtDate(prazo)}). Registe o nível de cada aluno em cada matéria.</p>
     <div class="pl-b big" role="img" aria-label="${pr.done} de ${pr.tot} registos"><i style="width:${pct}%"></i></div><p class="small muted num-t" style="margin:6px 0 0">${pr.done} de ${pr.tot} registos (${pct}%) · ${ai.mats.length} ${ai.mats.length === 1 ? 'matéria' : 'matérias'} · ${pr.als.length} alunos</p></div>`;
   h += `<div class="sec-h"><h2>Matérias a observar</h2><button class="link" data-a="ai-mats">Escolher</button></div>`;
-  if (!ai.mats.length) return h + `<div class="card empty">${ART}<h3>Escolha as matérias</h3><p>Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
+  if (!ai.mats.length) return h + `<div class="card empty">${ILU.materias}<h3>Escolha as matérias</h3><p>Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
   if (!ai.mats.includes(UI.aim)) UI.aim = ai.mats[0];
   const m = UI.aim;
   h += `<div class="chips">${ai.mats.map(x => { const r = aiRes(t, x); return `<button class="chip ${x === m ? 'on' : ''}" data-a="ai-m" data-m="${esc(x)}">${subIcon(x, anoOf(t))}${esc(x)} <span class="muted num-t">${r.n}/${pr.als.length}</span></button>`; }).join('')}</div>`;
@@ -2985,7 +3003,7 @@ function vExercicios(t) {
     <div class="field"><span class="lbl">Nível</span><div class="seg block">${[['', 'Todos'], ['I', 'I'], ['E', 'E'], ['A', 'A']].map(([k, n]) => `<button data-a="ex-l" data-k="${k}" class="${lv === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div>
     <button class="btn block" data-a="ex-new">+ Novo exercício</button></div>`;
   h += `<p class="small muted">${xs.length} ${xs.length === 1 ? 'exercício' : 'exercícios'}. Os seus exercícios entram no pacote partilhado com o grupo de EF.</p>`;
-  h += xs.length ? `<div class="ex-list">${xs.map(x => exCard(x)).join('')}</div>` : `<div class="card empty"><h3>Sem exercícios</h3><p>Ainda não há exercícios para esta matéria e nível. Crie o primeiro.</p></div>`;
+  h += xs.length ? `<div class="ex-list">${xs.map(x => exCard(x)).join('')}</div>` : `<div class="card empty">${ILU.exercicios}<h3>Sem exercícios</h3><p>Ainda não há exercícios para esta matéria e nível. Crie o primeiro.</p></div>`;
   return h;
 }
 function exCard(x, add) {
@@ -3861,7 +3879,7 @@ function vModoAula(t) {
         ${(P.pf || []).map(x => `<div class="ma-p"><span>${esc(x.m || '')}${x.lv ? ' · ' + x.lv : ''} · ${x.min} min</span><p><b>${esc(x.nome)}</b>${x.crit ? `<br><span class="small muted">Critérios: ${esc(x.crit)}</span>` : ''}</p></div>`).join('')}
         ${P.dif && P.dif.m ? (() => { const {g} = difGrupos(t, a, P.dif.m); return `<div class="dif">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="dif-g ${AIG[k]}"><b>${DGN[k]} (${g[k].length})</b><div class="dif-n">${g[k].map(al => `<span>${esc(nome2(al.nome))}</span>`).join('')}</div>${ex ? `<p class="small" style="margin:0"><b>${esc(ex.nome)}</b> · ${esc(ex.crit || '')}</p>` : '<p class="small muted" style="margin:0">Tarefa por escolher.</p>'}</div>`; }).join('')}</div>`; })() : ''}
         ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}</div>`;
-    } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty"><h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
+    } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty">${ILU.plano}<h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
     h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button></div>`;
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
@@ -4813,7 +4831,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '5ac9564a';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'c6489d5a';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -4986,7 +5004,7 @@ GICO.mapa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 function estadoComp(v, aid, m, c) { if ((tksOf(v, aid, m) || {})[c.id]) return 'dom'; return evState(evMap(v, aid, m)[c.id]); }
 function vMapa(c, als) {
   const t = c.t, v = c.v, ms = matsOf(t, c.p).filter(m => compsOf(t.ciclo, m).length);
-  if (!ms.length) return `<div class="card empty"><h3>Sem matérias com competências</h3><p>Junte matérias ao período para ver o mapa.</p></div>`;
+  if (!ms.length) return `<div class="card empty">${ILU.materias}<h3>Sem matérias com competências</h3><p>Junte matérias ao período para ver o mapa.</p></div>`;
   if (!ms.includes(UI.mapaM)) UI.mapaM = ms[0]; const m = UI.mapaM, cs = compsOf(t.ciclo, m).filter(contaNivel);
   const grupos = ['I', 'E', 'A'].map(k => ({k, xs:cs.filter(x => x.k === k)})).filter(g => g.xs.length), lista = als.filter(al => (REG[regAt(al, c.p)] || REG.Normal).af > 0);
   const pct = x => { const n = lista.filter(al => estadoComp(v, al.id, m, x) === 'dom').length; return lista.length ? Math.round(n / lista.length * 100) : 0; };
@@ -5852,7 +5870,7 @@ function vRubricas(t) {
   const v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
   if (!us.includes(UI.rubSel)) UI.rubSel = us[0] || null;
   let h = `<div class="chips">${us.map(id => `<button class="chip ${id === UI.rubSel ? 'on' : ''}" data-a="rb-sel" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}<button class="chip add" data-a="rb-usar">+ Usar rúbrica</button><button class="chip" data-a="rb-lib">Biblioteca</button></div>`;
-  if (!UI.rubSel) return h + `<div class="card empty">${ART}<h3>Sem rúbricas neste período</h3><p>Para trabalhos, apresentações, coreografias… Use um modelo ou crie o seu.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
+  if (!UI.rubSel) return h + `<div class="card empty">${ILU.rubricas}<h3>Sem rúbricas neste período</h3><p>Para trabalhos, apresentações, coreografias… Use um modelo ou crie o seu.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
   const R = rubById(UI.rubSel), als = alunosOf(t), con = v.rubCon === R.id, AB = nivAbrs(R);
   h += `<div class="rb-bar"><button class="btn sm" data-a="rb-ver">Ver descritores</button><button class="btn sm" data-a="rb-print">Imprimir</button><label class="cli small"><input type="checkbox" data-in="rb-con"${con ? ' checked' : ''}> Conta como nota de Conhecimentos</label><span class="sp"></span><button class="btn sm danger" data-a="rb-tirar">Retirar deste período</button></div>`;
   if (con) h += `<p class="hint" style="margin:0">Substitui a nota de Conhecimentos.</p>`;

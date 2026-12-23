@@ -41,13 +41,13 @@ function vPlanear(t) {
 }
 
 function vAvInicial(t) {
-  if (t.ciclo === '1') return `<div class="card empty"><h3>Avaliação inicial</h3><p>No 1.º ciclo a avaliação faz-se por blocos do programa, diretamente na grelha.</p></div>`;
+  if (t.ciclo === '1') return `<div class="card empty">${ILU.alunos}<h3>Avaliação inicial</h3><p>No 1.º ciclo a avaliação faz-se por blocos do programa, diretamente na grelha.</p></div>`;
   const ai = aiOf(t), pr = aiProg(t), prazo = aiPrazo(), dias = diasAte(prazo), pct = pr.tot ? Math.round(pr.done / pr.tot * 100) : 0;
   let h = `<div class="card ai-h"><div class="sec-h" style="margin:0"><h2 style="font-size:18px">Avaliação inicial</h2><span class="pill ${dias < 0 ? 'inc' : dias <= 10 ? 'bad' : 'ok'}">${dias < 0 ? 'Prazo terminado' : dias === 0 ? 'Termina hoje' : 'Faltam ' + dias + ' dias'}</span></div>
     <p class="hint" style="margin:4px 0 10px">As Aprendizagens Essenciais de 2026 pedem a avaliação inicial até meados de outubro (${fmtDate(prazo)}). Registe o nível de cada aluno em cada matéria.</p>
     <div class="pl-b big" role="img" aria-label="${pr.done} de ${pr.tot} registos"><i style="width:${pct}%"></i></div><p class="small muted num-t" style="margin:6px 0 0">${pr.done} de ${pr.tot} registos (${pct}%) · ${ai.mats.length} ${ai.mats.length === 1 ? 'matéria' : 'matérias'} · ${pr.als.length} alunos</p></div>`;
   h += `<div class="sec-h"><h2>Matérias a observar</h2><button class="link" data-a="ai-mats">Escolher</button></div>`;
-  if (!ai.mats.length) return h + `<div class="card empty">${ART}<h3>Escolha as matérias</h3><p>Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
+  if (!ai.mats.length) return h + `<div class="card empty">${ILU.materias}<h3>Escolha as matérias</h3><p>Pode começar pelas sugeridas para o ${anoOf(t)}.º ano.</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-a="ai-sug">Usar as sugeridas</button><button class="btn" data-a="ai-mats">Escolher</button></div></div>`;
   if (!ai.mats.includes(UI.aim)) UI.aim = ai.mats[0];
   const m = UI.aim;
   h += `<div class="chips">${ai.mats.map(x => { const r = aiRes(t, x); return `<button class="chip ${x === m ? 'on' : ''}" data-a="ai-m" data-m="${esc(x)}">${subIcon(x, anoOf(t))}${esc(x)} <span class="muted num-t">${r.n}/${pr.als.length}</span></button>`; }).join('')}</div>`;
@@ -98,7 +98,7 @@ function vExercicios(t) {
     <div class="field"><span class="lbl">Nível</span><div class="seg block">${[['', 'Todos'], ['I', 'I'], ['E', 'E'], ['A', 'A']].map(([k, n]) => `<button data-a="ex-l" data-k="${k}" class="${lv === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div>
     <button class="btn block" data-a="ex-new">+ Novo exercício</button></div>`;
   h += `<p class="small muted">${xs.length} ${xs.length === 1 ? 'exercício' : 'exercícios'}. Os seus exercícios entram no pacote partilhado com o grupo de EF.</p>`;
-  h += xs.length ? `<div class="ex-list">${xs.map(x => exCard(x)).join('')}</div>` : `<div class="card empty"><h3>Sem exercícios</h3><p>Ainda não há exercícios para esta matéria e nível. Crie o primeiro.</p></div>`;
+  h += xs.length ? `<div class="ex-list">${xs.map(x => exCard(x)).join('')}</div>` : `<div class="card empty">${ILU.exercicios}<h3>Sem exercícios</h3><p>Ainda não há exercícios para esta matéria e nível. Crie o primeiro.</p></div>`;
   return h;
 }
 function exCard(x, add) {
