@@ -86,6 +86,7 @@ function sheetEscExp() {
 async function escExportar() {
   const E = expCfg(), ts = E.todas ? Object.values(S.turmas).sort(byNome) : [turma()], base = (E.todas ? 'turmas' : norm(ts[0].nome).replace(/[^a-z0-9]+/g, '-')) + '-' + perLabel(UI.p).replace(/\W+/g, '');
   const rows = expLinhas(ts, UI.p);
+  ts.forEach(t => { const v = avalOf(t.id, UI.p); v.expEm = today(); S.aval[v.id] = v; Store.save('aval', v); });
   if (E.fmt === 'xlsx') { if (typeof XLSX === 'undefined') { toast('A biblioteca do Excel não carregou. Escolha CSV.', 'bad'); return; }
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Classificações');
     await saveFile('escola-' + base + '.xlsx', new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); }

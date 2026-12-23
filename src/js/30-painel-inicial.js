@@ -7,7 +7,7 @@ function slotsAgora() {
 function vInicio() {
   const ts = Object.values(S.turmas).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', {numeric:true})), p = UI.p, hr = new Date().getHours();
   let h = `<div class="stack"><div class="hello"><div class="eyebrow">${esc(fmtDate(today(), {weekday:'long', day:'numeric', month:'long'}))} · ${esc(perLabel(p, true))}</div><h1>${hr < 13 ? 'Bom dia' : hr < 20 ? 'Boa tarde' : 'Boa noite'}${CFG.prof ? ', ' + esc(CFG.prof.split(' ')[0]) : ''}</h1></div>`;
-  h += iniCopiaAv() + iniSimplesAv() + vWizHorario();
+  h += passosHtml() + iniCopiaAv() + iniSimplesAv() + vWizHorario();
   // Agora e a seguir
   h += '<!--S:agora-->';
   // na primeira aula do cartão: entrar no modo pavilhão e observar (se a turma escolhida já tiver alunos)

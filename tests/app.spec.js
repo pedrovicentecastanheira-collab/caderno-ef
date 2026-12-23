@@ -477,7 +477,7 @@ test('calendário escolar editável, aulas reais no plano, quem falta observar, 
   expect(falta).toBeGreaterThan(0);
   // fecho do período
   await go(page, 'relatorios'); await page.click('[data-a="pview"][data-k="fecho"]');
-  await expect(page.locator('.list.fecho .li')).toHaveCount(7);
+  await expect(page.locator('.list.fecho .li')).toHaveCount(9);
   await page.locator('[data-a="fe-go"][data-k="con"]').click();
   await expect.poll(() => page.evaluate(() => [UI.tab, UI.hide.con])).toEqual(['avaliar', false]);
 });
@@ -1888,4 +1888,84 @@ test('proteção dos dados: instalar no iPhone e pedido de cópia ao abrir, sem 
   await page.reload(); await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && Object.keys(S.aulas).length > 0);
   await page.clock.runFor(3000);
   await expect(page.locator('#sheet')).toBeHidden();
+});
+
+test('cronómetro com nomes: partida, toque no nome à chegada e o tempo vai para o 2500 m', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => A['cr-open']());
+  await expect(page.locator('#sheet .sh-h h2')).toHaveText('Cronómetro');
+  await page.click('#sheet [data-a="cr-go"]');
+  await page.clock.fastForward(612000);
+  const b = page.locator('#sheet .cr-b').first(); await b.click();
+  await expect(b.locator('b')).toHaveText('10:12');
+  await page.click('#sheet [data-a="cr-save"]');
+  const l = await page.evaluate(() => { const t = turma(), al = alunosOf(t).filter(x => (aulasOf(t.id).filter(a => a.data === today()).pop()?.presencas || {})[x.id] !== 'F')[0]; return mkLista(avalOf(t.id, UI.p), al.id, ATL_RES); });
+  expect(l).toContain(612);
+});
+
+test('cartões de estação a partir do plano da aula', async ({page}) => {
+  await demo(page);
+  const html = await page.evaluate(() => { const t = turma(), a = clone(aulasOf(t.id)[0]); a.plano = {dur:50, aq:{txt:'', min:10}, pf:[{ex:null, nome:'Passe em pares', m:'Voleibol', crit:'Bola alta e ao colega', min:15}], rc:{txt:'', min:5}}; UI.draft = a; return estacoesHtml(t, a); });
+  expect(html).toContain('Passe em pares'); expect(html).toContain('Consegues quando:');
+  await page.evaluate(() => A['pa-cartoes']());
+  await expect(page.locator('#print .cartoes .ce')).toHaveCount(1);
+});
+
+test('equipas: dois alunos separados nunca ficam juntos e há capitão', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(), als = alunosOf(t), F = als.filter(a => a.sexo === als[0].sexo); t.separar = [[F[0].id, F[1].id]];
+    UI.eq = {n:2, crit:'rand', mix:true, pres:false, cap:true}; let juntos = 0;
+    for (let i = 0; i < 40; i++) { eqMake(); if (UI.eq.res.some(e => e.includes(F[0].id) && e.includes(F[1].id))) juntos++; }
+    return {juntos, cap:UI.eq.capId.filter(Boolean).length, html:eqHtml()}; });
+  expect(r.juntos).toBe(0); expect(r.cap).toBe(2); expect(r.html).toContain('capitão');
+});
+
+test('autoavaliação em escada e objetivo no relatório do aluno', async ({page}) => {
+  await demo(page);
+  const aid = await page.evaluate(() => alunosOf(turma())[0].id);
+  await page.evaluate(id => sheetAuto(id), aid);
+  await expect(page.locator('#sheet .esc-auto').first()).toBeVisible();
+  await page.locator('#sheet .esc-auto').first().locator('[data-l="E"]').click();
+  await expect(page.locator('#sheet .esc-auto-n').first()).toHaveText('Elementar');
+  await page.fill('#auto-txt', 'Melhorar a manchete');
+  await page.locator('#sheet [data-a="auto-save"]').first().click();
+  const h = await page.evaluate(id => { const t = turma(); return relAlunoHtml(t, UI.p, alunosOf(t).find(a => a.id === id)); }, aid);
+  expect(h).toContain('O teu objetivo:'); expect(h).toContain('Melhorar a manchete');
+});
+
+test('fecho do período: exportar e cópia de hoje, com atalhos', async ({page}) => {
+  await demo(page);
+  await go(page, 'relatorios'); await page.click('[data-a="pview"][data-k="fecho"]');
+  await expect(page.locator('.fecho')).toContainText('Exportar para o programa da escola');
+  await expect(page.locator('.fecho [data-a="ee-open"]')).toBeVisible();
+  await expect(page.locator('.fecho [data-a="backup"]')).toBeVisible();
+});
+
+test('cópia verificada e apagados recentemente (turma, aluno e aula voltam)', async ({page}) => {
+  await demo(page);
+  const msg = await page.evaluate(async () => copiaVerificar(JSON.stringify({app:'Caderno EF', versao:1, cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval})));
+  expect(msg).toMatch(/^Cópia guardada e verificada: 1 turma, \d+ alunos, \d+ aulas\.$/);
+  expect(await page.evaluate(() => copiaVerificar('{"app":"Caderno EF"}'))).toBeNull();
+  // aluno
+  const r = await page.evaluate(() => { const t = turma(), al = alunosOf(t)[0], n = t.alunos.length; UI.draft = {id:al.id}; const b = document.createElement('button'); b.dataset.armed = '1'; A['aluno-del'](b);
+    return {n, depois:turma().alunos.length, id:al.id}; });
+  expect(r.depois).toBe(r.n - 1);
+  await page.evaluate(() => { UI.tab = 'defs'; UI.dsec = 'dados'; render(); });
+  await expect(page.locator('#main')).toContainText('Apagados recentemente');
+  await page.locator('#main [data-a="lixo-rep"]').first().click();
+  expect(await page.evaluate(id => turma().alunos.some(a => a.id === id), r.id)).toBe(true);
+  // turma inteira
+  const tid = await page.evaluate(() => { const id = UI.turma, n = aulasOf(id).length; UI.draft = {id}; const b = document.createElement('button'); b.dataset.armed = '1'; A['turma-del'](b); return {id, n}; });
+  expect(await page.evaluate(id => !!S.turmas[id], tid.id)).toBe(false);
+  await page.evaluate(() => { UI.tab = 'defs'; UI.dsec = 'dados'; render(); });
+  await page.locator('#main [data-a="lixo-rep"]').first().click();
+  expect(await page.evaluate(id => ({t:!!S.turmas[id], a:aulasOf(id).length}), tid.id)).toEqual({t:true, a:tid.n});
+});
+
+test('primeiros passos no Início: lista com o passo seguinte e «Já sei»', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { Object.keys(S.aulas).slice(2).forEach(k => delete S.aulas[k]); UI.tab = 'inicio'; render(); });
+  await expect(page.locator('.passos')).toContainText('Primeiros passos');
+  await page.click('.passos [data-a="passos-off"]');
+  await expect(page.locator('.passos')).toHaveCount(0);
 });

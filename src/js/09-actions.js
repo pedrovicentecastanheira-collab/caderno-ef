@@ -19,10 +19,11 @@ const A = {
   },
   'turma-del': el => {
     if (!armed(el, 'Toque de novo para eliminar')) return;
-    const id = UI.draft.id; aulasOf(id).forEach(a => { delete S.aulas[a.id]; Store.del('aulas', a.id); });
+    const id = UI.draft.id, T = S.turmas[id]; lixoGuardar('turma', T.nome, {turma:T, aulas:aulasOf(id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:Object.fromEntries((T.alunos || []).filter(al => S.fotos[al.id]).map(al => [al.id, S.fotos[al.id]]))});
+    aulasOf(id).forEach(a => { delete S.aulas[a.id]; Store.del('aulas', a.id); });
     Object.keys(S.aval).forEach(k => { if (S.aval[k].turmaId === id) { delete S.aval[k]; Store.del('aval', k); } });
     (S.turmas[id].alunos || []).forEach(al => { if (S.fotos[al.id]) { delete S.fotos[al.id]; Store.del('fotos', al.id); } });
-    delete S.turmas[id]; Store.del('turmas', id); if (UI.turma === id) UI.turma = Object.keys(S.turmas)[0] || null; closeSheet(); render(); toast('Turma eliminada.');
+    delete S.turmas[id]; Store.del('turmas', id); if (UI.turma === id) UI.turma = Object.keys(S.turmas)[0] || null; closeSheet(); render(); toast('Turma eliminada. Pode recuperá-la em ⚙ › Dados durante 30 dias.');
   },
   'aula-new': (el, e, date) => { const t = turma(); let d = date || today(); const pres = {}; (t.alunos || []).forEach(al => { const x = dispOn(al, d); pres[al.id] = x && x.tipo !== 'Apenas registo' ? 'D' : 'P'; }); const u = udAtual(t, periodOf(d)); sheetAula({id: uid(), turmaId: t.id, data: d, c: Date.now(), materias: u ? [u] : [], sumario: '', presencas: pres}); },
   'aula-edit': el => { const a = clone(S.aulas[el.dataset.id]); a.materias = a.materias || []; a.presencas = a.presencas || {}; sheetAula(a); },
@@ -34,7 +35,7 @@ const A = {
     const d = UI.draft; d.sumario = $('#d-sum').value.trim(); d.data = $('#d-data').value || today();
     S.aulas[d.id] = d; Store.save('aulas', d); const p = periodOf(d.data); closeSheet(); if (p !== UI.p) UI.p = p; if (quiet === true) return d; render(); toast('Aula guardada.');
   },
-  'aula-del': el => { if (!armed(el, 'Toque de novo para eliminar')) return; const id = UI.draft.id; delete S.aulas[id]; Store.del('aulas', id); closeSheet(); render(); toast('Aula eliminada.'); },
+  'aula-del': el => { if (!armed(el, 'Toque de novo para eliminar')) return; const id = UI.draft.id; if (S.aulas[id]) lixoGuardar('aula', (S.turmas[S.aulas[id].turmaId] || {}).nome + ' · ' + fmtDate(S.aulas[id].data, {day:'numeric', month:'short'}), S.aulas[id]); delete S.aulas[id]; Store.del('aulas', id); closeSheet(); render(); toast('Aula eliminada. Pode recuperá-la em ⚙ › Dados.'); },
   'aluno-new': () => { const t = turma(); const n = Math.max(0, ...(t.alunos || []).map(a => +a.num || 0)) + 1; sheetAluno({id: uid(), num: n, proc: '', nome: '', sexo: '', nasc: '', regime: 'Normal', obs: ''}); },
   'aluno-edit': el => { const al = (turma().alunos || []).find(x => x.id === el.dataset.id); if (!al) return; closeSheet(); if (UI.tab !== 'turma') UI.backTab = UI.tab; UI.aluno = al.id; UI.tab = 'turma'; UI.tsub = 'alunos'; SEL = null; render(); if (!WIDE()) window.scrollTo(0, 0); },
   'ap-back': () => { UI.aluno = null; if (UI.backTab) { UI.tab = UI.backTab; UI.backTab = null; } render(); },
@@ -55,7 +56,7 @@ const A = {
     else if (DFOTO === '' && S.fotos[al.id]) { delete S.fotos[al.id]; Store.del('fotos', al.id); }
     relObs(al.id); Store.save('turmas', t); closeSheet(); render(); toast('Aluno guardado.');
   },
-  'aluno-del': el => { if (!armed(el, 'Toque de novo para remover')) return; const t = turma(); t.alunos = t.alunos.filter(x => x.id !== UI.draft.id); Store.save('turmas', t); if (S.fotos[UI.draft.id]) { delete S.fotos[UI.draft.id]; Store.del('fotos', UI.draft.id); } closeSheet(); render(); toast('Aluno removido da turma.'); },
+  'aluno-del': el => { if (!armed(el, 'Toque de novo para remover')) return; const t = turma(), al0 = t.alunos.find(x => x.id === UI.draft.id); if (al0) lixoGuardar('aluno', al0.nome + ' (' + t.nome + ')', {tid:t.id, al:al0, foto:S.fotos[al0.id] || null}); t.alunos = t.alunos.filter(x => x.id !== UI.draft.id); Store.save('turmas', t); if (S.fotos[UI.draft.id]) { delete S.fotos[UI.draft.id]; Store.del('fotos', UI.draft.id); } closeSheet(); render(); toast('Aluno removido da turma. Pode recuperá-lo em ⚙ › Dados.'); },
   'alunos-paste': () => sheetPaste(),
   'paste-go': () => {
     const t = turma(); t.alunos = t.alunos || []; let n = Math.max(0, ...t.alunos.map(a => +a.num || 0)); let added = 0;
@@ -201,7 +202,7 @@ const A = {
   },
   'cd-reset': () => { const T = TOOL; clearInterval(T.iv); wake(false); T.run = false; T.n = 0; $('#cd-n').textContent = '0'; $('#cd-b').style.width = '0'; $('#cd-go').textContent = 'Iniciar'; },
   'eq-go': () => { eqMake(); $('#eq-out').innerHTML = eqHtml(); },
-  'eq-copy': async () => { const t = turma(), E = UI.eq, nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
+  'eq-copy': async () => { const t = turma(), E = UI.eq; if (E.cap && E.capId) { t.capN = t.capN || {}; E.capId.forEach(id => { if (id) t.capN[id] = (t.capN[id] || 0) + 1; }); Store.save('turmas', t); } const nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
   'alert-go': el => { const k = el.dataset.k; if (k === 'od') { A['od-entrar'](); return; } if (k === 'af') { A['af-open'](); return; } if (k.startsWith('obs:')) { A['obs-falta']({dataset:{m:k.slice(4)}}); return; } if (k === 'fecho') { UI.tab = 'relatorios'; UI.pview = 'fecho'; render(); window.scrollTo(0, 0); return; } if (k === 'graf') { UI.tab = 'relatorios'; UI.pview = 'graf'; render(); window.scrollTo(0, 0); return; } if (k === 'ai') { UI.tab = 'turma'; UI.tsub = 'planear'; UI.plv = 'ai'; render(); window.scrollTo(0, 0); return; } if (k === 'alunos') UI.tab = 'alunos'; else if (k === 'pauta') { UI.tab = 'pauta'; UI.pview = 'pauta'; } else { UI.tab = 'avaliar'; UI.avMode = 'grelha'; FOCUS = null; if (k === 'todo') UI.todo = true; if (k === 'fit') UI.hide = {mat:true, fit:false, con:true, av:true}; } render(); window.scrollTo(0, 0); },
   'alerts-all': () => { UI.allAlerts = true; render(); },
   'plano-edit': () => sheetPlano(),

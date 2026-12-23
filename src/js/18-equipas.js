@@ -8,6 +8,8 @@ function sheetEquipas() {
     <div class="field"><label for="eq-c">Critério</label><select id="eq-c" data-in="eq" data-k="crit"><option value="rand"${E.crit === 'rand' ? ' selected' : ''}>Aleatório</option><option value="fin"${E.crit === 'fin' ? ' selected' : ''}>Equilibrado pela nota final</option>${ms.map(m => `<option value="m:${esc(m)}"${E.crit === 'm:' + m ? ' selected' : ''}>Equilibrado pelo nível em ${esc(m)}</option>`).join('')}</select></div></div>
     <label class="pin"><input type="checkbox" data-in="eq" data-k="mix"${E.mix ? ' checked' : ''}> Misturar rapazes e raparigas por igual</label>
     ${aHoje ? `<label class="pin"><input type="checkbox" data-in="eq" data-k="pres"${E.pres ? ' checked' : ''}> Deixar de fora quem faltou à aula de hoje</label>` : ''}
+    ${eqSepHtml(t)}
+    <label class="pin"><input type="checkbox" data-in="eq" data-k="cap"${E.cap ? ' checked' : ''}> Indicar um capitão em cada equipa</label>
     <div id="eq-out">${eqHtml()}</div></div>`, `<button class="btn" data-a="eq-copy">Copiar</button><button class="btn primary" data-a="eq-go">Baralhar de novo</button>`);
 }
 function eqMake() {
@@ -34,11 +36,17 @@ function eqMake() {
       const {A, B, i, j, d} = best, x = A.al[i]; A.al[i] = B.al[j]; B.al[j] = x; A.sum += d; B.sum -= d;
     }
   }
-  E.res = teams.map(tm => tm.al.map(al => al.id)); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
+  E.res = teams.map(tm => tm.al.map(al => al.id)); eqSepararAplicar(t, E.res);
+  // capitão: em cada equipa, alguém que ainda não foi (ou foi menos vezes); conta quando se copia ou projeta
+  const capN = t.capN || {}; E.capId = E.res.map(ids => shuffle(ids.slice()).sort((a, b) => (capN[a] || 0) - (capN[b] || 0))[0] || null); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
 }
 function eqHtml() {
   const t = turma(), E = UI.eq; if (!E.res || E.res.length !== E.n) eqMake();
   const al = id => (t.alunos || []).find(x => x.id === id);
-  return `<div class="eqs">${E.res.map((ids, i) => `<div class="eq"><div class="eq-h"><i style="background:var(--v${i + 1})"></i><b>Equipa ${i + 1}</b><span class="muted small">${ids.length} alunos${E.sc && E.sc[i] != null ? ' · média ' + (E.crit.startsWith('m:') ? LV.reduce((b, x) => Math.abs(LVP[x] - E.sc[i]) < Math.abs(LVP[b] - E.sc[i]) ? x : b, 'NI') : nf(E.sc[i])) : ''}</span></div>${ids.map(id => { const a = al(id); return a ? `<div class="eq-a">${avatar(a, 'sm')}<span>${esc(a.nome)}</span></div>` : ''; }).join('')}</div>`).join('')}</div>`;
+  return `<div class="eqs">${E.res.map((ids, i) => `<div class="eq"><div class="eq-h"><i style="background:var(--v${i + 1})"></i><b>Equipa ${i + 1}</b><span class="muted small">${ids.length} alunos${E.sc && E.sc[i] != null ? ' · média ' + (E.crit.startsWith('m:') ? LV.reduce((b, x) => Math.abs(LVP[x] - E.sc[i]) < Math.abs(LVP[b] - E.sc[i]) ? x : b, 'NI') : nf(E.sc[i])) : ''}</span></div>${ids.map(id => { const a = al(id), cap = E.cap && E.capId && E.capId[i] === id; return a ? `<div class="eq-a">${avatar(a, 'sm')}<span>${esc(a.nome)}${cap ? ' <b class="eq-cap" title="Capitão">★ capitão</b>' : ''}</span></div>` : ''; }).join('')}</div>`).join('')}</div>${eqArbitros(t)}`;
 }
 
+
+// Árbitros e ajudantes: quem está dispensado na aula de hoje.
+function eqArbitros(t) { const a = aulasOf(t.id).filter(x => x.data === today()).pop(); if (!a) return '';
+  const ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D'); return ds.length ? `<p class="small" style="margin:8px 0 0"><b>Árbitros e ajudantes</b> (dispensados hoje): ${esc(ds.map(al => al.nome.split(' ')[0]).join(', '))}</p>` : ''; }

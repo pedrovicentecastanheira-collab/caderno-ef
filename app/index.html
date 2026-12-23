@@ -1676,6 +1676,47 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 .inst-av{background:var(--accent-soft);border-left-color:var(--accent)}
 .inst-av .cp-t{font-size:14px;line-height:1.4}
 .inst-av .cp-t b{display:block}
+
+/* cronómetro com nomes */
+.cr { display:flex; flex-direction:column; gap:10px; }
+.cr-num { font-size:clamp(44px, 14vw, 72px); font-weight:800; text-align:center; letter-spacing:-.02em; line-height:1; padding:6px 0; }
+.cr-ctl { justify-content:center; }
+.cr-al { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; }
+.cr-b { display:flex; align-items:center; gap:6px; min-height:48px; padding:6px 8px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.cr-b span { flex:1; font-weight:600; font-size:14px; }
+.cr-b b { font-size:13px; }
+.cr-b.on { background:var(--lve-soft); border-color:var(--lve); }
+
+/* cartões de estação (impressão) */
+.cartoes .ce { display:flex; gap:16px; align-items:flex-start; border:2px solid #222; border-radius:14px; padding:18px; margin:0 0 14px; break-inside:avoid; page-break-inside:avoid; }
+.cartoes .ce-n { font-size:44px; font-weight:800; line-height:1; min-width:44px; }
+.cartoes .ce-c { flex:1; }
+.cartoes .ce-k { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#555; }
+.cartoes h2 { font-size:26px; margin:2px 0 8px; }
+.cartoes ol { font-size:17px; margin:0 0 8px 20px; padding:0; }
+.cartoes .ce-ok { font-size:16px; background:#f1f5f4; border-radius:8px; padding:8px 10px; margin:0; }
+.cartoes .ce-q { text-align:center; font-size:11px; color:#555; }
+.cartoes .ce-q svg { display:block; width:110px; height:110px; }
+
+/* equipas: separar e capitão */
+.eq-sep { margin:4px 0; }
+.eq-sep summary { cursor:pointer; font-weight:600; font-size:14px; }
+.eq-sep .chip { display:inline-flex; gap:4px; align-items:center; margin:4px 4px 0 0; }
+.eq-cap { font-size:11px; color:var(--marca-txt, var(--ink)); font-weight:700; }
+
+/* autoavaliação em escada */
+.esc-auto { display:flex; align-items:flex-end; gap:4px; }
+.esc-auto .lv { height:var(--h); min-height:28px; flex:1; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px; border-radius:8px 8px 4px 4px; }
+.esc-auto-n { display:block; margin-top:4px; }
+
+/* objetivo no relatório do aluno */
+.ra-obj { border-left:4px solid var(--marca, #e07a1f); background:var(--marca-soft, #fff4ea); border-radius:8px; padding:8px 12px; margin:12px 0; }
+.ra-obj p { margin:4px 0; }
+
+/* primeiros passos */
+.passos ol { margin:8px 0 10px 20px; padding:0; }
+.passos li { margin:3px 0; }
+.passos li.ok { color:var(--mut); }
 </style>
 </head>
 <body>
@@ -1696,7 +1737,7 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 <input type="file" id="file-foto1" accept="image/*" hidden>
 <input type="file" id="file-doc" accept="image/*,application/pdf" hidden>
 
-<script src="app.js?v=d37306f3"></script>
+<script src="app.js?v=548b34b4"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>
 </html>
