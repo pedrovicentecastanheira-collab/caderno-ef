@@ -1796,3 +1796,37 @@ test('importar das exportações das escolas: uma turma por folha e linhas «Tur
   await page.evaluate(() => toast('Guardado.'));
   await expect(page.locator('#toast .toast-ac')).toHaveCount(0);
 });
+
+test('mapa de ocupação das instalações: importar, instalação de cada tempo, trocas e plano por instalação', async ({page}) => {
+  await page.goto('/'); await page.evaluate(() => xlsxCarregar()); await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG && window.XLSX);
+  await page.evaluate(async () => {
+    CFG.prof = 'Ana Teste'; CFG.simples = false;
+    S.turmas.ta = {id:'ta', nome:'10.º A1', ciclo:'S', ano:10, alunos:[{id:'x1', nome:'Rui Alves', num:1}]}; UI.turma = 'ta';
+    // mapa inventado: 2 dias com 3 instalações cada, ciclo de 3 semanas; aula de 90 min que muda de instalação a meio
+    const linhas = j => [['EDUCAÇÃO FÍSICA'], [], ['', '2ª FEIRA', '', '', '3ª FEIRA'],
+      ['1ª Semana', 'C2', 'Ginásio', j, 'C2', 'Ginásio', j], ['2ª Semana', 'Ginásio', j, 'C2', 'Ginásio', j, 'C2'], ['3ª Semana', j, 'C2', 'Ginásio', j, 'C2', 'Ginásio'],
+      ['08:00 - 08:45', '10º A1'], ['08:45 - 09:30', '', '10º A1'], ['10:00 - 10:45', '', '', '', '', '', '10º A1'], [], ['Ana Teste', '', '10º A1', '10º B2']];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(linhas('Exterior 1')), '1º P'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(linhas('Judo')), '2º P');
+    mapaFicheiro(new File([XLSX.write(wb, {bookType:'xlsx', type:'array'})], 'mapa.xlsx'));
+  });
+  await expect(page.locator('#sheet #mp-prof')).toHaveValue('Ana Teste');
+  await expect(page.locator('#sheet [data-in="mp-as"][data-n="10º A1"]')).toHaveValue('ta');
+  await page.click('#sheet [data-a="mp-go"]');
+  const r = await page.evaluate(() => { const t = S.turmas.ta, seg = segunda(CFG.per[0].ini), seg2 = segunda(CFG.per[1].ini);
+    return {s1:espOf(t, seg), s2:espOf(t, somaDias(seg, 7)), s4:espOf(t, somaDias(seg, 21)), ter1:espOf(t, somaDias(seg, 1)), hor:t.horario, p2s3:espOf(t, somaDias(seg2, 14)), troca:t.mapaTroca, mats:espCfg().mats.C2}; });
+  expect(r).toMatchObject({s1:'C2 → Ginásio', s2:'Ginásio → Exterior 1', s4:'C2 → Ginásio', ter1:'Exterior 1', hor:[{d:1, h:'08:00'}, {d:2, h:'10:00'}], troca:{2:{Judo:'Exterior'}}});
+  expect(r.p2s3).toBe('Exterior → C2');   // 3.ª semana do 2.º período: Judo → Exterior
+  expect(r.mats).toContain('Salto em Altura');
+  // plano por instalação no 1.º período
+  await page.evaluate(() => { UI.p = 1; UI.tab = 'turma'; UI.tsub = 'planear'; UI.plv = 'esp'; render(); });
+  await page.selectOption('[data-in="mp-mat"][data-e="C2"]', 'Voleibol');
+  await page.selectOption('[data-in="mp-mat"][data-e="Ginásio"]', 'Ginástica de Solo');
+  await page.click('[data-a="mp-plano"]');
+  const pl = await page.evaluate(() => [S.turmas.ta.plano[1].map(u => u.m), udNoDia(S.turmas.ta, segunda(CFG.per[0].ini))]);
+  expect(pl[0]).toEqual(expect.arrayContaining(['Voleibol', 'Ginástica de Solo']));
+  expect(pl[1]).toBe('Voleibol');
+  // troca no 1.º período: em vez do Exterior 1, Ginásio
+  await page.click('.mp-tr summary');
+  await page.locator('[data-in="mp-troca"][data-e="Exterior 1"]').selectOption({label:'Vou para: Ginásio'});
+  expect(await page.evaluate(() => espOf(S.turmas.ta, somaDias(segunda(CFG.per[0].ini), 1)))).toBe('Ginásio');
+});
