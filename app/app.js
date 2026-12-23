@@ -407,7 +407,7 @@ function vTurmaSeg(sub) {
 }
 // Definições arrumadas por secções (as secções vêm de vMais).
 const DSECS = [['turmas', 'Turmas', ['Turmas', 'Todas as turmas']], ['ano', 'Ano letivo', ['Ano letivo', 'Horário semanal']], ['escola', 'Escola', ['Escola e relatórios', 'Regras de cálculo']], ['fit', 'FITescola', ['Tabelas FITescola']], ['sync', 'Sincronizar', []], ['priv', 'Privacidade', []], ['diag', 'Diagnóstico', []], ['grupo', 'Grupo de EF', []], ['lemb', 'Lembretes', []], ['dados', 'Dados', ['Cópia de segurança']], ['ver', 'Aparência', []]];
-const DEXTRA = {fit:() => vFitTrans(), ano:() => vCalEsc(), sync:() => vConflitos() + vSync() + vCopias(), priv:() => vPrivacidade(), diag:() => vDiagnostico(), ver:() => vAparencia(), lemb:() => vLembretes(), grupo:() => vPartilha()};
+const DEXTRA = {fit:() => vFitTrans(), ano:() => vCalEsc(), sync:() => vConflitos() + vSync() + vCopias(), priv:() => vPrivacidade(), dados:() => vLixo(), diag:() => vDiagnostico(), ver:() => vAparencia(), lemb:() => vLembretes(), grupo:() => vPartilha()};
 function vDefs(t) {
   const full = vMais(t), body = full.replace(/^<div class="stack">/, '').replace(/<\/div>$/, ''), parts = {};
   body.split('<div class="sec-h"><h2>').slice(1).forEach(x => { parts[x.slice(0, x.indexOf('</h2>'))] = '<div class="sec-h"><h2>' + x; });
@@ -1143,10 +1143,11 @@ const A = {
   },
   'turma-del': el => {
     if (!armed(el, 'Toque de novo para eliminar')) return;
-    const id = UI.draft.id; aulasOf(id).forEach(a => { delete S.aulas[a.id]; Store.del('aulas', a.id); });
+    const id = UI.draft.id, T = S.turmas[id]; lixoGuardar('turma', T.nome, {turma:T, aulas:aulasOf(id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:Object.fromEntries((T.alunos || []).filter(al => S.fotos[al.id]).map(al => [al.id, S.fotos[al.id]]))});
+    aulasOf(id).forEach(a => { delete S.aulas[a.id]; Store.del('aulas', a.id); });
     Object.keys(S.aval).forEach(k => { if (S.aval[k].turmaId === id) { delete S.aval[k]; Store.del('aval', k); } });
     (S.turmas[id].alunos || []).forEach(al => { if (S.fotos[al.id]) { delete S.fotos[al.id]; Store.del('fotos', al.id); } });
-    delete S.turmas[id]; Store.del('turmas', id); if (UI.turma === id) UI.turma = Object.keys(S.turmas)[0] || null; closeSheet(); render(); toast('Turma eliminada.');
+    delete S.turmas[id]; Store.del('turmas', id); if (UI.turma === id) UI.turma = Object.keys(S.turmas)[0] || null; closeSheet(); render(); toast('Turma eliminada. Pode recuperá-la em ⚙ › Dados durante 30 dias.');
   },
   'aula-new': (el, e, date) => { const t = turma(); let d = date || today(); const pres = {}; (t.alunos || []).forEach(al => { const x = dispOn(al, d); pres[al.id] = x && x.tipo !== 'Apenas registo' ? 'D' : 'P'; }); const u = udAtual(t, periodOf(d)); sheetAula({id: uid(), turmaId: t.id, data: d, c: Date.now(), materias: u ? [u] : [], sumario: '', presencas: pres}); },
   'aula-edit': el => { const a = clone(S.aulas[el.dataset.id]); a.materias = a.materias || []; a.presencas = a.presencas || {}; sheetAula(a); },
@@ -1158,7 +1159,7 @@ const A = {
     const d = UI.draft; d.sumario = $('#d-sum').value.trim(); d.data = $('#d-data').value || today();
     S.aulas[d.id] = d; Store.save('aulas', d); const p = periodOf(d.data); closeSheet(); if (p !== UI.p) UI.p = p; if (quiet === true) return d; render(); toast('Aula guardada.');
   },
-  'aula-del': el => { if (!armed(el, 'Toque de novo para eliminar')) return; const id = UI.draft.id; delete S.aulas[id]; Store.del('aulas', id); closeSheet(); render(); toast('Aula eliminada.'); },
+  'aula-del': el => { if (!armed(el, 'Toque de novo para eliminar')) return; const id = UI.draft.id; if (S.aulas[id]) lixoGuardar('aula', (S.turmas[S.aulas[id].turmaId] || {}).nome + ' · ' + fmtDate(S.aulas[id].data, {day:'numeric', month:'short'}), S.aulas[id]); delete S.aulas[id]; Store.del('aulas', id); closeSheet(); render(); toast('Aula eliminada. Pode recuperá-la em ⚙ › Dados.'); },
   'aluno-new': () => { const t = turma(); const n = Math.max(0, ...(t.alunos || []).map(a => +a.num || 0)) + 1; sheetAluno({id: uid(), num: n, proc: '', nome: '', sexo: '', nasc: '', regime: 'Normal', obs: ''}); },
   'aluno-edit': el => { const al = (turma().alunos || []).find(x => x.id === el.dataset.id); if (!al) return; closeSheet(); if (UI.tab !== 'turma') UI.backTab = UI.tab; UI.aluno = al.id; UI.tab = 'turma'; UI.tsub = 'alunos'; SEL = null; render(); if (!WIDE()) window.scrollTo(0, 0); },
   'ap-back': () => { UI.aluno = null; if (UI.backTab) { UI.tab = UI.backTab; UI.backTab = null; } render(); },
@@ -1179,7 +1180,7 @@ const A = {
     else if (DFOTO === '' && S.fotos[al.id]) { delete S.fotos[al.id]; Store.del('fotos', al.id); }
     relObs(al.id); Store.save('turmas', t); closeSheet(); render(); toast('Aluno guardado.');
   },
-  'aluno-del': el => { if (!armed(el, 'Toque de novo para remover')) return; const t = turma(); t.alunos = t.alunos.filter(x => x.id !== UI.draft.id); Store.save('turmas', t); if (S.fotos[UI.draft.id]) { delete S.fotos[UI.draft.id]; Store.del('fotos', UI.draft.id); } closeSheet(); render(); toast('Aluno removido da turma.'); },
+  'aluno-del': el => { if (!armed(el, 'Toque de novo para remover')) return; const t = turma(), al0 = t.alunos.find(x => x.id === UI.draft.id); if (al0) lixoGuardar('aluno', al0.nome + ' (' + t.nome + ')', {tid:t.id, al:al0, foto:S.fotos[al0.id] || null}); t.alunos = t.alunos.filter(x => x.id !== UI.draft.id); Store.save('turmas', t); if (S.fotos[UI.draft.id]) { delete S.fotos[UI.draft.id]; Store.del('fotos', UI.draft.id); } closeSheet(); render(); toast('Aluno removido da turma. Pode recuperá-lo em ⚙ › Dados.'); },
   'alunos-paste': () => sheetPaste(),
   'paste-go': () => {
     const t = turma(); t.alunos = t.alunos || []; let n = Math.max(0, ...t.alunos.map(a => +a.num || 0)); let added = 0;
@@ -1325,7 +1326,7 @@ const A = {
   },
   'cd-reset': () => { const T = TOOL; clearInterval(T.iv); wake(false); T.run = false; T.n = 0; $('#cd-n').textContent = '0'; $('#cd-b').style.width = '0'; $('#cd-go').textContent = 'Iniciar'; },
   'eq-go': () => { eqMake(); $('#eq-out').innerHTML = eqHtml(); },
-  'eq-copy': async () => { const t = turma(), E = UI.eq, nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
+  'eq-copy': async () => { const t = turma(), E = UI.eq; if (E.cap && E.capId) { t.capN = t.capN || {}; E.capId.forEach(id => { if (id) t.capN[id] = (t.capN[id] || 0) + 1; }); Store.save('turmas', t); } const nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
   'alert-go': el => { const k = el.dataset.k; if (k === 'od') { A['od-entrar'](); return; } if (k === 'af') { A['af-open'](); return; } if (k.startsWith('obs:')) { A['obs-falta']({dataset:{m:k.slice(4)}}); return; } if (k === 'fecho') { UI.tab = 'relatorios'; UI.pview = 'fecho'; render(); window.scrollTo(0, 0); return; } if (k === 'graf') { UI.tab = 'relatorios'; UI.pview = 'graf'; render(); window.scrollTo(0, 0); return; } if (k === 'ai') { UI.tab = 'turma'; UI.tsub = 'planear'; UI.plv = 'ai'; render(); window.scrollTo(0, 0); return; } if (k === 'alunos') UI.tab = 'alunos'; else if (k === 'pauta') { UI.tab = 'pauta'; UI.pview = 'pauta'; } else { UI.tab = 'avaliar'; UI.avMode = 'grelha'; FOCUS = null; if (k === 'todo') UI.todo = true; if (k === 'fit') UI.hide = {mat:true, fit:false, con:true, av:true}; } render(); window.scrollTo(0, 0); },
   'alerts-all': () => { UI.allAlerts = true; render(); },
   'plano-edit': () => sheetPlano(),
@@ -2071,6 +2072,8 @@ function sheetEquipas() {
     <div class="field"><label for="eq-c">Critério</label><select id="eq-c" data-in="eq" data-k="crit"><option value="rand"${E.crit === 'rand' ? ' selected' : ''}>Aleatório</option><option value="fin"${E.crit === 'fin' ? ' selected' : ''}>Equilibrado pela nota final</option>${ms.map(m => `<option value="m:${esc(m)}"${E.crit === 'm:' + m ? ' selected' : ''}>Equilibrado pelo nível em ${esc(m)}</option>`).join('')}</select></div></div>
     <label class="pin"><input type="checkbox" data-in="eq" data-k="mix"${E.mix ? ' checked' : ''}> Misturar rapazes e raparigas por igual</label>
     ${aHoje ? `<label class="pin"><input type="checkbox" data-in="eq" data-k="pres"${E.pres ? ' checked' : ''}> Deixar de fora quem faltou à aula de hoje</label>` : ''}
+    ${eqSepHtml(t)}
+    <label class="pin"><input type="checkbox" data-in="eq" data-k="cap"${E.cap ? ' checked' : ''}> Indicar um capitão em cada equipa</label>
     <div id="eq-out">${eqHtml()}</div></div>`, `<button class="btn" data-a="eq-copy">Copiar</button><button class="btn primary" data-a="eq-go">Baralhar de novo</button>`);
 }
 function eqMake() {
@@ -2097,14 +2100,20 @@ function eqMake() {
       const {A, B, i, j, d} = best, x = A.al[i]; A.al[i] = B.al[j]; B.al[j] = x; A.sum += d; B.sum -= d;
     }
   }
-  E.res = teams.map(tm => tm.al.map(al => al.id)); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
+  E.res = teams.map(tm => tm.al.map(al => al.id)); eqSepararAplicar(t, E.res);
+  // capitão: em cada equipa, alguém que ainda não foi (ou foi menos vezes); conta quando se copia ou projeta
+  const capN = t.capN || {}; E.capId = E.res.map(ids => shuffle(ids.slice()).sort((a, b) => (capN[a] || 0) - (capN[b] || 0))[0] || null); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
 }
 function eqHtml() {
   const t = turma(), E = UI.eq; if (!E.res || E.res.length !== E.n) eqMake();
   const al = id => (t.alunos || []).find(x => x.id === id);
-  return `<div class="eqs">${E.res.map((ids, i) => `<div class="eq"><div class="eq-h"><i style="background:var(--v${i + 1})"></i><b>Equipa ${i + 1}</b><span class="muted small">${ids.length} alunos${E.sc && E.sc[i] != null ? ' · média ' + (E.crit.startsWith('m:') ? LV.reduce((b, x) => Math.abs(LVP[x] - E.sc[i]) < Math.abs(LVP[b] - E.sc[i]) ? x : b, 'NI') : nf(E.sc[i])) : ''}</span></div>${ids.map(id => { const a = al(id); return a ? `<div class="eq-a">${avatar(a, 'sm')}<span>${esc(a.nome)}</span></div>` : ''; }).join('')}</div>`).join('')}</div>`;
+  return `<div class="eqs">${E.res.map((ids, i) => `<div class="eq"><div class="eq-h"><i style="background:var(--v${i + 1})"></i><b>Equipa ${i + 1}</b><span class="muted small">${ids.length} alunos${E.sc && E.sc[i] != null ? ' · média ' + (E.crit.startsWith('m:') ? LV.reduce((b, x) => Math.abs(LVP[x] - E.sc[i]) < Math.abs(LVP[b] - E.sc[i]) ? x : b, 'NI') : nf(E.sc[i])) : ''}</span></div>${ids.map(id => { const a = al(id), cap = E.cap && E.capId && E.capId[i] === id; return a ? `<div class="eq-a">${avatar(a, 'sm')}<span>${esc(a.nome)}${cap ? ' <b class="eq-cap" title="Capitão">★ capitão</b>' : ''}</span></div>` : ''; }).join('')}</div>`).join('')}</div>${eqArbitros(t)}`;
 }
 
+
+// Árbitros e ajudantes: quem está dispensado na aula de hoje.
+function eqArbitros(t) { const a = aulasOf(t.id).filter(x => x.data === today()).pop(); if (!a) return '';
+  const ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D'); return ds.length ? `<p class="small" style="margin:8px 0 0"><b>Árbitros e ajudantes</b> (dispensados hoje): ${esc(ds.map(al => al.nome.split(' ')[0]).join(', '))}</p>` : ''; }
 /* ---------- alertas ---------- */
 function alertsOf(t, p) {
   const out = [], als = alunosOf(t), v = avalOf(t.id, p), rows = als.map(al => ({al, r:calc(t, p, al)}));
@@ -2312,9 +2321,9 @@ function sheetAuto(aid) {
 function autoRender(open) {
   const t = turma(), d = UI.draft, al = (t.alunos || []).find(x => x.id === d.aid), ms = matsOf(t, UI.p), als = alunosOf(t), i = als.findIndex(x => x.id === d.aid);
   const body = `<div class="form auto"><div class="foto-ed">${avatar(al, 'lg')}<div><h3 style="font-size:22px">${esc(al.nome)}</h3><p class="hint" style="margin:4px 0 0">Autoavaliação · ${esc(perLabel(UI.p, true))}. Responde com sinceridade.</p></div></div>
-    ${ms.map(m => `<div class="field"><span class="lbl">${esc(m)}: que nível achas que tens?</span><div class="lvls">${LV.map(l => `<button class="lv ${l}${d.lv[m] === l ? ' on' : ''}" data-a="auto-lv" data-m="${esc(m)}" data-l="${l}" title="${esc(LVN[l])}">${l}</button>`).join('')}</div><span class="hint">${d.lv[m] ? esc(LVN[d.lv[m]]) : 'NI: ainda não atinjo a Introdução · I: Introdução · E: Elementar · A: Avançado · P = parte do nível'}</span></div>`).join('') || '<p class="hint">Ainda não há matérias neste período.</p>'}
+    ${ms.map(m => `<div class="field"><span class="lbl">${esc(m)}: em que degrau achas que estás?</span><div class="lvls esc-auto" role="group" aria-label="${esc(m)}">${LV.map((l, j) => `<button class="lv ${l}${d.lv[m] === l ? ' on' : ''}" style="--h:${28 + j * 9}px" data-a="auto-lv" data-m="${esc(m)}" data-l="${l}" aria-pressed="${d.lv[m] === l}" title="${esc(LVN[l])}"><span>${l}</span></button>`).join('')}</div><span class="small muted esc-auto-n">${d.lv[m] ? esc(LVN[d.lv[m]]) : 'Toca num degrau: o mais alto é o nível Avançado.'}</span><span class="hint">${d.lv[m] ? esc(LVN[d.lv[m]]) : 'NI: ainda não atinjo a Introdução · I: Introdução · E: Elementar · A: Avançado · P = parte do nível'}</span></div>`).join('') || '<p class="hint">Ainda não há matérias neste período.</p>'}
     ${Object.keys(AVW).map(k => `<div class="field"><span class="lbl">${esc(AVN[k])}</span><div class="aopt">${AVD[k].map((x, j) => `<button class="${d.av[k] === j ? 'on' : ''}" data-a="auto-av" data-k="${k}" data-i="${j}"><b>${j + 1}</b> ${esc(x)}</button>`).join('')}</div></div>`).join('')}
-    <div class="field"><label for="auto-txt">O que queres melhorar e como?</label><textarea id="auto-txt" placeholder="Ex.: Quero melhorar a manchete no voleibol, treinando nos intervalos.">${esc(d.txt || '')}</textarea></div></div>`;
+    <div class="field"><label for="auto-txt">O teu objetivo para este período: o que queres melhorar e como?</label><textarea id="auto-txt" placeholder="Ex.: Quero melhorar a manchete no voleibol, treinando nos intervalos.">${esc(d.txt || '')}</textarea></div></div>`;
   const foot = `<button class="btn" data-a="auto-save">Guardar</button>${i < als.length - 1 ? `<button class="btn primary" data-a="auto-save" data-next="1">Guardar e passar a ${esc(als[i + 1].nome.split(' ')[0])}</button>` : ''}`;
   if (open) openSheet('Autoavaliação', body, foot); else { const y = $('#sheet .sh-b').scrollTop; updSheet(body, foot); $('#sheet .sh-b').scrollTop = y; }
 }
@@ -2509,7 +2518,7 @@ function slotsAgora() {
 function vInicio() {
   const ts = Object.values(S.turmas).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', {numeric:true})), p = UI.p, hr = new Date().getHours();
   let h = `<div class="stack"><div class="hello"><div class="eyebrow">${esc(fmtDate(today(), {weekday:'long', day:'numeric', month:'long'}))} · ${esc(perLabel(p, true))}</div><h1>${hr < 13 ? 'Bom dia' : hr < 20 ? 'Boa tarde' : 'Boa noite'}${CFG.prof ? ', ' + esc(CFG.prof.split(' ')[0]) : ''}</h1></div>`;
-  h += iniCopiaAv() + iniSimplesAv() + vWizHorario();
+  h += passosHtml() + iniCopiaAv() + iniSimplesAv() + vWizHorario();
   // Agora e a seguir
   h += '<!--S:agora-->';
   // na primeira aula do cartão: entrar no modo pavilhão e observar (se a turma escolhida já tiver alunos)
@@ -3060,7 +3069,7 @@ function paHtml(a) {
     <textarea data-in="pa" data-k="aq" rows="2" placeholder="Ex.: corrida contínua e mobilização articular.">${esc(P.aq.txt)}</textarea><div class="sug">${EXAQ.map(x => `<button data-a="pa-sug" data-k="aq" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
     <div class="pa-p"><div class="pa-ph"><b>Parte fundamental</b><span class="small muted">${P.pf.length} ${P.pf.length === 1 ? 'exercício' : 'exercícios'}</span></div>
     ${P.pf.map((x, i) => `<div class="pa-ex"><span class="pill ${AIG[x.lv] || ''} lvp">${esc(x.lv || '·')}</span><span class="pa-exn"><input type="text" data-in="pa-ex" data-i="${i}" data-k="nome" value="${esc(x.nome)}" aria-label="Exercício"><span class="small muted">${esc(x.m || '')}${x.crit ? ' · ' + esc(x.crit) : ''}</span></span><input type="number" min="0" max="90" inputmode="numeric" data-in="pa-ex" data-i="${i}" data-k="min" value="${x.min}" aria-label="Minutos"><span class="small">min</span><button class="icon-btn" data-a="pa-up" data-i="${i}" aria-label="Subir">↑</button><button class="icon-btn" data-a="pa-rm" data-i="${i}" aria-label="Retirar">×</button></div>`).join('')}
-    <div class="btn-row"><button class="btn sm" data-a="pa-pick">${UI.paPick ? 'Fechar o banco' : '+ Do banco de exercícios'}</button><button class="btn sm ghost" data-a="pa-free">+ Exercício livre</button></div>
+    <div class="btn-row"><button class="btn sm" data-a="pa-pick">${UI.paPick ? 'Fechar o banco' : '+ Do banco de exercícios'}</button><button class="btn sm ghost" data-a="pa-free">+ Exercício livre</button>${P.pf.length ? '<button class="btn sm ghost" data-a="pa-cartoes">Cartões de estação</button>' : ''}</div>
     ${UI.paPick ? paPicker(t, a) : ''}</div>
     ${difHtml(t, a)}
     <div class="pa-p"><div class="pa-ph"><b>Retorno à calma</b><input type="number" min="0" max="30" inputmode="numeric" data-in="pa" data-k="rcm" value="${P.rc.min}" aria-label="Minutos de retorno à calma"> min</div>
@@ -3904,7 +3913,7 @@ function vModoAula(t) {
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
     const sg = pvSaude(t), sgIds = new Set(sg.map(al => al.id));
-    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar</button><button class="btn" data-a="vd-open">Demonstração</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Sair do modo pavilhão' : 'Modo pavilhão'}</button></div>
+    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${(a.materias || []).some(m => m === ATL_RES || m === ATL_VEL) ? '<button class="btn big" data-a="cr-open">⏱ Cronometrar (com os nomes)</button>' : ''}${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar</button><button class="btn" data-a="vd-open">Demonstração</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Sair do modo pavilhão' : 'Modo pavilhão'}</button></div>
       <div class="sec-h"><h2>Presenças</h2><span class="small muted">${PSCY.filter(k => c[k]).map(k => `${c[k]} ${(c[k] === 1 ? PSL1 : PSLN)[k]}`).join(' · ')} · <button class="link" data-a="ma-allp">Todos presentes</button></span></div>
       <p class="hint" style="margin:-4px 0 0">Toque no aluno para mudar: presente → falta → atraso → sem material → dispensado.</p>
       <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${sgIds.has(al.id) ? '<i class="pv-sg" aria-label="Atenção à saúde">!</i>' : ''}${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
@@ -4094,6 +4103,8 @@ function relAlunoHtml(t, p, al) {
   h += ms.map(m => cartaoMateria(t, p, al, m, r, v)).join('');
   if (r.apfOn) h += fitAluno(t, p, al, r, v);
   if (!window.qrcode && h.includes('data-qr=') && typeof qrCarregar === 'function') qrCarregar().then(ok => { if (ok) document.querySelectorAll('.ca-qr[data-qr]').forEach(e => { if (!e.firstChild) e.innerHTML = qrSvg(e.dataset.qr, 64); }); });
+  { const obj = q => (((avalOf(t.id, q).auto || {})[al.id] || {}).txt || '').trim(), ag = obj(p), ant = p > 1 ? obj(p - 1) : '';
+    if (ag || ant) h += `<div class="ra-obj">${ant ? `<p><b>No ${esc(perLabel(p - 1, true))} propuseste-te:</b> «${esc(ant)}»</p>` : ''}${ag ? `<p><b>O teu objetivo:</b> «${esc(ag)}»</p>` : ''}</div>`; }
   const pp = papeisDe(t, p, al.id); if (Object.keys(pp).length) h += `<h2>Papéis que desempenhaste</h2><p class="rel-p">${esc(papeisTxt(pp))}.</p>`;
   return h + `<p class="rel-s" style="margin-top:14px">Em cada matéria: o que já consegues, um próximo passo e como o treinar. Fala com o teu professor se tiveres dúvidas.</p></section>`;
 }
@@ -4392,6 +4403,8 @@ function fechoItens(t, p) {
     {k:'av', n:rs.filter(x => x.r.AV == null).length, t:'Atitudes', d:'alunos com atitudes por lançar'},
     {k:'cons', n:cons, t:'Situações a confirmar', d:'avisos da verificação de consistência'},
     {k:'sum', n:semSum, t:'Sumários', d:'aulas sem sumário'},
+    {k:'exp', n:v.expEm ? 0 : 1, t:'Exportar para o programa da escola', d:'por fazer neste período'},
+    {k:'cop', n:(typeof gdOn === 'function' && gdOn()) || localStorage.getItem('ef:lastBackup') === today() ? 0 : 1, t:'Cópia de segurança de hoje', d:'por fazer (com o Google Drive ligado é automática)'},
     {k:'obs', n:obs, t:'Observações para o relatório', d:'alunos sem observação (opcional)', opc:true}
   ];
 }
@@ -4399,7 +4412,7 @@ function vFecho(t) {
   const p = UI.p, fim = fimPer(t, p), dias = fim ? diasAte(fim) : null, its = fechoItens(t, p), obr = its.filter(x => !x.opc), ok = obr.filter(x => !x.n).length;
   let h = `<div class="card fecho-h"><div class="sec-h" style="margin:0"><h2 style="font-size:18px">Fecho do ${esc(perLabel(p, true))}</h2>${dias != null ? `<span class="pill ${dias < 0 ? 'inc' : dias <= 7 ? 'bad' : 'ok'}">${dias < 0 ? 'Período terminado' : dias === 0 ? 'Termina hoje' : 'Faltam ' + dias + ' dias'}</span>` : ''}</div>
     <div class="pl-b big" role="img" aria-label="${ok} de ${obr.length} pontos completos"><i style="width:${ok / obr.length * 100}%"></i></div><p class="small muted num-t" style="margin:6px 0 0">${ok} de ${obr.length} pontos completos</p></div>
-    <div class="list fecho">${its.map(x => `<div class="li"><span class="fe-i ${x.n ? (x.opc ? 'opc' : 'nx') : 'ok'}">${x.n ? (x.n > 99 ? '99+' : x.n) : '✓'}</span><span class="who col"><b>${esc(x.t)}</b><span class="small muted">${x.n ? (x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)) : 'Completo.'}</span></span>${x.n && x.k === 'mat' ? '<button class="btn sm primary" data-a="prop-open">Propor níveis</button>' : ''}${x.n && x.k === 'obs' ? '<button class="btn sm primary" data-a="obs-auto-all">Escrever</button>' : ''}${x.n ? `<button class="btn sm" data-a="fe-go" data-k="${x.k}">Resolver</button>` : ''}</div>`).join('')}</div>
+    <div class="list fecho">${its.map(x => `<div class="li"><span class="fe-i ${x.n ? (x.opc ? 'opc' : 'nx') : 'ok'}">${x.n ? (x.n > 99 ? '99+' : x.n) : '✓'}</span><span class="who col"><b>${esc(x.t)}</b><span class="small muted">${x.n ? (x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)) : 'Completo.'}</span></span>${x.n && x.k === 'mat' ? '<button class="btn sm primary" data-a="prop-open">Propor níveis</button>' : ''}${x.n && x.k === 'exp' ? '<button class="btn sm primary" data-a="ee-open">Exportar</button>' : ''}${x.n && x.k === 'cop' ? '<button class="btn sm primary" data-a="backup">Guardar cópia</button>' : ''}${x.n && x.k === 'obs' ? '<button class="btn sm primary" data-a="obs-auto-all">Escrever</button>' : ''}${x.n && x.k !== 'exp' && x.k !== 'cop' ? `<button class="btn sm" data-a="fe-go" data-k="${x.k}">Resolver</button>` : ''}</div>`).join('')}</div>
     <div class="sec-h"><h2>Documentos do fecho</h2></div><div class="docs">
     ${[['xlsx', 'Pauta, sumários e presenças (Excel)'], ['doc-rel-all', 'Relatórios para os encarregados de educação'], ['doc-rel-alunos', 'Relatórios para os alunos'], ['cons-open', 'Síntese para o conselho de turma']].map(([a, n]) => `<button class="card doc" data-a="${a}"><b>${n}</b></button>`).join('')}</div>`;
   return h;
@@ -4933,7 +4946,8 @@ odRecuperar = async function () {
 };
 A['sync-env'] = async () => { try { saveFile('caderno-ef-sincronizar-' + today() + '.json', new Blob([await copiaCifrar(JSON.stringify(syncData()))], {type:'application/json'})); syncAgora(); render(); } catch (e) {} };
 A.backup = async () => { Store.flush(); try { const data = {app:'Caderno EF', versao:1, exportado:new Date().toISOString(), cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval, fotos:S.fotos, docs:S.docs, hist:S.hist};
-  saveFile('caderno-ef-copia-' + today() + '.json', new Blob([await copiaCifrar(JSON.stringify(data, null, 1))], {type:'application/json'})); try { localStorage.setItem('ef:lastBackup', today()); } catch (e) {} } catch (e) {} };
+  const txt = await copiaCifrar(JSON.stringify(data, null, 1)); saveFile('caderno-ef-copia-' + today() + '.json', new Blob([txt], {type:'application/json'})); try { localStorage.setItem('ef:lastBackup', today()); } catch (e) {}
+  const ok = await copiaVerificar(txt); setTimeout(() => toast(ok || 'Atenção: a cópia não passou na verificação. Faça outra.', ok ? '' : 'bad'), 600); } catch (e) {} };
 
 /* 3. arquivar uma turma: ficheiro com tudo o que lhe pertence, depois sai do caderno */
 function turmaPacote(t) {
@@ -5011,7 +5025,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'd37306f3';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '548b34b4';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -5432,6 +5446,7 @@ function sheetEscExp() {
 async function escExportar() {
   const E = expCfg(), ts = E.todas ? Object.values(S.turmas).sort(byNome) : [turma()], base = (E.todas ? 'turmas' : norm(ts[0].nome).replace(/[^a-z0-9]+/g, '-')) + '-' + perLabel(UI.p).replace(/\W+/g, '');
   const rows = expLinhas(ts, UI.p);
+  ts.forEach(t => { const v = avalOf(t.id, UI.p); v.expEm = today(); S.aval[v.id] = v; Store.save('aval', v); });
   if (E.fmt === 'xlsx') { if (typeof XLSX === 'undefined') { toast('A biblioteca do Excel não carregou. Escolha CSV.', 'bad'); return; }
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Classificações');
     await saveFile('escola-' + base + '.xlsx', new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); }
@@ -9182,6 +9197,125 @@ document.addEventListener('ef-pronto', () => {
   try { localStorage.setItem('ef:copiaPedida', hoje); } catch (e) {}
   setTimeout(() => { if ($('#sheet') && $('#sheet').hidden) pedirCopia(d); }, 1500);
 }, {once:true});
+/* ---------- Na aula e no fecho: cronómetro com nomes, cartões de estação, cópia verificada, apagados recentemente e primeiros passos ---------- */
+
+/* 1. Cronómetro com nomes: um arranque, toca-se no nome de cada aluno à chegada; o tempo vai para as marcas do atletismo. */
+const CR = {t0:0, run:false, m:ATL_RES, reg:{}, tm:null, parc:0};
+const crAlunos = () => { const t = turma(), a = aulasOf(t.id).filter(x => x.data === today()).pop();
+  return alunosOf(t).filter(al => !a || ((a.presencas || {})[al.id] || 'P') !== 'F'); };
+const crSeg = () => CR.run ? (performance.now() - CR.t0) / 1000 : CR.parc;
+const crFmt = s => MK[CR.m].tipo === 't' ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : s.toFixed(2).replace('.', ',');
+function crHtml() {
+  const als = crAlunos(), n = Object.keys(CR.reg).length;
+  return `<div class="cr"><div class="seg block" role="group" aria-label="Prova">${[ATL_RES, ATL_VEL].map(m => `<button data-a="cr-m" data-m="${esc(m)}" class="${CR.m === m ? 'on' : ''}" aria-pressed="${CR.m === m}">${esc(MK[m].nome)}</button>`).join('')}</div>
+    <div class="cr-num num-t" id="cr-num" aria-live="off">${crFmt(crSeg())}</div>
+    <div class="btn-row cr-ctl"><button class="btn primary big" data-a="cr-go">${CR.run ? 'Parar' : CR.parc ? 'Continuar' : 'Partida'}</button><button class="btn big" data-a="cr-zero">Nova partida</button></div>
+    <p class="hint" style="margin:0">Toque no nome de cada aluno quando cortar a meta. Na velocidade, faça uma «Nova partida» para cada série. Faltosos de hoje não aparecem.</p>
+    <div class="cr-al">${als.map(al => { const x = CR.reg[al.id]; return `<button class="cr-b${x != null ? ' on' : ''}" data-a="cr-al" data-aid="${esc(al.id)}">${avatar(al, 'sm')}<span>${esc(al.nome.split(' ')[0])} ${esc((al.nome.split(' ').slice(-1)[0] || '').slice(0, 1))}.</span>${x != null ? `<b class="num-t">${crFmt(x)}</b>` : ''}</button>`; }).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">${n ? `${n} ${n === 1 ? 'tempo registado' : 'tempos registados'}. Tocar de novo num nome apaga o tempo.` : 'Ainda sem tempos.'}</p></div>`;
+}
+function sheetCrono() { openSheet('Cronómetro', crHtml(), `<button class="btn" data-a="sh-close">Fechar sem guardar</button><button class="btn primary" data-a="cr-save">Guardar os tempos</button>`); }
+function crTick() { clearInterval(CR.tm); if (!CR.run) return; CR.tm = setInterval(() => { const e = $('#cr-num'); if (!e) { clearInterval(CR.tm); return; } e.textContent = crFmt(crSeg()); }, 100); }
+const crRefaz = () => { if ($('#sheet .cr')) updSheet(crHtml(), $('#sheet .sh-f').innerHTML); };
+Object.assign(A, {
+  'cr-open': () => { if (!turma()) return; CR.reg = {}; CR.run = false; CR.parc = 0; sheetCrono(); },
+  'cr-m': el => { if (Object.keys(CR.reg).length && !armed(el, 'Muda a prova: tocar de novo')) return; CR.m = el.dataset.m; CR.reg = {}; crRefaz(); },
+  'cr-go': () => { if (CR.run) { CR.parc = crSeg(); CR.run = false; } else { CR.t0 = performance.now() - CR.parc * 1000; CR.run = true; } crRefaz(); crTick(); },
+  'cr-zero': () => { CR.run = false; CR.parc = 0; clearInterval(CR.tm); crRefaz(); },
+  'cr-al': el => { const id = el.dataset.aid;
+    if (CR.reg[id] != null) delete CR.reg[id]; else { if (!CR.run && !CR.parc) { toast('Primeiro, «Partida».', 'bad'); return; } CR.reg[id] = MK[CR.m].tipo === 't' ? Math.round(crSeg()) : Math.round(crSeg() * 100) / 100; }
+    crRefaz(); crTick(); },
+  'cr-save': () => { const t = turma(), ids = Object.keys(CR.reg); if (!ids.length) { closeSheet(); return; }
+    ids.forEach(aid => mkJuntar(t, aid, CR.m, CR.reg[aid])); touchAval(avalOf(t.id, UI.p));
+    CR.run = false; clearInterval(CR.tm); closeSheet(); render(); toast(`${ids.length} ${ids.length === 1 ? 'tempo guardado' : 'tempos guardados'} em ${MK[CR.m].nome} (${perLabel(UI.p, true)}).`); }
+});
+
+/* 2. Cartões de estação: uma folha por exercício do plano, com passos, critério de êxito e QR do vídeo. */
+function estacoesHtml(t, a) {
+  const P = a.plano || {}, xs = (P.pf || []).filter(x => (x.nome || '').trim());
+  return `<section class="rel cartoes">${xs.map((x, i) => { const ex = x.ex ? exById(x.ex) : null, desc = (ex && ex.desc) || '', m = x.m || (a.materias || [])[0] || '';
+    const passos = desc.split(/(?<=[.;])\s+/).map(s => s.trim()).filter(s => s.length > 3).slice(0, 4), q = typeof qrSvg === 'function' && window.qrcode ? qrSvg(exLink(ex || {nome:x.nome}, m), 110) : '';
+    return `<article class="ce"><div class="ce-n">${i + 1}</div><div class="ce-c"><div class="ce-k">${esc(m)}${x.min ? ' · ' + esc(x.min) + ' min' : ''}</div><h2>${esc(x.nome)}</h2>
+      ${passos.length ? `<ol>${passos.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+      ${x.crit ? `<p class="ce-ok"><b>Consegues quando:</b> ${esc(x.crit)}</p>` : ''}</div>${q ? `<div class="ce-q">${q}<span>Ver como se faz</span></div>` : ''}</article>`; }).join('')}</section>`;
+}
+A['pa-cartoes'] = async () => { const t = turma(), a = UI.draft; if (!a || !((a.plano || {}).pf || []).some(x => (x.nome || '').trim())) { toast('Junte primeiro exercícios à parte fundamental.', 'bad'); return; }
+  if (!window.qrcode && typeof qrCarregar === 'function') await qrCarregar();
+  printDoc('Cartões de estação · ' + t.nome + ' · ' + fmtDate(a.data, {day:'numeric', month:'short'}), estacoesHtml(t, a)); };
+
+/* 3. Equipas: capitão em cada equipa e alunos que não ficam juntos (ver eqMake e eqHtml em 18-equipas.js). */
+const eqSep = t => (t.separar = (t.separar || []).filter(p => p.every(id => (t.alunos || []).some(x => x.id === id))));
+function eqSepHtml(t) {
+  const als = alunosOf(t), nm = id => esc(((als.find(x => x.id === id) || {}).nome || '?').split(' ')[0]), opt = als.map(al => `<option value="${esc(al.id)}">${esc(al.nome)}</option>`).join('');
+  return `<details class="eq-sep"${UI.eqSep ? ' open' : ''}><summary>Não juntar na mesma equipa${eqSep(t).length ? ` (${t.separar.length})` : ''}</summary>
+    ${t.separar.map((p, i) => `<span class="chip on">${nm(p[0])} ✕ ${nm(p[1])}<button class="link" data-a="eq-sep-rm" data-i="${i}" aria-label="Tirar">×</button></span>`).join(' ')}
+    <div class="grid2" style="margin-top:6px"><select id="eq-s1" aria-label="Primeiro aluno">${opt}</select><select id="eq-s2" aria-label="Segundo aluno">${opt}</select></div>
+    <button class="btn sm" data-a="eq-sep-add">Separar estes dois</button></details>`;
+}
+// Depois de formar as equipas: desfaz pares que não devem ficar juntos, trocando com alguém do mesmo sexo noutra equipa.
+function eqSepararAplicar(t, teams) {
+  const sx = id => ((t.alunos || []).find(x => x.id === id) || {}).sexo, P = eqSep(t), mau = (eq, id) => P.some(p => p.includes(id) && eq.includes(p[0] === id ? p[1] : p[0]));
+  P.forEach(([a, b]) => { const ti = teams.findIndex(e => e.includes(a) && e.includes(b)); if (ti < 0) return;
+    for (let tj = 0; tj < teams.length; tj++) { if (tj === ti) continue; const j = teams[tj].findIndex(y => sx(y) === sx(b) && !mau(teams[ti].filter(z => z !== b), y) && !mau(teams[tj], b));
+      if (j >= 0) { const i = teams[ti].indexOf(b), y = teams[tj][j]; teams[ti][i] = y; teams[tj][j] = b; return; } } });
+}
+Object.assign(A, {
+  'eq-sep-add': () => { const t = turma(), a = $('#eq-s1').value, b = $('#eq-s2').value; if (!a || a === b) { toast('Escolha dois alunos diferentes.', 'bad'); return; }
+    eqSep(t); if (!t.separar.some(p => p.includes(a) && p.includes(b))) t.separar.push([a, b]); Store.save('turmas', t); UI.eqSep = true; eqMake(); $('#eq-out').innerHTML = eqHtml(); },
+  'eq-sep-rm': el => { const t = turma(); eqSep(t).splice(+el.dataset.i, 1); Store.save('turmas', t); UI.eqSep = true; eqMake(); $('#eq-out').innerHTML = eqHtml(); }
+});
+
+/* 8. Cópia verificada: depois de criar o ficheiro, volta a lê-lo e conta o que lá está. */
+async function copiaVerificar(txt) {
+  try { const d = JSON.parse(typeof copiaDecifrar === 'function' ? await copiaDecifrar(txt) : txt), ts = Object.values(d.turmas || {});
+    if (d.app !== 'Caderno EF' || !d.cfg) throw new Error('formato');
+    const n = {t:ts.length, a:ts.reduce((s, t) => s + (t.alunos || []).length, 0), u:Object.keys(d.aulas || {}).length};
+    if (n.t !== Object.keys(S.turmas).length || n.u !== Object.keys(S.aulas).length) throw new Error('incompleta');
+    try { localStorage.setItem('ef:copiaOk', today()); } catch (e) {}
+    return `Cópia guardada e verificada: ${n.t} ${n.t === 1 ? 'turma' : 'turmas'}, ${n.a} alunos, ${n.u} aulas.`;
+  } catch (e) { return null; }
+}
+
+/* 9. Apagados recentemente: turmas, alunos e aulas ficam 30 dias em Definições › Dados e podem voltar. */
+const LIXO_DIAS = 30;
+const lixoItens = () => Object.values(S.docs).filter(x => x.tipo === 'lixo').sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+function lixoGuardar(o, nome, dados) { const id = uid(); S.docs[id] = {id, tipo:'lixo', o, nome, dados:clone(dados), at:new Date().toISOString()}; Store.save('docs', S.docs[id]); }
+function lixoLimpar() { const lim = Date.now() - LIXO_DIAS * 864e5; lixoItens().filter(x => new Date(x.at).getTime() < lim).forEach(x => { delete S.docs[x.id]; Store.del('docs', x.id); }); }
+function vLixo() {
+  const xs = lixoItens(), tipo = {turma:'Turma', aluno:'Aluno', aula:'Aula'};
+  return `<div class="sec-h"><h2>Apagados recentemente</h2></div><div class="card">${xs.length ? `<p class="small muted" style="margin:0 0 6px">Ficam aqui ${LIXO_DIAS} dias e depois desaparecem.</p><div class="list">${xs.map(x => `<div class="li"><span class="who col"><b>${esc(tipo[x.o] || '')} · ${esc(x.nome)}</b><span class="small muted">apagado a ${esc(fmtDate(x.at.slice(0, 10), {day:'numeric', month:'short'}))}</span></span><button class="btn sm" data-a="lixo-rep" data-id="${esc(x.id)}">Recuperar</button></div>`).join('')}</div>` : '<p class="small muted" style="margin:0">Nada apagado nos últimos 30 dias. Se apagar uma turma, um aluno ou uma aula por engano, pode recuperá-los aqui.</p>'}</div>`;
+}
+A['lixo-rep'] = el => { const x = S.docs[el.dataset.id]; if (!x) return; const D = x.dados;
+  if (x.o === 'turma') { if (S.turmas[D.turma.id]) { toast('Essa turma já existe.', 'bad'); return; }
+    S.turmas[D.turma.id] = D.turma; Store.save('turmas', D.turma); (D.aulas || []).forEach(a => { S.aulas[a.id] = a; Store.save('aulas', a); });
+    (D.aval || []).forEach(v => { S.aval[v.id] = v; Store.save('aval', v); }); Object.entries(D.fotos || {}).forEach(([k, f]) => { S.fotos[k] = f; Store.save('fotos', f); }); UI.turma = D.turma.id; }
+  else if (x.o === 'aluno') { const t = S.turmas[D.tid]; if (!t) { toast('A turma deste aluno já não existe.', 'bad'); return; }
+    if (!(t.alunos || []).some(a => a.id === D.al.id)) { t.alunos = t.alunos || []; t.alunos.push(D.al); t.alunos.sort((a, b) => (+a.num || 999) - (+b.num || 999)); Store.save('turmas', t); }
+    if (D.foto) { S.fotos[D.al.id] = D.foto; Store.save('fotos', D.foto); } }
+  else if (x.o === 'aula') { if (!S.turmas[D.turmaId]) { toast('A turma desta aula já não existe.', 'bad'); return; } S.aulas[D.id] = D; Store.save('aulas', D); }
+  delete S.docs[x.id]; Store.del('docs', x.id); render(); toast(x.nome + ' recuperado.'); };
+document.addEventListener('ef-pronto', () => { try { lixoLimpar(); } catch (e) {} });
+
+/* 10. Primeiros passos: uma lista no Início até o caderno estar a funcionar (desaparece sozinha ou com «Já sei»). */
+function passosHtml() {
+  if (CFG.passosOff || Object.keys(S.aulas).length >= 10) return '';
+  const ts = Object.values(S.turmas), aval = Object.values(S.aval).some(v => Object.keys(v.af || {}).length), copia = (typeof gdOn === 'function' && gdOn()) || !!localStorage.getItem('ef:lastBackup');
+  const P = [['Criar a primeira turma', ts.length, 'turma-new'], ['Juntar os alunos (colar a lista)', ts.some(t => (t.alunos || []).length), 'go-alunos'],
+    ['Dizer quando tem aulas (horário)', ts.some(t => (t.horario || []).length), 'go-horario'], ['Registar a primeira aula', Object.keys(S.aulas).length, 'aula-new'],
+    ['Avaliar uma matéria', aval, 'go-avaliar'], ['Guardar o caderno no Google Drive ou numa cópia', copia, 'go-sync']];
+  const ok = P.filter(x => x[1]).length; if (ok === P.length) return '';
+  const prox = P.find(x => !x[1]);
+  return `<div class="card passos"><div class="sec-h" style="margin:0"><b>Primeiros passos · ${ok} de ${P.length}</b><button class="link" data-a="passos-off">Já sei</button></div>
+    <ol>${P.map(([n, f, a]) => `<li class="${f ? 'ok' : ''}">${f ? '✓ ' : ''}${f || !A[a] ? esc(n) : `<button class="link" data-a="${a}">${esc(n)}</button>`}</li>`).join('')}</ol>
+    <button class="btn primary" data-a="${prox[2]}">${esc(prox[0])}</button></div>`;
+}
+Object.assign(A, {
+  'passos-off': () => { CFG.passosOff = true; Store.save('cfg', CFG); render(); },
+  'go-alunos': () => { UI.tab = 'turma'; UI.tsub = 'alunos'; render(); },
+  'go-avaliar': () => { UI.tab = 'avaliar'; render(); },
+  'go-sync': () => { UI.tab = 'defs'; UI.dsec = 'sync'; render(); },
+  'go-horario': () => { UI.tab = 'defs'; UI.dsec = 'ano'; render(); }
+});
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
 // Medido num telemóvel lento simulado: no Início, as idades e o cálculo das notas (o mesmo aluno calculado várias vezes
 // no mesmo desenho) estavam entre o que mais pesava. (As datas ficaram mais leves em 01-utils.js.)

@@ -141,6 +141,8 @@ function relAlunoHtml(t, p, al) {
   h += ms.map(m => cartaoMateria(t, p, al, m, r, v)).join('');
   if (r.apfOn) h += fitAluno(t, p, al, r, v);
   if (!window.qrcode && h.includes('data-qr=') && typeof qrCarregar === 'function') qrCarregar().then(ok => { if (ok) document.querySelectorAll('.ca-qr[data-qr]').forEach(e => { if (!e.firstChild) e.innerHTML = qrSvg(e.dataset.qr, 64); }); });
+  { const obj = q => (((avalOf(t.id, q).auto || {})[al.id] || {}).txt || '').trim(), ag = obj(p), ant = p > 1 ? obj(p - 1) : '';
+    if (ag || ant) h += `<div class="ra-obj">${ant ? `<p><b>No ${esc(perLabel(p - 1, true))} propuseste-te:</b> «${esc(ant)}»</p>` : ''}${ag ? `<p><b>O teu objetivo:</b> «${esc(ag)}»</p>` : ''}</div>`; }
   const pp = papeisDe(t, p, al.id); if (Object.keys(pp).length) h += `<h2>Papéis que desempenhaste</h2><p class="rel-p">${esc(papeisTxt(pp))}.</p>`;
   return h + `<p class="rel-s" style="margin-top:14px">Em cada matéria: o que já consegues, um próximo passo e como o treinar. Fala com o teu professor se tiveres dúvidas.</p></section>`;
 }

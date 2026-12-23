@@ -89,7 +89,8 @@ odRecuperar = async function () {
 };
 A['sync-env'] = async () => { try { saveFile('caderno-ef-sincronizar-' + today() + '.json', new Blob([await copiaCifrar(JSON.stringify(syncData()))], {type:'application/json'})); syncAgora(); render(); } catch (e) {} };
 A.backup = async () => { Store.flush(); try { const data = {app:'Caderno EF', versao:1, exportado:new Date().toISOString(), cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval, fotos:S.fotos, docs:S.docs, hist:S.hist};
-  saveFile('caderno-ef-copia-' + today() + '.json', new Blob([await copiaCifrar(JSON.stringify(data, null, 1))], {type:'application/json'})); try { localStorage.setItem('ef:lastBackup', today()); } catch (e) {} } catch (e) {} };
+  const txt = await copiaCifrar(JSON.stringify(data, null, 1)); saveFile('caderno-ef-copia-' + today() + '.json', new Blob([txt], {type:'application/json'})); try { localStorage.setItem('ef:lastBackup', today()); } catch (e) {}
+  const ok = await copiaVerificar(txt); setTimeout(() => toast(ok || 'Atenção: a cópia não passou na verificação. Faça outra.', ok ? '' : 'bad'), 600); } catch (e) {} };
 
 /* 3. arquivar uma turma: ficheiro com tudo o que lhe pertence, depois sai do caderno */
 function turmaPacote(t) {
