@@ -1,5 +1,7 @@
 /* ---------- gráficos da turma (Pauta → Gráficos) ---------- */
-function vGraficos(t) {
+// Gráficos: evolução da turma (66), gráficos da turma, dispersão (59) e comparar turmas (58).
+function vGraficos(t) { return vEvolTurma(t) + graficosTurma(t) + vDispersao(t) + vComparar(); }
+function graficosTurma(t) {
   const p = UI.p, als = alunosOf(t), rows = als.map(al => ({al, r:calc(t, p, al)})), ms = matsOf(t, p), v = avalOf(t.id, p);
   if (!als.length) return `<div class="card empty">${ILU.graficos}<h3>Sem alunos</h3></div>`;
   let h = '';

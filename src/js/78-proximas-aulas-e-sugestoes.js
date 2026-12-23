@@ -113,7 +113,7 @@ function sheetPrev(k) {
   UI.draft = a; UI.paPick = false; UI.sgDesl = 0;
   if (!pv) sugAplicar(a, t);
   const body = `<div class="form px-f"><p class="small muted" style="margin:0">${esc(fmtDate(d, {weekday:'long', day:'numeric', month:'long'}))}${hh ? ' · ' + esc(hh) : ''} · ${perLabel(periodOf(d), true)}</p>
-    <div class="field"><span class="lbl">Matérias da aula</span>${matChips(t, m => `<button class="chip ${a.materias.includes(m) ? 'on' : ''}" data-a="d-mat" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`, a.materias)}</div>
+    ${matAulaField(t, a)}
     <div id="sg-box">${sugBox(t, a)}</div>
     <div class="field"><label for="d-sum">Sumário previsto</label><textarea id="d-sum" data-in="d-sum" rows="3" placeholder="Ex.: Voleibol: passe e manchete em 2x2.">${esc(a.sumario)}</textarea></div>
     ${paBox(a)}

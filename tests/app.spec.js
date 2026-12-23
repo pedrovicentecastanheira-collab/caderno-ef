@@ -1234,7 +1234,7 @@ test('acessibilidade: aparência, janelas com teclado, ouvir, leitura fácil, ap
   await expect.poll(() => page.evaluate(() => $('#sheet').contains(document.activeElement))).toBe(true);
   for (let i = 0; i < 60; i++) await page.keyboard.press('Tab');
   await expect.poll(() => page.evaluate(() => $('#sheet').contains(document.activeElement))).toBe(true);
-  // aplicar a vários: presença, atitude, conhecimentos, competência e frase
+  // aplicar a vários: presença, atitude, conhecimentos e frase (competências: em Observar)
   const [a1, a2] = await page.evaluate(() => alunosOf(turma()).slice(0, 2).map(a => a.id));
   await page.click(`#sheet [data-a="av-al"][data-id="${a1}"]`); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
   await expect(page.locator('#sheet [data-a="av-go"]')).toContainText('2 alunos');
@@ -1248,10 +1248,9 @@ test('acessibilidade: aparência, janelas com teclado, ouvir, leitura fácil, ap
   await page.click('#sheet [data-a="av-acao"][data-k="obs"]'); await page.fill('#av-obs', 'Ajuda os colegas.'); await page.click('#sheet [data-a="av-go"]');
   expect(await page.evaluate(x => avalOf(turma().id, UI.p).obs[x], a1)).toContain('Ajuda os colegas.');
   await page.click('#main [data-a="av-open"]'); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
-  await page.click('#sheet [data-a="av-acao"][data-k="ev"]');
-  const cid = await page.locator('#sheet [data-in="av-c"] option:nth-child(2)').getAttribute('value');
-  await page.selectOption('#sheet [data-in="av-c"]', cid); await page.click('#sheet [data-a="av-go"]');
-  expect(await page.evaluate(([x, c]) => JSON.stringify(evMap(avalOf(turma().id, periodOf(today())), x, AV.m)[c] || []), [a2, cid])).toContain(await page.evaluate(() => today()));
+  // competências: seguem para Observar › Grupos com os alunos escolhidos
+  await page.click('#sheet [data-a="av-comp"]'); await expect(page.locator('#sheet .og-als')).toBeVisible();
+  await expect(page.locator(`#sheet .og-al.on[data-id="${a2}"]`)).toHaveCount(1); await page.evaluate(() => closeSheet());
   await page.click('#main [data-a="av-open"]'); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
   await page.click('#sheet [data-a="av-acao"][data-k="ati"]'); await page.click('#sheet [data-a="av-v"][data-v="3"]'); await page.click('#sheet [data-a="av-go"]');
   expect(await page.evaluate(x => avalOf(turma().id, UI.p).av[x][AV.dom], a2)).toBe(3);
@@ -2041,4 +2040,37 @@ test('aviso de FITescola só no 1.º e no 2.º período', async ({page}) => {
     const em = p => { CFG.per[p - 1].ini = somaDias(today(), -40); return alertsOf(t, p).some(x => /FITescola por fazer/.test(x.txt)); };
     const out = [em(1), em(2), em(3)]; CFG.per = per; return out; });
   expect(r).toEqual([true, true, false]);
+});
+
+test('duplicados juntos: cópias no aparelho, cronómetro, autoavaliação, capitães e documentos', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const h = vCopias(), d = vDocs(turma());
+    return {copias:(h.match(/Cópias neste aparelho/g) || []).length, diarias:h.includes('Cópias diárias'), auto:d.includes('data-a="auto-first"'), modo:(d.match(/data-a="modo-aluno"/g) || []).length,
+      anual:d.includes('data-a="doc-anual"'), ata:d.includes('data-a="ata-open"'), da:d.includes('data-a="da-open"'), oc:d.includes('data-a="oc-open"'), col:d.includes('data-a="col-open"'), dipl:d.includes('data-a="doc-dipl"')}; });
+  expect(r).toEqual({copias:1, diarias:false, auto:false, modo:1, anual:true, ata:true, da:true, oc:true, col:true, dipl:false});
+  // autoavaliação do período dentro do modo aluno
+  await page.evaluate(() => A['modo-aluno']()); await expect(page.locator('#sheet [data-a="auto-first"]')).toBeVisible();
+  await page.evaluate(() => closeSheet());
+  // um cronómetro, dois modos
+  await page.evaluate(() => A['cr-open']()); await expect(page.locator('#sheet .cr-modo button.on')).toHaveText('Todos juntos');
+  await page.click('#sheet .cr-modo [data-a="tool-cron"]'); await expect(page.locator('#sheet .cr-modo button.on')).toHaveText('Um a um (FITescola)');
+  await expect(page.locator('#sheet [data-a="tc-test"][data-k="vel"]')).toBeVisible();
+  await page.click('#sheet .cr-modo [data-a="cr-open"]'); await expect(page.locator('#sheet #cr-num')).toBeVisible();
+  await page.evaluate(() => closeSheet());
+  // capitães e árbitros passam para os papéis da aula de hoje
+  const pp = await page.evaluate(() => { const t = turma(); let a = aulasOf(t.id).filter(x => x.data === today()).pop();
+    if (!a) { a = {id:uid(), turmaId:t.id, data:today(), materias:[], presencas:{}, sumario:''}; S.aulas[a.id] = a; AULAS_V++; }
+    const als = alunosOf(t); a.presencas[als[0].id] = 'D';
+    UI.eq = {n:2, crit:'rand', cap:true, res:[als.slice(1, 6).map(x => x.id), als.slice(6, 11).map(x => x.id)]}; UI.eq.capId = UI.eq.res.map(x => x[0]);
+    A['eq-papeis'](); A['eq-papeis']();
+    const ps = S.aulas[a.id].papeis; return {cap:ps.filter(x => x[1] === 'Capitão').length, arb:ps.filter(x => x[1] === 'Árbitro').map(x => x[0]), d:als[0].id, n:t.capN[UI.eq.capId[0]]}; });
+  expect(pp.cap).toBe(2); expect(pp.arb).toEqual([pp.d]); expect(pp.n).toBe(2);
+});
+
+test('contagem decrescente comum e arranque por evento', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const c = {}; cdDur(c, 90); const a = [c.rest, c.run]; cdIr(c); const b = c.run; c.t0 -= 30000; const resta = Math.round(cdRest(c)); cdIr(c); const pausa = [c.run, Math.round(c.rest)]; cdRepor(c);
+    let corre = 0; aoArrancar(() => { corre++; });
+    return {a, b, resta, pausa, rep:c.rest, mmss:[mmss(0), mmss(61), mmss(59.2)], corre, pronto:EF_PRONTO}; });
+  expect(r).toEqual({a:[90, false], b:true, resta:60, pausa:[false, 60], rep:90, mmss:['0:00', '1:01', '1:00'], corre:1, pronto:true});
 });

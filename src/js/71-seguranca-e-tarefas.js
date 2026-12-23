@@ -72,7 +72,7 @@ function saudeCard(t, al) {
 // na aula: alerta de saúde, botão de ocorrências e marca nos alunos com restrições
 // (o alerta de saúde, o botão «Ocorrência» e a marca nos alunos estão no próprio modo aula, em 46-modo-aula.js)
 // Relatórios › Documentos: ocorrências da turma
-{ const _vd = vDocs; vDocs = function (t) { return _vd(t).replace(/(<button class="card doc" data-a="da-open">[\s\S]*?<\/button>)/, `$1<button class="card doc" data-a="oc-open"><b>Segurança e ocorrências</b><span class="hint">Restrições de saúde, ocorrências (lesões, mal-estar, comportamento) e material emprestado.</span></button>`); }; }
+// (cartões em vDocs, 28-documentos-imprimiveis.js)
 
 /* 2. Banco de tarefas com vídeo: na Demonstração, as tarefas de cada nível também têm vídeo */
 // O vídeo de uma tarefa guarda-se como os das competências, com a chave «matéria|ex:id».
@@ -88,18 +88,12 @@ const vidTarefas = (m, k) => exAll().filter(x => x.m === m && x.lv === k);
   const xs = vidTarefas(VID.m, VID.k); if (!xs.some(x => 'ex:' + x.id === VID.c)) VID.c = 'ex:' + xs[0].id;
   // reaproveita o desenho das competências e troca o texto pela tarefa
   const ex = xs.find(x => 'ex:' + x.id === VID.c), i = xs.indexOf(ex), vd = vidOf(VID.m, VID.c);
-  let player = '';
-  if (vd && vd.f) player = `<video class="vd-v" id="vd-v" controls playsinline loop aria-label="Demonstração"></video>`;
-  else if (vd && vd.u) { const e = vidEmbed(vd.u); player = e ? `<iframe class="vd-v" src="${esc(e)}" title="Demonstração" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<a class="btn primary big" href="${esc(vd.u)}" target="_blank" rel="noopener">Abrir o vídeo ›</a>`; }
-  else player = `<div class="vd-sem"><p>${esc(ex.desc || '')}</p></div>`;
+  const player = vidPlayer(vd, ex.desc || '');
   return `<div class="vd"><div class="vd-top">${tog()}<div class="chips">${ms.map(m => `<button class="chip ${m === VID.m ? 'on' : ''}" data-a="vd-m" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('')}</div>
       <div class="seg">${ks.map(k => `<button data-a="vd-k" data-k="${k}" class="${k === VID.k ? 'on' : ''}">${LVN[k]}</button>`).join('')}</div></div>
     <div class="vd-main"><div class="vd-nav"><button class="btn big" data-a="vd-c" data-d="-1" aria-label="Tarefa anterior"${i <= 0 ? ' disabled' : ''}>‹</button><h2 class="vd-txt">${esc(ex.nome)}</h2><button class="btn big" data-a="vd-c" data-d="1" aria-label="Tarefa seguinte"${i >= xs.length - 1 ? ' disabled' : ''}>›</button></div>
       <div class="vd-pl">${player}</div>${ex.crit ? `<p class="vd-crit"><b>Critérios de êxito:</b> ${esc(ex.crit)}</p>` : ''}<p class="vd-n small">${i + 1} de ${xs.length} · ${esc(VID.m)} · ${esc(LVN[VID.k])}</p></div>
-    <details class="vd-ed"${vd ? '' : ' open'}><summary>${vd ? 'Trocar o vídeo' : 'Juntar um vídeo'}</summary><div class="vd-edc">
-      <a class="btn" href="${esc(vidBusca(VID.m, ex.nome))}" target="_blank" rel="noopener">Procurar no YouTube</a>
-      <div class="vd-url"><input type="url" id="vd-url" placeholder="Colar a ligação (YouTube, Vimeo, Google Drive…)" aria-label="Ligação do vídeo" value="${esc(vd && vd.u || '')}"><button class="btn primary" data-a="vd-gu">Guardar</button></div>
-      <button class="btn" data-a="vd-f">Usar um vídeo deste aparelho</button>${vd ? '<button class="btn" data-a="vd-del">Retirar o vídeo</button>' : ''}</div></details></div>`;
+    ${vidEditor(vd, ex.nome, false)}</div>`;
 }; }
 { const _c = A['vd-c']; A['vd-c'] = el => { if (VID.modo !== 'tar') return _c(el); const xs = vidTarefas(VID.m, VID.k), i = xs.findIndex(x => 'ex:' + x.id === VID.c) + +el.dataset.d; if (xs[i]) { VID.c = 'ex:' + xs[i].id; projRender(); } }; }
 A['vd-modo'] = el => { VID.modo = el.dataset.k; VID.c = null; VID.k = null; projRender(); };

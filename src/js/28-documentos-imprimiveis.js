@@ -74,16 +74,19 @@ function planHtml(t) {
 function vDocs(t) {
   const als = alunosOf(t);
   return `<div class="docs">${[
-    ['doc-rel-all', 'Relatórios individuais', `Um por aluno: classificação, o que domina e onde melhorar, Aprendizagens Essenciais, FITescola, atitudes, assiduidade, evolução, autoavaliação e observações (${als.length} alunos).`],
+    ['ata-open', 'Resumo para a ata', 'Alunos em risco, destaques e uma frase por aluno, pronto a colar.'],
+    ['com-open', 'Comentários da pauta', 'Uma frase por aluno, sugerida e editável.'],
+    ['da-open', 'Documentos dos alunos', 'Relatório, página para o aluno, passaporte e cartão de desafio: escolha o que incluir, para a turma ou para um aluno.'],
+    ['oc-open', 'Segurança e ocorrências', 'Restrições de saúde, ocorrências (lesões, mal-estar, comportamento) e material emprestado.'],
     ['doc-crit', 'Critérios de avaliação', 'Para entregar a alunos e encarregados de educação: domínios, ponderações, Aprendizagens Essenciais do ano, níveis, atitudes e conversão em níveis 1–5.'],
     ['cons-open', 'Conselho de turma', 'Síntese da turma com situações sinalizadas automaticamente e as medidas propostas para cada aluno.'],
-    ['doc-rel-alunos', 'Relatórios para os alunos', 'Uma página por aluno: o que já consegue e o próximo passo em cada matéria, com o exercício para treinar, em linguagem simples.'],
-    ['doc-pass', 'Passaportes de uma matéria', 'O caminho todo da matéria em linguagem do aluno, com as competências que já consegue assinaladas e o nível em que está.'],
-    ['doc-des', 'Cartões de desafio', 'Um cartão por aluno com o próximo desafio em cada matéria, escrito para o aluno: a competência que lhe falta.'],
     ['doc-teste', 'Teste de conhecimentos', 'Perguntas do banco para o ano da turma, com as opções baralhadas e a folha de respostas para o professor. Cada impressão sai diferente.'],
     ['doc-plan', 'Planificação anual', 'Unidades didáticas por período e verificação das matérias mínimas das Aprendizagens Essenciais.'],
-    ['modo-aluno', 'Modo aluno', 'Autoavaliação e coavaliação por competência e questionários de conhecimentos: passa o telemóvel ou o tablet aos alunos, sem mostrar notas.'],
-    ['auto-first', 'Autoavaliação dos alunos', 'Cada aluno avalia-se no telemóvel do professor, aluno a aluno; a comparação com a avaliação do professor entra no relatório.']
+    ['modo-aluno', 'Autoavaliação e modo aluno', 'O aluno avalia-se no telemóvel do professor: o degrau e o objetivo do período, ou competência a competência. Também coavaliação, questionários e passaporte, sem mostrar notas.'],
+    ['doc-anual', 'Relatório anual da turma', 'Classificações dos três períodos, evolução da turma, níveis por matéria, aptidão física e assiduidade, num só documento para o departamento.'],
+    ['doc-anual-todas', 'Relatório anual de todas as turmas', 'O mesmo relatório, uma turma por página.'],
+    ['ee-open', 'Exportar para o programa da escola', 'Classificações e faltas em CSV ou Excel, com as colunas pela ordem que o programa da escola pede.'],
+    ['col-open', 'Ver o caderno de um colega', 'Abre a cópia que um colega lhe enviou, só para consulta (substituições, conselhos de turma). Nada se mistura com o seu caderno.']
   ].map(([a, n, d]) => `<button class="card doc" data-a="${a}"><b>${n}</b><span class="hint">${d}</span></button>`).join('')}</div>${CFG.escola ? '' : '<p class="hint">Indique o nome da escola e do professor em Mais → Escola e relatórios: aparecem no cabeçalho dos documentos.</p>'}
   <div class="sec-h"><h2>Relatório de um aluno</h2></div><div class="list">${als.map(al => { const r = calc(t, UI.p, al), au = (avalOf(t.id, UI.p).auto || {})[al.id]; return `<button class="li" data-a="rel-one" data-id="${esc(al.id)}"><span class="n">${esc(al.num ?? '')}</span>${avatar(al)}<span class="who"><div class="nm">${esc(al.nome)}</div><div class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}${(avalOf(t.id, UI.p).obs || {})[al.id] ? ' · observação' : ''}${au ? ' · autoavaliação' : ''}</div></span><span class="end muted">Relatório ›</span></button>`; }).join('')}</div>`;
 }

@@ -54,7 +54,7 @@ function sheetModo() {
   let b = `<div class="form"><div class="seg block">${Object.entries(KIN).map(([k, n]) => `<button data-a="ki-act" data-k="${k}" class="${KI.act === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (KI.act !== 'quiz') b += `<div class="chips">${ms.map(m => `<button class="chip ${m === KI.m ? 'on' : ''}" data-a="ki-m" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
   if (KI.act === 'pass') b += `<p class="hint">Cada aluno vê o que já consegue. Só consulta.</p>`;
-  if (KI.act === 'auto') b += `<p class="hint">Cada aluno responde "Já consigo" ou "Ainda não".</p>`;
+  if (KI.act === 'auto') b += `<button class="card doc ki-esc" data-a="auto-first"><b>Autoavaliação do período</b><span class="hint">Aluno a aluno: o degrau em cada matéria e o objetivo do período. Entra no relatório do aluno.</span></button><p class="hint">Ou competência a competência: escolha a matéria e cada aluno responde «Já consigo» ou «Ainda não».</p>`;
   if (KI.act === 'coav') b += `<p class="hint">Cada aluno avalia um colega. Escolha até 6 competências:</p><div class="ki-f">${cs.filter(c => !geralC(c)).map(c => `<button class="chip ${KI.focus.includes(c.id) ? 'on' : ''}" data-a="ki-foc" data-id="${c.id}" title="${esc(c.txt)}">${c.of ? c.id + ' · ' : ''}${esc(encurta(c.txt, 60))}</button>`).join('')}</div>`;
   if (KI.act === 'quiz') { const pool = qbAno(anoOf(t) || 7);
     b += `<p class="hint">Perguntas de escolha múltipla sobre os conhecimentos do ${anoOf(t)}.º ano. Escolhidas: ${KI.qs.length}.</p><div class="ki-q">${pool.map(q => `<label class="cli"><input type="checkbox" data-in="ki-q" data-id="${q.id}"${KI.qs.includes(q.id) ? ' checked' : ''}> <span>${esc(q.q)}</span></label>`).join('')}</div>`;

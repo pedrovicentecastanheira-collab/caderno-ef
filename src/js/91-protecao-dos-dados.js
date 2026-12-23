@@ -18,11 +18,11 @@ function pedirCopia(d) {
     `<button class="btn" data-a="sh-close">Mais tarde</button><button class="btn" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="btn primary" data-a="backup">Guardar cópia agora</button>`);
 }
 // Decide-se uma só vez, com os dados que havia ao abrir a app.
-document.addEventListener('ef-pronto', () => {
+aoArrancar(() => {
   if (Store.mode === 'cloud' || Object.keys(S.aulas).length < 3) return;
   if ((typeof gdOn === 'function' && gdOn()) || (typeof odOn === 'function' && odOn())) return;
   const d = diasSemCopia(); if (d !== null && d <= 3) return;
   const hoje = today(); if (localStorage.getItem('ef:copiaPedida') === hoje) return;
   try { localStorage.setItem('ef:copiaPedida', hoje); } catch (e) {}
   setTimeout(() => { if ($('#sheet') && $('#sheet').hidden) pedirCopia(d); }, 1500);
-}, {once:true});
+});

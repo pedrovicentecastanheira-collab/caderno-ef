@@ -44,6 +44,19 @@ function vidEmbed(u) {
 }
 const vidBusca = (m, txt) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(m + ' ' + txt + ' educação física');
 function vidMats(t) { const a = t && aulasOf(t.id).filter(x => x.data === today()).pop(), ms = (a && (a.materias || []).length ? a.materias : matsOf(t, UI.p)); return ms.filter(m => compsOf(t.ciclo, m).some(contaNivel)); }
+// Leitor e editor do vídeo de demonstração (competências e tarefas usam os mesmos).
+function vidPlayer(vd, semTxt) {
+  if (vd && vd.f) return `<video class="vd-v" id="vd-v" controls playsinline loop aria-label="Demonstração"></video>`;
+  if (vd && vd.u) { const e = vidEmbed(vd.u); return e ? `<iframe class="vd-v" src="${esc(e)}" title="Demonstração" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<a class="btn primary big" href="${esc(vd.u)}" target="_blank" rel="noopener">Abrir o vídeo ›</a>`; }
+  return `<div class="vd-sem"><p>${esc(semTxt)}</p></div>`;
+}
+function vidEditor(vd, busca, nota) {
+  return `<details class="vd-ed"${vd ? '' : ' open'}><summary>${vd ? 'Trocar o vídeo' : 'Juntar um vídeo'}</summary><div class="vd-edc">
+      <a class="btn" href="${esc(vidBusca(VID.m, busca))}" target="_blank" rel="noopener">Procurar no YouTube</a>
+      <div class="vd-url"><input type="url" id="vd-url" placeholder="Colar a ligação (YouTube, Vimeo, Google Drive…)" aria-label="Ligação do vídeo" value="${esc(vd && vd.u || '')}"><button class="btn primary" data-a="vd-gu">Guardar</button></div>
+      <button class="btn" data-a="vd-f">Usar um vídeo deste aparelho</button>${vd ? '<button class="btn" data-a="vd-del">Retirar o vídeo</button>' : ''}
+      ${nota ? '<p class="small muted" style="margin:0">A ligação passa para os seus outros aparelhos. Um vídeo do aparelho fica só aqui.</p>' : ''}</div></details>`;
+}
 function vidCorpo() {
   const t = turma(); if (!t) return '<p class="pj-vazio">Escolha primeiro uma turma.</p>';
   const ms = vidMats(t); if (!ms.length) return '<p class="pj-vazio">A turma ainda não tem matérias com competências neste período.</p>';
@@ -52,20 +65,13 @@ function vidCorpo() {
   if (!ks.includes(VID.k)) VID.k = ks.includes(nivelTurma(t, VID.m)) ? nivelTurma(t, VID.m) : ks[0];
   const xs = cs.filter(c => c.k === VID.k); if (!xs.some(c => c.id === VID.c)) VID.c = xs[0] && xs[0].id;
   const c = xs.find(x => x.id === VID.c), vd = c && vidOf(VID.m, c.id), txt = c ? cAluno(t.ciclo, VID.m, c) : '';
-  let player = '';
-  if (vd && vd.f) player = `<video class="vd-v" id="vd-v" controls playsinline loop aria-label="Demonstração"></video>`;
-  else if (vd && vd.u) { const e = vidEmbed(vd.u); player = e ? `<iframe class="vd-v" src="${esc(e)}" title="Demonstração" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<a class="btn primary big" href="${esc(vd.u)}" target="_blank" rel="noopener">Abrir o vídeo ›</a>`; }
-  else player = `<div class="vd-sem"><p>Ainda sem vídeo para esta competência.</p></div>`;
+  const player = vidPlayer(vd, 'Ainda sem vídeo para esta competência.');
   const i = xs.findIndex(x => x.id === VID.c);
   return `<div class="vd"><div class="vd-top"><div class="chips">${ms.map(m => `<button class="chip ${m === VID.m ? 'on' : ''}" data-a="vd-m" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`).join('')}</div>
       <div class="seg">${ks.map(k => `<button data-a="vd-k" data-k="${k}" class="${k === VID.k ? 'on' : ''}">${LVN[k]}</button>`).join('')}</div></div>
     <div class="vd-main"><div class="vd-nav"><button class="btn big" data-a="vd-c" data-d="-1" aria-label="Competência anterior"${i <= 0 ? ' disabled' : ''}>‹</button><h2 class="vd-txt">${esc(txt)}</h2><button class="btn big" data-a="vd-c" data-d="1" aria-label="Competência seguinte"${i >= xs.length - 1 ? ' disabled' : ''}>›</button></div>
       <div class="vd-pl">${player}</div><p class="vd-n small">${i + 1} de ${xs.length} · ${esc(VID.m)} · ${esc(LVN[VID.k])}</p></div>
-    <details class="vd-ed"${vd ? '' : ' open'}><summary>${vd ? 'Trocar o vídeo' : 'Juntar um vídeo'}</summary><div class="vd-edc">
-      <a class="btn" href="${esc(vidBusca(VID.m, txt))}" target="_blank" rel="noopener">Procurar no YouTube</a>
-      <div class="vd-url"><input type="url" id="vd-url" placeholder="Colar a ligação (YouTube, Vimeo, Google Drive…)" aria-label="Ligação do vídeo" value="${esc(vd && vd.u || '')}"><button class="btn primary" data-a="vd-gu">Guardar</button></div>
-      <button class="btn" data-a="vd-f">Usar um vídeo deste aparelho</button>${vd ? '<button class="btn" data-a="vd-del">Retirar o vídeo</button>' : ''}
-      <p class="small muted" style="margin:0">A ligação passa para os seus outros aparelhos. Um vídeo do aparelho fica só aqui.</p></div></details></div>`;
+    ${vidEditor(vd, txt, true)}</div>`;
 }
 async function vidCarregar() {
   const el = $('#vd-v'), t = turma(); if (!el || !t) return; if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = null; }

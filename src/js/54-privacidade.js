@@ -60,6 +60,12 @@ async function copiaCifrar(txt) {
   const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, te.encode(txt));
   return JSON.stringify({app:'Caderno EF', enc:1, salt:CIF.salt, iv:b64(iv), ct:b64(ct)});
 }
+// Lê um ficheiro de cópia (cifrado ou não). Devolve os dados ou null, depois de avisar o professor.
+async function lerCopia(file) {
+  let d; try { d = JSON.parse(await copiaDecifrar(await file.text())); } catch (e) { if (e && e.message !== 'cancelado') toast('Este ficheiro não é uma cópia do Caderno EF (ou a palavra-passe está errada).', 'bad'); return null; }
+  if (!d || d.app !== 'Caderno EF') { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return null; }
+  return d;
+}
 async function copiaDecifrar(txt) {
   let o; try { o = JSON.parse(txt); } catch (e) { return txt; } if (!o || o.enc !== 1) return txt;
   let key = (CIF.salt === o.salt) ? await cifraChave() : null;
@@ -77,11 +83,6 @@ const _odEnv2 = odEnviar;
 odEnviar = async function (nome, txt) { return _odEnv2(nome, await copiaCifrar(txt)); };
 syncEscrever = async function () { if (!SYNC.h || !SYNC.ok) return; try { const w = await SYNC.h.createWritable(); await w.write(await copiaCifrar(JSON.stringify(syncData()))); await w.close(); syncAgora(); } catch (e) { SYNC.ok = false; toast('Não foi possível gravar o ficheiro de sincronização. Volte a ligá-lo em Definições › Sincronizar.', 'bad'); } };
 syncLer = async function () { try { const f = await SYNC.h.getFile(); if (!f.size) return 0; const d = JSON.parse(await copiaDecifrar(await f.text())); return d && d.app === 'Caderno EF' ? syncMerge(d) : 0; } catch (e) { return 0; } };
-syncReceber = async function (file) {
-  let d; try { d = JSON.parse(await copiaDecifrar(await file.text())); } catch (e) { if (e && e.message !== 'cancelado') toast('Este ficheiro não é uma cópia do Caderno EF (ou a palavra-passe está errada).', 'bad'); return; }
-  if (!d || d.app !== 'Caderno EF') { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return; }
-  const n = syncMerge(d); syncAgora(); render(); toast(n ? `Sincronizado: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Já estava tudo igual.');
-};
 odRecuperar = async function () {
   try { const x = await odApi('GET', 'drive/special/approot:/caderno-ef.json:/content'), d = JSON.parse(await copiaDecifrar(typeof x === 'string' ? x : JSON.stringify(x)));
     if (!d || d.app !== 'Caderno EF') throw new Error('ficheiro'); const n = syncMerge(d); render(); toast(n ? `Recuperado do OneDrive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Este aparelho já tinha tudo o que está no OneDrive.'); }
@@ -164,4 +165,4 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
   if (k === 'pin-min') { const c = pinCfg(); if (c) { c.min = +el.value; localStorage.setItem('ef:pin', JSON.stringify(c)); } }
   else if (k === 'cif-on') { CFG.cifraOn = el.checked; Store.save('cfg', CFG); render(); } });
 
-(function esperar() { if (!CFG) { setTimeout(esperar, 300); return; } cifraChave(); })();
+aoArrancar(cifraChave);

@@ -103,7 +103,6 @@ const A = {
   },
   'nper': el => { CFG.nper = +el.dataset.n; while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''}); if (UI.p > CFG.nper) UI.p = CFG.nper; Store.save('cfg', CFG); render(); },
   'fitref-sel': el => { UI.fitref = el.dataset.k; render(); },
-  'backup': () => { Store.flush(); const data = {app:'Caderno EF', versao:1, exportado:new Date().toISOString(), cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval, fotos:S.fotos, docs:S.docs, hist:S.hist}; saveFile('caderno-ef-copia-' + today() + '.json', new Blob([JSON.stringify(data, null, 1)], {type:'application/json'})); try { localStorage.setItem('ef:lastBackup', today()); } catch (e) {} },
   'restore': () => $('#file-import').click(),
   'restore-go': async () => {
     const d = A._pending; if (!d) return; closeSheet(); migrate(d);
@@ -202,14 +201,13 @@ const A = {
   },
   'cd-reset': () => { const T = TOOL; clearInterval(T.iv); wake(false); T.run = false; T.n = 0; $('#cd-n').textContent = '0'; $('#cd-b').style.width = '0'; $('#cd-go').textContent = 'Iniciar'; },
   'eq-go': () => { eqMake(); $('#eq-out').innerHTML = eqHtml(); },
-  'eq-copy': async () => { const t = turma(), E = UI.eq; if (E.cap && E.capId) { t.capN = t.capN || {}; E.capId.forEach(id => { if (id) t.capN[id] = (t.capN[id] || 0) + 1; }); Store.save('turmas', t); } const nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
+  'eq-copy': async () => { const t = turma(), E = UI.eq; if (E.cap && E.capId && !E.capContados) { E.capContados = true; t.capN = t.capN || {}; E.capId.forEach(id => { if (id) t.capN[id] = (t.capN[id] || 0) + 1; }); Store.save('turmas', t); } const nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
   'alert-go': el => { const k = el.dataset.k; if (k === 'od') { A['od-entrar'](); return; } if (k === 'af') { A['af-open'](); return; } if (k.startsWith('obs:')) { A['obs-falta']({dataset:{m:k.slice(4)}}); return; } if (k === 'fecho') { UI.tab = 'relatorios'; UI.pview = 'fecho'; render(); window.scrollTo(0, 0); return; } if (k === 'graf') { UI.tab = 'relatorios'; UI.pview = 'graf'; render(); window.scrollTo(0, 0); return; } if (k === 'ai') { UI.tab = 'turma'; UI.tsub = 'planear'; UI.plv = 'ai'; render(); window.scrollTo(0, 0); return; } if (k === 'alunos') UI.tab = 'alunos'; else if (k === 'pauta') { UI.tab = 'pauta'; UI.pview = 'pauta'; } else { UI.tab = 'avaliar'; UI.avMode = 'grelha'; FOCUS = null; if (k === 'todo') UI.todo = true; if (k === 'fit') UI.hide = {mat:true, fit:false, con:true, av:true}; } render(); window.scrollTo(0, 0); },
   'alerts-all': () => { UI.allAlerts = true; render(); },
   'plano-edit': () => sheetPlano(),
   'pl-add': () => { const t = turma(), ms = MATS[t.ciclo] || GR, used = UI.draft.map(u => u.m); UI.draft.push({m:ms.find(m => !used.includes(m)) || ms[0], n:8}); planoRender(); },
   'pl-del': el => { UI.draft.splice(+el.dataset.i, 1); planoRender(); },
   'pl-save': () => { const t = turma(); t.plano = t.plano || {}; t.plano[UI.p] = UI.draft.filter(u => u.m && u.n > 0); Store.save('turmas', t); closeSheet(); render(); toast('Plano guardado.'); },
-  'hoje-go': el => { UI.turma = el.dataset.id; FOCUS = null; SEL = null; UI.tab = 'aulas'; UI.p = periodOf(today()); render(); const t = turma(), a = aulasOf(t.id).filter(x => x.data === today()).pop(); if (a) A['aula-edit']({dataset:{id:a.id}}); else A['aula-new'](); },
   'hor-add': () => { const d = UI.draft; d.nome = $('#t-nome').value; d.ciclo = $('#t-ciclo').value; d.ano = +$('#t-ano').value || null; (d.horario = d.horario || []).push({d:Math.min(5, Math.max(1, new Date().getDay())), h:''}); sheetTurma(d); },
   'hor-del': el => { const d = UI.draft; d.nome = $('#t-nome').value; d.ciclo = $('#t-ciclo').value; d.ano = +$('#t-ano').value || null; d.horario.splice(+el.dataset.i, 1); sheetTurma(d); },
   'pview': el => { UI.pview = el.dataset.k; render(); },

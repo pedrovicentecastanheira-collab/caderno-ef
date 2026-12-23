@@ -8,12 +8,13 @@ import {existsSync, readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 const modo = process.argv[2] || 'comparar', F = 'test-results/instantaneos.json';
 const exe = existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
 const b = await chromium.launch(exe ? {executablePath: exe} : {}); const c = await b.newContext({viewport: {width: 390, height: 844}, locale: 'pt-PT', timezoneId: 'Europe/Lisbon'});
-await c.addInitScript(() => { let s = 12345; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
+await c.addInitScript(() => { window.__semente = (s0) => { let s = s0; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }; window.__semente(12345); });
 await c.route(/youtube|vimeo|ytimg|fonts\.(googleapis|gstatic)|cdnjs/, r => r.abort());
 const p = await c.newPage(); await p.clock.setFixedTime(new Date('2026-11-25T10:00:00'));
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(process.env.CADERNO_URL || 'http://localhost:8770/'); await p.waitForFunction(() => typeof CFG !== 'undefined' && CFG);
 const out = await p.evaluate(() => {
+  window.__semente(12345);   // recomeça aqui: o que corre ao arrancar não muda os ids da turma de exemplo
   makeDemo(); const o = {}, t0 = turma(), als0 = alunosOf(t0);
   if (als0[0]) als0[0].saude = 'Asma: tem a bomba no saco';   // para o alerta de saúde do modo aula
   // nota ajustada com comentário, marcas do atletismo e correções das fases do salto (relatórios)

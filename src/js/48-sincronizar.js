@@ -18,8 +18,7 @@ function syncMerge(d) {
 }
 const syncAgora = () => { SYNC.quando = new Date().toISOString(); lsSet('ef:lastSync', SYNC.quando); lsSet('ef:lastBackup', today()); };
 async function syncReceber(file) {
-  let d; try { d = JSON.parse(await file.text()); } catch (e) { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return; }
-  if (!d || d.app !== 'Caderno EF') { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return; }
+  const d = await lerCopia(file); if (!d) return;
   const n = syncMerge(d); syncAgora(); render(); toast(n ? `Sincronizado: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Já estava tudo igual.');
 }
 /* ficheiro ligado (File System Access API) */
@@ -41,10 +40,10 @@ async function syncLigado(ask) {
 const _save = Store.save.bind(Store);
 Store.save = function (k, obj, keep) { _save(k, obj, keep); if (SYNC.h && SYNC.ok) { clearTimeout(SYNC.t); SYNC.t = setTimeout(syncEscrever, 8000); } };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && SYNC.h && SYNC.ok) { clearTimeout(SYNC.t); syncEscrever(); } else if (document.visibilityState === 'visible' && SYNC.h && SYNC.ok) syncLigado(false); });
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   SYNC.quando = lsGet('ef:lastSync');
   if (fsOk()) syncHandleGet().then(h => { if (h) { SYNC.h = h; syncLigado(false); } });
-})();
+});
 
 function vSync() {
   const cloud = Store.mode === 'cloud', q = SYNC.quando ? fmtDate(SYNC.quando.slice(0, 10), {day:'numeric', month:'long'}) + ' às ' + SYNC.quando.slice(11, 16) : 'nunca';

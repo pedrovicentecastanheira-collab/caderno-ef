@@ -4,7 +4,7 @@
 const minhas = () => ((CFG && CFG.matsX) || []).map(x => x.m);
 const isMinha = m => minhas().includes(m);
 function matsXAplicar() { ((CFG && CFG.matsX) || []).forEach(x => { ['1', '2', '3', 'S'].forEach(c => { if (MATS[c] && !MATS[c].includes(x.m)) MATS[c].push(x.m); }); SUBD[x.m] = x.sub || 'OUT'; }); }
-(function esperar() { if (!CFG) { setTimeout(esperar, 200); return; } matsXAplicar(); })();
+// chamada no arranque (35-boot.js), antes de desenhar o primeiro ecrã
 const temNiveis = (v, m) => Object.values(v.af || {}).some(o => o && o[m]);
 function sheetMatsPer() {
   const t = turma(), p = UI.p, v = avalOf(t.id, p), cur = matsOf(t, p), pl = planOf(t, p).map(u => u.m);

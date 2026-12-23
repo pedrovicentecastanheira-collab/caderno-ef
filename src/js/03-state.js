@@ -18,9 +18,12 @@ const turma = () => S.turmas[UI.turma] || null;
 const alunosOf = t => (t.alunos || []).slice().sort((a, b) => (a.num || 999) - (b.num || 999) || a.nome.localeCompare(b.nome, 'pt'));
 // Aulas de uma turma por data. Com memória: limpa-se quando muda o conjunto de aulas ou uma aula é gravada ou apagada.
 const AULAS_MEM = {src:null, n:-1, v:-1, m:{}}; let AULAS_V = 0;
+// O número de aulas conta-se uma vez por tarefa (e não a cada chamada de aulasOf).
+let _aulasN = null, _aulasNv = -1;
+function aulasN() { if (_aulasN === null || _aulasNv !== AULAS_V) { _aulasN = Object.keys(S.aulas).length; _aulasNv = AULAS_V; queueMicrotask(() => { _aulasN = null; }); } return _aulasN; }
 function aulasOf(tid) {
-  const M = AULAS_MEM, n = Object.keys(S.aulas).length;
-  if (M.src !== S.aulas || M.n !== n || M.v !== AULAS_V) { M.src = S.aulas; M.n = n; M.v = AULAS_V; M.m = {}; }
+  const M = AULAS_MEM, n = aulasN();
+  if (M.src !== S.aulas || M.n !== n || M.v !== AULAS_V) { M.src = S.aulas; M.n = n; M.v = AULAS_V; M.m = {}; M.cnt = {}; }
   return (M.m[tid] = M.m[tid] || Object.values(S.aulas).filter(a => a.turmaId === tid).sort((a, b) => a.data.localeCompare(b.data) || (a.c || 0) - (b.c || 0))).slice();
 }
 function avalOf(tid, p) { const id = tid + '_' + p; return S.aval[id] || {id, turmaId:tid, p, materias:[], af:{}, fit:{}, con:{}, av:{}}; }
@@ -97,12 +100,17 @@ function calc(t, p, al) {
   const c = counts(t, p, al.id); const o = (v.av || {})[al.id] || {};
   const ix = {pont: o.pont ?? idxFromCount(c.F + c.A), mat: o.mat ?? idxFromCount(c.M), resp: o.resp ?? null, emp: o.emp ?? null, lid: o.lid ?? null};
   const AV = Object.keys(AVW).every(k => ix[k] != null) ? Object.keys(AVW).reduce((s, k) => s + AVW[k] * AVS[ix[k]], 0) : null;
-  let FIN = null, EST = 'Incompleto';
+  return notaFinal({AF, APF, CON, AV, zones, ix, c, lv, age, afOn, apfOn}, R);
+}
+// A regra da nota final (um só sítio): média ponderada pelo regime; um domínio abaixo de 10 dá Não apto e no máximo 9.
+function notaFinal(r, R) {
+  const {AF, APF, CON, AV, afOn, apfOn} = r; r.FIN = null; r.EST = 'Incompleto';
   if ((!afOn || AF != null) && (!apfOn || APF != null) && CON != null && AV != null) {
     const raw = (afOn ? AF * R.af : 0) + (apfOn ? APF * R.apf : 0) + CON * R.con + AV * R.av;
     const fail = (afOn && AF < 10) || (apfOn && APF < 10) || CON < 10 || AV < 10;
-    FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); EST = fail ? 'Não apto' : 'Apto';
+    r.FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); r.EST = fail ? 'Não apto' : 'Apto';
   }
-  return {AF, APF, CON, AV, FIN, EST, zones, ix, c, lv, age, afOn, apfOn, missing: [afOn && AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean)};
+  r.missing = [afOn && AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean);
+  return r;
 }
 

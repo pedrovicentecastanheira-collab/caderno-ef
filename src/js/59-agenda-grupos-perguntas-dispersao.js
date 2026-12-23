@@ -157,7 +157,7 @@ function vDispersao(t) {
     + tableView(['Aluno', DVAR[ky][0], DVAR[kx][0]], pts.map(o => [o.al.nome, nf(o.y), nf(o.x)]));
   return h + '</div>';
 }
-{ const _g = vGraficos; vGraficos = function (t) { const h = _g(t), i = h.indexOf('<div class="sec-h"><h2>Comparar turmas'); const d = vDispersao(t); return i < 0 ? h + d : h.slice(0, i) + d + h.slice(i); }; }
+// (vDispersao entra em vGraficos, 15-graficos-da-turma.js)
 
 Object.assign(A, {
   'ag-novo': el => { const d = el && el.dataset && el.dataset.d; sheetAgenda({id:'ag' + uid(), tipo:'tarefa', tit:'', data:d || today(), hora:'', tid:UI.tab === 'inicio' ? '' : (UI.turma || '')}); },

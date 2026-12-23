@@ -203,13 +203,15 @@ Object.assign(A, {
 /* evolução: relatório individual e ficha do aluno */
 // relatório individual: a marca e a evolução (passo de relHtml, em 16)
 function relLinhasMarcas(h, t, p, al) {
-  MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (!s) return;
-    const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
-    if (j >= 0) { h = h.slice(0, j + 6) + `<p class="rel-mc">${esc(s)}</p>` + h.slice(j + 6); return; }
-    // matéria sem nível neste período: a marca aparece na mesma, logo a seguir ao título das matérias
-    const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return;
-    h = h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length); });
+  MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (s) h = relMatLinha(h, m, s); });
   return h;
+}
+// Junta uma linha à matéria m no relatório individual; se a matéria não tiver nível neste período, cria-a logo a seguir ao título das matérias.
+function relMatLinha(h, m, s) {
+  const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
+  if (j >= 0) return h.slice(0, j + 6) + `<p class="rel-mc">${esc(s)}</p>` + h.slice(j + 6);
+  const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return h;
+  return h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length);
 }
 { const _ve = vEvolucao; vEvolucao = function (t, al) {
   const h = _ve.apply(this, arguments), linhas = [];

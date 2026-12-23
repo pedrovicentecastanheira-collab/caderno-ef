@@ -24,3 +24,7 @@ function lastBackup() { try { return localStorage.getItem('ef:lastBackup'); } ca
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function toast(msg, kind) { const t = $('#toast'); t.textContent = msg; t.className = kind || ''; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2600); }
 
+
+// Corre fn quando a app acabou de arrancar (dados lidos e primeiro ecrã desenhado), ou já, se isso já aconteceu.
+let EF_PRONTO = false;
+function aoArrancar(fn) { const corre = () => { try { fn(); } catch (e) { console.error(e); } }; if (EF_PRONTO) corre(); else document.addEventListener('ef-pronto', corre, {once:true}); }

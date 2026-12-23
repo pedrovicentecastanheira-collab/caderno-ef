@@ -8,10 +8,10 @@
   migrate(S, true);
   Object.values(S.aval).forEach(v => SHADOW[v.id] = clone(v));
   CFG = S.cfg.geral; CFG.fit = Object.assign(clone(FITREF), CFG.fit || {}); while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''});
+  matsXAplicar();   // matérias criadas pelo professor (50-modalidades.js)
   if (!S.turmas[UI.turma]) UI.turma = Object.keys(S.turmas)[0] || null;
   if (!UI._pSet) { UI.p = periodOf(today()); }
   if (UI.p > CFG.nper) UI.p = CFG.nper;
   normTab(); if (!S.turmas[UI.turma] && UI.tab !== 'defs') UI.tab = 'inicio';
-  render();
-  document.dispatchEvent(new Event('ef-pronto'));   // os módulos que decidem algo ao abrir (ex.: pedir cópia) esperam por isto
+  try { render(); } finally { EF_PRONTO = true; document.dispatchEvent(new Event('ef-pronto')); }   // os módulos que decidem algo ao abrir (ex.: pedir cópia) esperam por isto
 })();

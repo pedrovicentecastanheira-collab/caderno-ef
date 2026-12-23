@@ -188,3 +188,4 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 .comp-t .ct-b { height:8px; border-radius:4px; background:var(--line); overflow:hidden; }
 .comp-t .ct-b i { display:block; height:100%; background:var(--lve); }
 .comp-t .ct-t { color:var(--mut); white-space:nowrap; }
+.cr-modo { margin-bottom:10px; }

@@ -65,11 +65,11 @@ EXB[ATL_ALT] = [
 
 // espaços: onde se fazia Atletismo também se fazem as três matérias
 if (ESPM0.Exterior && !ESPM0.Exterior.includes(ATL_RES)) ESPM0.Exterior.push(...ATL3);
-(function espAtl() { if (!CFG) { setTimeout(espAtl, 200); return; }
+aoArrancar(() => {
   const mats = CFG.esp && CFG.esp.mats; if (!mats) return; let mud = false;
   Object.values(mats).forEach(l => { if (Array.isArray(l) && l.includes('Atletismo')) ATL3.forEach(m => { if (!l.includes(m)) { l.push(m); mud = true; } }); });
-  if (mud) Store.save('cfg', CFG);
-})();
+  if (mud) { Store.save('cfg', CFG); render(); }
+});
 
 // vídeos sugeridos
 VB[TRAMP] = [

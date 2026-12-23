@@ -55,10 +55,8 @@ function sheetQuem(open) {
 }
 const _vAlunos58 = vAlunos;
 vAlunos = function (t) { return _vAlunos58(t).replace('<button class="btn" data-a="fotos-import">Fotografias</button>', '<button class="btn" data-a="fotos-import">Fotografias</button><button class="btn" data-a="fs-open">Sessão de fotografias</button><button class="btn" data-a="qq-open">Quem é quem?</button>'); };
-const _applyLook58 = applyLook;
-applyLook = function () { _applyLook58(); document.body.classList.toggle('fotog', !!UI.fotoG); };
-const _vAparencia58 = vAparencia;
-vAparencia = function () { return _vAparencia58().replace('<p class="hint" style="margin:0">Estas opções', `<label class="cli"><input type="checkbox" data-in="foto-g"${UI.fotoG ? ' checked' : ''}> Fotografias maiores na grelha de avaliação</label><p class="hint" style="margin:0">Estas opções`); };
+// (classe «fotog»: em applyLook, 31a-pagina-aluno.js)
+// (fotografias maiores: em vAparencia, 31a-pagina-aluno.js)
 
 /* K. Comparar turmas */
 const media = xs => { const v = xs.filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; };
@@ -76,8 +74,7 @@ function vComparar() {
     return `<tr><td class="l"><span class="tdot" style="--tc:var(--v${tcor(t)})"></span> ${esc(t.nome)}</td><td>${n}</td><td>${media(rs.map(r => r.FIN)) ?? '—'}</td><td>${pct(rs.filter(r => r.EST === 'Apto').length)}</td><td>${zs.length ? Math.round(zs.filter(z => z >= 1).length / zs.length * 100) + '%' : '—'}</td><td>${n ? (Math.round(f / n * 10) / 10).toLocaleString('pt-PT') : '—'}</td>${ms.map(m => matsOf(t, p).includes(m) ? `<td>${pct(rs.filter(r => ate(r)(m)).length)}</td>` : '<td class="muted">—</td>').join('')}</tr>`; }).join('')}</tbody></table></div><p class="hint" style="margin:6px 0 0">${esc(perLabel(p, true))}. As matérias aparecem quando são dadas em pelo menos duas turmas.</p></div>`;
   return h;
 }
-const _vGraficos58 = vGraficos;
-vGraficos = function (t) { return _vGraficos58(t) + vComparar(); };
+// (vComparar entra em vGraficos, 15-graficos-da-turma.js)
 
 /* L. Diplomas de unidade */
 const DIPN = {I:'Introdução', E:'Elementar', A:'Avançado'};

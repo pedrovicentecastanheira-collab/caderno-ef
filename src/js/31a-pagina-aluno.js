@@ -88,15 +88,22 @@ function vWizHorario() {
 /* ---------- aparência e acessibilidade ---------- */
 function vAparencia() {
   const opt = (k, v, n) => `<button data-a="ver" data-k="${k}" data-v="${v}" class="${(UI[k] || '') === v ? 'on' : ''}">${n}</button>`;
-  return `<div class="sec-h"><h2>Aparência</h2></div><div class="card form">
+  return `<div class="sec-h"><h2>Ecrã para o sol</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ecrã para o sol</b><br><span class="hint">Letra e botões maiores e contraste alto, para ler no exterior ou com pressa. (A aula em ecrã inteiro é outra coisa: «Aula no pavilhão», no modo aula.)</span></span></label></div><div class="sec-h"><h2>Aparência</h2></div><div class="card form">
     <div class="field"><span class="lbl">Tema</span><div class="seg block">${opt('theme', '', 'Automático')}${opt('theme', 'light', 'Claro')}${opt('theme', 'dark', 'Escuro')}</div></div>
     <div class="field"><span class="lbl">Tamanho do texto</span><div class="seg block">${opt('zoom', '', 'Normal')}${opt('zoom', '1.12', 'Grande')}${opt('zoom', '1.25', 'Muito grande')}</div></div>
     <div class="field"><span class="lbl">Contraste</span><div class="seg block">${opt('contrast', '', 'Normal')}${opt('contrast', 'high', 'Alto (útil ao sol)')}</div></div>
-    <p class="hint" style="margin:0">Estas opções ficam guardadas só neste aparelho.</p></div>`;
+    <label class="cli"><input type="checkbox" data-in="foto-g"${UI.fotoG ? ' checked' : ''}> Fotografias maiores na grelha de avaliação</label>${APAR_OPC.map(aparOpcHtml).join('')}<p class="hint" style="margin:0">Com o tamanho «Normal», o texto segue o tamanho de letra escolhido no telemóvel. Estas opções ficam só neste aparelho.</p></div>`;
 }
+// Aparência num só sítio: tema, contraste, letra, espaçamento, símbolos, movimento, ecrã para o sol (56) e fotografias grandes (67).
 function applyLook() {
-  const r = document.documentElement;
+  const r = document.documentElement, b = document.body;
   if (UI.theme) r.dataset.theme = UI.theme; else delete r.dataset.theme;
   if (UI.contrast) r.dataset.contrast = UI.contrast; else delete r.dataset.contrast;
-  document.body.style.zoom = UI.zoom || '';
+  if (!b) return;
+  b.style.zoom = UI.zoom || '';
+  if (!UI.zoom) { const f = letraDoAparelho(); if (f > 1.05) b.style.zoom = String(Math.min(1.4, f)); }
+  b.classList.toggle('lin-amplo', UI.esp === 'amplo'); b.classList.toggle('simb', UI.simb !== 'nao');
+  b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches);
+  b.classList.toggle('pav', !!UI.pav); if (UI.pav) r.dataset.contrast = 'high';
+  b.classList.toggle('fotog', UI.fotoG != null ? !!UI.fotoG : fotoGAuto());
 }

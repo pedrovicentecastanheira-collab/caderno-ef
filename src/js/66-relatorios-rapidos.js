@@ -59,10 +59,10 @@ function vEvolAluno(t, al) {
   const ds = evolDados(t).map(d => ({m:d.m, x:d.pares.find(p => p.al.id === al.id)})).filter(d => d.x); if (!ds.length) return '';
   return `<div class="card evo-al"><b>Desde a avaliação inicial</b><div class="evo-chips">${ds.map(({m, x}) => { const s = LVI(x.b) - LVI(x.a); return `<span class="evo-c ${s > 0 ? 'up' : s < 0 ? 'down' : 'eq'}"><b>${esc(m)}</b> ${x.a} → ${x.b}${s > 0 ? ' ↑' : s < 0 ? ' ↓' : ''}</span>`; }).join('')}</div></div>`;
 }
-{ const _g = vGraficos; vGraficos = function (t) { return vEvolTurma(t) + _g(t); }; }
+// (vEvolTurma entra em vGraficos, 15-graficos-da-turma.js)
 
 /* entradas: Documentos e barra da pauta */
-{ const _vd = vDocs; vDocs = function (t) { return _vd(t).replace('<div class="docs">', `<div class="docs"><button class="card doc" data-a="ata-open"><b>Resumo para a ata</b><span class="hint">Alunos em risco, destaques e uma frase por aluno, pronto a colar.</span></button><button class="card doc" data-a="com-open"><b>Comentários da pauta</b><span class="hint">Uma frase por aluno, sugerida e editável.</span></button>`); }; }
+// (cartões em vDocs, 28-documentos-imprimiveis.js)
 Object.assign(A, {
   'ata-open': () => sheetAta(),
   'ata-copy': () => copiarTxt($('#sh-txt').value, 'Resumo copiado: cole na ata.'),

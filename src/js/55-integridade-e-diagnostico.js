@@ -117,8 +117,8 @@ Object.assign(A, {
   'repor-go': el => reporTurma(el.dataset.id)
 });
 // Ao abrir: verifica e avisa uma vez por dia se houver problemas que se podem arrumar.
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   diagEstimar();
   setTimeout(() => { try { const p = verificar().filter(x => x.fix || x.k === 'tam'); const k = 'ef:verif:' + today();
     if (p.length && !localStorage.getItem(k)) { localStorage.setItem(k, '1'); toast(`Encontrei ${p.reduce((s, x) => s + x.n, 0)} registos a arrumar: veja Definições › Diagnóstico.`); } } catch (e) {} }, 7000);
-})();
+});
