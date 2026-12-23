@@ -11,7 +11,7 @@ function ae26Of(ciclo, m) {
       if (its.some(([o]) => o.startsWith(n + '.'))) return;
       const ps = n.split('.'), ctx = [];
       for (let i = 1; i < ps.length; i++) { const p = txt[ps.slice(0, i).join('.')]; if (p) ctx.push(p.replace(/[:.]\s*$/, '')); }
-      out.push({k, id:k + n, n, ctx:ctx.join(' — '), txt:t, of:true});
+      out.push({k, id:k + n, n, ctx:ctx.join(' — '), txt:String(t).replace(/[‚„]/g, '').replace(/\s+([.,;:])/g, '$1'), of:true});   // limpa vírgulas tipográficas soltas do texto oficial
     });
   });
   return out;

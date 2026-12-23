@@ -77,8 +77,8 @@ function diasSemCopia() { const lb = lastBackup(); return lb ? Math.floor((new D
 // aparece no Início, logo a seguir à saudação (30-painel-inicial.js)
 function iniCopiaAv() {
   if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return '';
-  const d = diasSemCopia(); if (d !== null && d <= 7) return '';
+  const d = diasSemCopia(); if (d !== null && d <= 3) return iniInstalarAv();   // aviso a partir de 3 dias sem cópia
   const liga = typeof gdOn === 'function' && gdOn();
   return `<div class="copia-av" role="status"><span class="cp-t"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b></span>
-    <span class="cp-b">${liga ? '<button class="btn sm" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn sm" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou num ficheiro</button>'}</span></div>`;
+    <span class="cp-b">${liga ? '<button class="btn sm" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn sm" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou num ficheiro</button>'}</span></div>` + iniInstalarAv();
 }

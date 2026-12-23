@@ -15,7 +15,45 @@ function autoShort(s) {
   out = out.replace(/\s+-\s*$/, ''); while (FIMX.test(out)) out = out.replace(FIMX, '');
   out = paraAluno(out).trim().replace(/\s*,\s*\.\s*/g, '. ').replace(/[,;:\-]$/, ''); return out.charAt(0).toUpperCase() + out.slice(1) + '.';
 }
-function cAluno(ciclo, m, c) { const own = ((CFG && CFG.cal) || {})[calKey(ciclo, m, c)]; return own || autoShort(c.txt); }
+// Frases de lista («Realiza com correção…, no jogo e em exercícios critério, as ações: a) passe, b) remate…»): diz-se o que se faz.
+function listaAluno(s) {
+  s = String(s).replace(/\s*\([^)]*\)/g, ''); const i = s.search(/(^|[\s,;:])a\)\s*/);
+  if (i < 0 || !/^(em [^,]*,\s*)?(realiza|executa|efetua|aplica)\b/i.test(s)) return null;
+  const its = s.slice(i).split(/(?:^|[\s,;:])[a-z]\)\s*/).map(x => x.replace(/[,;.:]+\s*$/, '').replace(/,?\s+(e,?\s+)?(em situação de exercício|em exercício critério|no ataque|na defesa)$/i, '').replace(/\s+(e|ou|o|a|os|as)$/i, '').replace(/,?\s+(e,?\s+)?(em situação de exercício|em exercício critério|no ataque|na defesa)$/i, '').replace(/^(e|o|a|os|as)\s+/i, '').trim()).filter(x => x && x.split(' ').length <= 6);
+  if (!its.length) return null;
+  const ver = /refer|anterior/i.test(s.slice(0, i)) ? 'Além do que já fazias, faz bem' : 'Faz bem';
+  return `${ver} no jogo: ${its.slice(0, 3).map(x => x.charAt(0).toLowerCase() + x.slice(1)).join(', ')}${its.length > 3 ? '…' : ''}.`.replace(/\s+/g, ' ');
+}
+// Depois de «se», «quando»… o verbo passa à 2.ª pessoa (o aluno lê «se tens espaço», não «se tem espaço»).
+const VB2 = {tem:'tens', 'está':'estás', estiver:'estiveres', tiver:'tiveres', recebe:'recebes', receber:'receberes', pode:'podes', puder:'puderes', consegue:'consegues', conseguir:'conseguires', vai:'vais', for:'fores', 'é':'és', dispõe:'dispões', possui:'possuis', ganha:'ganhas', perde:'perdes', vê:'vês', fica:'ficas', ficar:'ficares', recupera:'recuperas', recuperar:'recuperares', dribla:'driblas', conquista:'conquistas', ganhar:'ganhares', perder:'perderes'};
+// Palavras difíceis para um aluno de 10 a 15 anos, trocadas por palavras do dia a dia.
+const GLOS = [[/,?\s*(no jogo e |em jogo e |em situação de jogo e )?em exercícios[- ]critério,?/gi, ''], [/\s*(,|\be\b|\bou\b)?\s*em exercícios?[- ]critério/gi, ''], [/\bcorreta e oportunamente\b/gi, 'bem e a tempo'], [/\boportunamente\b/gi, 'no momento certo'], [/\bcom oportunidade\b/gi, 'no momento certo'], [/\bconsoante\b/gi, 'conforme'],
+  [/\brepulsão dos braços\b/gi, 'empurrão dos braços'], [/\bem extensão\b/gi, 'esticados'], [/\bnum plano vertical\b/gi, 'na parede'], [/\benquadra-te ofensivamente\b/gi, 'vira-te para a baliza'], [/\benquadra-te\b/gi, 'vira-te de frente para o jogo'],
+  [/\badequadamente\b/gi, 'bem'], [/\bcorreção global\b/gi, 'boa técnica'], [/\bo respetivo\b/gi, 'o seu'], [/\ba respetiva\b/gi, 'a sua'], [/,?\s*(em|no) jogo e (em )?exercícios?[- ]critério/gi, ''], [/\bexercícios?[- ]critério\b/gi, 'exercícios'],
+  [/^realiza com (correção|boa técnica)( técnica)?( e (oportunidade|no momento certo))?:\s*/i, 'No jogo, faz bem: ']];
+function simplesAluno(s) {
+  GLOS.forEach(([r, x]) => { s = s.replace(r, x); });
+  s = s.replace(/(^|\s)(se|quando|sempre que|caso|enquanto)\s+([^\s,.;:]+)/gi, (w, i, a, v) => VB2[v.toLowerCase()] ? i + a + ' ' + VB2[v.toLowerCase()] : w);
+  s = paraAluno(s).trim(); s = s.charAt(0).toUpperCase() + s.slice(1);
+  return s.replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').replace(/,\s*\./g, '.');
+}
+// Subitens que só fazem sentido com a frase-mãe («Para finalizar.», «Logo que perde a bola.»): junta-se a ação da frase-mãe.
+const FRAG = /^(para|se|ao|à|aos|às|logo que|nos|nas|face|na sequência|com o base|com os dois|com o volante|o base|o volante|dois bases|base em|batendo|executando|controlando|realizando|desmarcações|[“"«])/i;
+// Infinitivo do programa (Natação) para o imperativo do aluno: «Nadar 50 m» → «Nada 50 m».
+const INF = {fazer:'Faz', ter:'Tem', ver:'Vê', manter:'Mantém', propor:'Propõe'};
+const INFS = /^(coordenar|flutuar|associar|deslocar|saltar|realizar|nadar|iniciar|utilizar|combinar|manter|executar|efetuar|aplicar|mergulhar|respirar|propor|conhecer|cooperar|participar|apresentar|elaborar|identificar|analisar|interpretar|fazer|ter|ver)(-se|-te)?\b/i;
+function imperativo(s) { if (!INFS.test(s)) return s; s = s.replace(/\be (combinar|realizar|manter|executar|coordenar)\b/gi, (w, v) => 'e ' + v.slice(0, -1)); return s.replace(/^([A-Za-zçãõáéíóúâêô]+)(r)(-te|-se)?\b/, (w, b, r, cl) => { const k = (b + r).toLowerCase(); const v = INF[k] || (/ar$|er$/.test(k) ? b : /ir$/.test(k) ? b.slice(0, -1) + 'e' : null); return v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() + (cl ? '-te' : '') : w; }); }
+// Restos sem sentido no fim de uma frase cortada: uma frase de até 3 palavras depois do ponto, ou um verbo sem complemento.
+function limpaFim(s) { s = s.replace(/\.\s+[^.]{1,25}\.$/, '.').replace(/\s+(realiza|realizar|mantém|executa|efetua|favoreçam|diferentes|este|esta|em diferentes)\.$/i, '.').replace(/\.{2,}$/, '.'); return s.replace(/[,;:]\.$/, '.'); }
+function curtoAluno(c) {
+  let t = c.txt; const ctxU = String(c.ctx || '').split(' — ').pop();
+  if (FRAG.test(t.trim()) && ctxU) { const pai = autoShort(ctxU).replace(/[.:]$/, ''), fr = autoShort(t), j = pai + ': ' + fr.replace(/^./, x => x.toLowerCase()); return j.split(' ').length > 16 && fr.split(' ').length >= 5 ? fr : j; }
+  const r = autoShort(t);
+  // Ficou só um bocado da frase («Para finalizar.»): junta-se a ação da frase-mãe.
+  if ((r.split(' ').length < 4 || /^(Para|Se|Ao|À|Logo que)\b/.test(r) && !/,/.test(r)) && ctxU) return autoShort(ctxU).replace(/[.:]$/, '') + ': ' + r.replace(/^./, x => x.toLowerCase());
+  return r;
+}
+function cAluno(ciclo, m, c) { const own = ((CFG && CFG.cal) || {})[calKey(ciclo, m, c)]; if (own) return own; const k = calT(c.txt), cur = CALT[k] || Object.keys(CALT).find(x => k.startsWith(x)); if (cur) return CALT[cur] || CALT[k]; return limpaFim(simplesAluno(imperativo(listaAluno(c.txt) || curtoAluno(c)))); }
 // Exercício do banco que melhor treina uma competência: mesmo nível e mais palavras em comum.
 const palavras = s => new Set(String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 5));
 function exPara(m, c) {
@@ -63,21 +101,55 @@ function passHtml(t, p, al, m, ecra) {
 }
 const passDoc = (t, p, als, m) => `<section class="rel">${docHead('Passaportes · ' + m, t.nome + ' · ' + perLabel(p, true))}<div class="pass-g">${als.map(al => passHtml(t, p, al, m)).join('')}</div></section>`;
 
-/* relatório de uma página para o aluno */
+/* relatório de uma página para o aluno: um cartão por matéria, com perguntas que o aluno entende */
+// Escada dos níveis: o aluno vê em que degrau está e qual é o seguinte.
+function escadaHtml(l) {
+  const i = l ? LVI(l) : -1, ks = ['I', 'E', 'A'];
+  return `<div class="esc" role="img" aria-label="${esc(l ? 'Estás em ' + LVN[l] : 'Ainda sem nível')}">${ks.map((k, j) => `<span class="esc-d${LVI(k) <= i ? ' on' : ''}${ks.findIndex(x => LVI(x) > i) === j ? ' prox' : ''}" style="--h:${(j + 1) * 6 + 6}px">${LVI(k) <= i && (j === 2 || LVI(ks[j + 1]) > i) ? '<i class="esc-eu" aria-hidden="true"></i>' : ''}<b>${LVN[k]}</b></span>`).join('')}</div>`;
+}
+// Os passos do treino: frases curtas da descrição do exercício (no máximo 3).
+const passosDe = s => String(s || '').split(/(?<=[.;])\s+|\s*;\s*/).map(x => x.replace(/[.;]\s*$/, '').trim()).filter(x => x && x.split(' ').length <= 18).slice(0, 3);
+const critDe = s => String(s || '').split(/\s*;\s*/).map(x => x.replace(/\.$/, '').trim()).filter(Boolean).slice(0, 3);
+function cartaoMateria(t, p, al, m, r, v) {
+  const l = r.lv[m], cs = compsOf(t.ciclo, m), feitos = cs.filter(c => domina(v, al.id, m, c)), d = desafioPlus(t, p, al, m);
+  const ult = feitos.slice(-2).map(c => cAluno(t.ciclo, m, c)), ex = d && d.ex, ps = ex ? passosDe(ex.desc) : [], cr = d && d.crit ? critDe(d.crit) : [];
+  const lk = ex && ex.link ? ex.link : '';
+  return `<div class="ra-m ca" data-m="${esc(m)}"><div class="ra-h"><b>${typeof subIcon === 'function' ? subIcon(m) : ''}${esc(m)}</b>${escadaHtml(l)}</div>
+    <div class="ca-g">
+      <div class="ca-b ok"><span class="ca-k"><i aria-hidden="true">✅</i>O que já consegues</span>${ult.length ? `<ul>${ult.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Ainda estamos a observar.</p>'}</div>
+      <div class="ca-b nx"><span class="ca-k"><i aria-hidden="true">🎯</i>O teu próximo passo</span><p class="ca-alvo">${d ? esc(d.alvo) : 'Mantém o que já consegues e ajuda os colegas.'}</p></div>
+      ${ex ? `<div class="ca-b tr"><span class="ca-k"><i aria-hidden="true">🏃</i>Como treinar: ${esc(ex.nome)}</span>${ps.length ? `<ol>${ps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${lk ? `<span class="ca-qr" data-qr="${esc(lk)}">${window.qrcode ? qrSvg(lk, 64) : ''}</span><span class="ca-qrt">Vê o vídeo: aponta a câmara</span>` : ''}</div>` : ''}
+      ${cr.length ? `<div class="ca-b sei"><span class="ca-k"><i aria-hidden="true">👀</i>Sabes que consegues quando…</span><ul>${cr.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    </div></div>`;
+}
+// FITescola com números: o resultado, onde começa a Zona Saudável e quanto falta.
+function fitAluno(t, p, al, r, v) {
+  const fv = (v.fit || {})[al.id] || {}, num = x => String(Math.round(x * 10) / 10).replace('.', ',');
+  const ls = FIT.filter(f => r.zones[f.k] != null).map(f => {
+    const z = r.zones[f.k], ref = f.bool ? null : fitRef(f.k, al.sexo, r.age), val = parseFloat(String(fv[f.k] ?? '').replace(',', '.')), u = f.u ? ' ' + f.u : '';
+    let txt = '';
+    if (ref && !isNaN(val)) { const falta = f.dir > 0 ? ref.zs - val : val - ref.zs;
+      txt = `${num(val)}${u}${z ? ' — estás na Zona Saudável.' : ` — a Zona Saudável começa em ${num(ref.zs)}${u}. ${falta > 0 ? (f.dir > 0 ? 'Faltam ' : 'Tens de baixar ') + num(falta) + u + '.' : ''}`}`; }
+    else txt = z ? 'Estás na Zona Saudável.' : 'Ainda fora da Zona Saudável.';
+    return `<li class="${z ? 'ok' : 'nx'}"><b>${z ? '✓' : '↑'} ${esc(f.n)}:</b> ${esc(txt)}</li>`; });
+  return ls.length ? `<h2>A tua aptidão física</h2><ul class="ra-fit2">${ls.join('')}</ul>${pfitOf(t, al) ? '<p class="rel-s">Tens um plano para melhorar: pede-o ao teu professor.</p>' : ''}` : '';
+}
 function relAlunoHtml(t, p, al) {
   const r = calc(t, p, al), v = avalOf(t.id, p), ms = [...new Set([...Object.keys(r.lv), ...matsOf(t, p)])].filter(m => compsOf(t.ciclo, m).length || r.lv[m]);
   const ph = S.fotos[al.id] ? `<img src="${esc(S.fotos[al.id].d)}" alt="">` : `<span class="rph">${esc((al.nome || '?')[0])}</span>`;
-  let h = `<section class="rel relal">${docHead('O meu percurso em Educação Física', perLabel(p, true))}<div class="rel-id">${ph}<div><h1>${esc(al.nome)}</h1><div class="rel-s">Turma ${esc(t.nome)}</div></div></div>`;
-  h += ms.map(m => { const l = r.lv[m], cs = compsOf(t.ciclo, m), feitos = cs.filter(c => domina(v, al.id, m, c)), d = desafioPlus(t, p, al, m);
-    const ult = feitos.slice(-3).map(c => cAluno(t.ciclo, m, c));
-    return `<div class="ra-m"><div class="ra-h"><b>${esc(m)}</b><span class="ra-sc">${['I', 'E', 'A'].map(k => `<i class="${l && LVI(l) >= LVI(k) ? 'on' : ''}">${LVN[k]}</i>`).join('')}</span></div>
-      <div class="ra-c"><div><span class="ra-k ok">Já consegues</span>${ult.length ? `<ul>${ult.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Ainda estamos a observar.</p>'}</div>
-      <div><span class="ra-k nx">O teu próximo passo</span>${d ? desafioBloco(d, true) : '<p>Mantém o que já consegues e ajuda os colegas.</p>'}</div></div></div>`; }).join('');
-  if (r.apfOn) { const fz = FIT.filter(f => r.zones[f.k] != null);
-    if (fz.length) h += `<h2>A tua aptidão física</h2><div class="ra-fit">${fz.map(f => `<span class="${r.zones[f.k] ? 'ok' : 'nx'}">${r.zones[f.k] ? '✓' : '↑'} ${esc(f.n)}</span>`).join('')}</div>${pfitOf(t, al) ? '<p class="rel-s">Tens um plano para melhorar: pede-o ao teu professor.</p>' : ''}`; }
+  let h = `<section class="rel relal">${docHead('O meu percurso em Educação Física', perLabel(p, true))}<div class="rel-id">${ph}<div><h1>${esc(al.nome)}</h1><div class="rel-s">Turma ${esc(t.nome)}</div></div><button class="btn sm noprint ra-ouvir" data-a="ra-ouvir" data-aid="${esc(al.id)}" aria-label="Ouvir os próximos passos">🔊 Ouvir</button></div>`;
+  h += ms.map(m => cartaoMateria(t, p, al, m, r, v)).join('');
+  if (r.apfOn) h += fitAluno(t, p, al, r, v);
+  if (!window.qrcode && h.includes('data-qr=') && typeof qrCarregar === 'function') qrCarregar().then(ok => { if (ok) document.querySelectorAll('.ca-qr[data-qr]').forEach(e => { if (!e.firstChild) e.innerHTML = qrSvg(e.dataset.qr, 64); }); });
   const pp = papeisDe(t, p, al.id); if (Object.keys(pp).length) h += `<h2>Papéis que desempenhaste</h2><p class="rel-p">${esc(papeisTxt(pp))}.</p>`;
-  return h + `<p class="rel-s" style="margin-top:14px">Este resumo mostra o que já consegues e o que vem a seguir. Fala com o teu professor se tiveres dúvidas.</p></section>`;
+  return h + `<p class="rel-s" style="margin-top:14px">Em cada matéria: o que já consegues, um próximo passo e como o treinar. Fala com o teu professor se tiveres dúvidas.</p></section>`;
 }
+// «Ouvir»: lê os próximos passos com a voz do próprio aparelho (nada sai do aparelho).
+function ouvirTexto(t, p, al) {
+  const r = calc(t, p, al); return [`${nome2 ? nome2(al.nome) : al.nome}, estes são os teus próximos passos.`, ...[...new Set([...Object.keys(r.lv), ...matsOf(t, p)])].map(m => { const d = desafioPlus(t, p, al, m); return d ? `${m}: ${d.alvo}${d.ex ? ' Treina com: ' + d.ex.nome + '.' : ''}` : ''; }).filter(Boolean)].join(' ');
+}
+A['ra-ouvir'] = el => { const t = turma(), al = alunosOf(t).find(a => a.id === el.dataset.aid); if (!al || !window.speechSynthesis) return toast('Este aparelho não consegue ler em voz alta.', 'bad');
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(ouvirTexto(t, UI.p, al)); u.lang = 'pt-PT'; const vz = speechSynthesis.getVoices().find(x => /^pt-PT/i.test(x.lang)); if (vz) u.voice = vz; speechSynthesis.speak(u); };
 
 /* conselho de turma: síntese extra */
 function conselhoExtra(t, p) {

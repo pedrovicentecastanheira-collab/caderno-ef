@@ -144,3 +144,21 @@ test('início de sessão na Google: o endereço de regresso é sempre o mesmo, a
   const r = await page.evaluate(() => ['/caderno-ef/', '/caderno-ef/index.html', '/caderno-ef/app/', '/caderno-ef/app/index.html', '/caderno-ef', '/'].map(caminhoBase));
   expect(r).toEqual(['/caderno-ef/', '/caderno-ef/', '/caderno-ef/', '/caderno-ef/', '/caderno-ef/', '/']);
 });
+
+test('frases para o aluno: 2.ª pessoa, sem cortes, sem termos de programa', async ({page}) => {
+  const maus = await page.evaluate(() => {
+    const ms = ['Voleibol', 'Futebol', 'Andebol', 'Basquetebol', 'Ginástica de Solo', 'Ginástica Acrobática', 'Badminton', 'Atletismo', 'Natação', 'Ginástica de Aparelhos (Trampolins)'], out = [];
+    for (const ci of ['2', '3', 'S']) for (const m of ms) (compsOf(ci, m) || []).filter(contaNivel).forEach(c => {
+      const a = cAluno(ci, m, c), w = a.split(' ').length, prob = [];
+      if (/\b(seu|sua|seus|suas|ele)\b/i.test(a)) prob.push('3.ª pessoa');
+      if (/\b(se|quando) (tem|está|recebe|recupera|consegue|pode)(?=[\s,.]|$)/i.test(a)) prob.push('verbo');
+      if (/exercícios?[- ]critério|oportunamente|repulsão/i.test(a)) prob.push('termo do programa');
+      if (w < 3 || w > 20) prob.push(w + ' palavras');
+      if (/[‚„]|\s[,.]|\.\.$/.test(a)) prob.push('pontuação');
+      if (/^[a-zà-ú]/.test(a)) prob.push('minúscula');
+      if (prob.length) out.push(`${ci} ${m} ${c.id}: ${prob.join(', ')} — ${a}`);
+    });
+    return out;
+  });
+  expect(maus).toEqual([]);
+});

@@ -90,3 +90,36 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 /* ilustrações dos ecrãs vazios */
 .art{width:160px;height:100px;margin:4px auto 10px}
 .card.empty h3{margin-top:2px}
+/* relatório do aluno: um cartão por matéria */
+.relal .ra-m.ca{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;break-inside:avoid}
+.ca .ra-h{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ca .ra-h b{display:flex;align-items:center;gap:6px;font-size:16px}
+.ca .ra-h b svg{width:20px;height:20px}
+.esc{display:flex;align-items:flex-end;gap:3px}
+.esc-d{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:64px;height:calc(var(--h) + 18px);padding:0 4px 2px;border-radius:6px 6px 0 0;background:var(--surface-2);border:1px solid var(--line);border-bottom-width:3px}
+.esc-d b{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.1}
+.esc-d.on{background:var(--ok-soft,#E3F4EA);border-color:var(--ok)}
+.esc-d.on b{color:var(--ink)}
+.esc-d.prox{border-style:dashed;border-color:var(--marca,#E0661B)}
+.esc-eu{position:absolute;top:-16px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--marca,#E0661B);box-shadow:0 0 0 2px var(--surface)}
+.esc-eu::after{content:"";position:absolute;left:3px;top:12px;width:8px;height:6px;border-radius:4px 4px 0 0;background:var(--marca,#E0661B)}
+.ca-g{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:8px}
+@media (max-width:560px){.ca-g{grid-template-columns:1fr}}
+.ca-b{font-size:13.5px;line-height:1.4}
+.ca-b ul,.ca-b ol{margin:3px 0 0;padding-left:18px}
+.ca-b p{margin:3px 0}
+.ca-k{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ca-k i{font-style:normal}
+.ca-b.nx .ca-k{color:var(--marca-txt,#A8430B)}
+.ca-alvo{font-size:15px;font-weight:600}
+.ca-qr{float:right;margin:0 0 4px 8px}
+.ca-qrt{display:block;font-size:11px;color:var(--muted);text-align:right;clear:right}
+.ca .ra-fs{margin-top:8px;font-size:13px}
+.ra-fit2{list-style:none;padding:0;margin:4px 0;font-size:13.5px}
+.ra-fit2 li{padding:3px 0}
+.ra-fit2 li.ok b{color:var(--ok)}
+.ra-fit2 li.nx b{color:var(--marca-txt,#A8430B)}
+.rel-id .ra-ouvir{margin-left:auto}
+.inst-av{background:var(--accent-soft);border-left-color:var(--accent)}
+.inst-av .cp-t{font-size:14px;line-height:1.4}
+.inst-av .cp-t b{display:block}
