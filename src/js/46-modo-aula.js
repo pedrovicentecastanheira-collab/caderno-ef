@@ -37,9 +37,9 @@ function vModoAula(t) {
         ${P.aq.txt ? `<div class="ma-p"><span>Aquecimento · ${P.aq.min} min</span><p>${esc(P.aq.txt)}</p></div>` : ''}
         ${(P.pf || []).map(x => `<div class="ma-p"><span>${esc(x.m || '')}${x.lv ? ' · ' + x.lv : ''} · ${x.min} min</span><p><b>${esc(x.nome)}</b>${x.crit ? `<br><span class="small muted">Critérios: ${esc(x.crit)}</span>` : ''}</p></div>`).join('')}
         ${P.dif && P.dif.m ? (() => { const {g} = difGrupos(t, a, P.dif.m); return `<div class="dif">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="dif-g ${AIG[k]}"><b>${DGN[k]} (${g[k].length})</b><div class="dif-n">${g[k].map(al => `<span>${esc(nome2(al.nome))}</span>`).join('')}</div>${ex ? `<p class="small" style="margin:0"><b>${esc(ex.nome)}</b> · ${esc(ex.crit || '')}</p>` : '<p class="small muted" style="margin:0">Tarefa por escolher.</p>'}</div>`; }).join('')}</div>`; })() : ''}
-        ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}</div>`;
+        ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}${P.mat ? `<div class="ma-p ma-mat"><span>Material</span><p>${esc(P.mat)}</p></div>` : ''}</div>`;
     } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty">${ILU.plano}<h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
-    h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button></div>`;
+    h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button><button class="btn ghost" data-a="ma-subst">Aula para um substituto</button></div>`;
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
     const sg = pvSaude(t), sgIds = new Set(sg.map(al => al.id));
@@ -57,7 +57,7 @@ function vModoAula(t) {
       <span class="hint">${a.plano ? 'Escrito a partir do plano: pode ajustar.' : ''}</span></div></div>
       <div class="card form"><b>Reflexão (30 segundos)</b>
       <div class="field"><label for="ma-ok">O que resultou?</label><textarea id="ma-ok" data-in="ma-rf" data-k="ok" rows="2">${esc(R.ok || '')}</textarea></div>
-      <div class="field"><span class="lbl">Tempo em atividade motora</span><div class="seg block">${[30, 50, 70, 90].map(x => `<button data-a="ma-act" data-v="${x}" class="${R.act === x ? 'on' : ''}">${x < 90 ? '≈' + x : '≥90'}%</button>`).join('')}</div></div>
+      <div class="field"><span class="lbl">Tempo em atividade motora</span><div class="seg block">${[30, 50, 70, 90].map(x => `<button data-a="ma-act" data-v="${x}" class="${R.act === x ? 'on' : ''}">${x < 90 ? '≈' + x : '≥90'}%</button>`).join('')}</div>${empHtml(t)}</div>
       <div class="field"><label for="ma-mud">O que mudo na próxima aula?</label><textarea id="ma-mud" data-in="ma-rf" data-k="mud" rows="2" placeholder="Aparece no início da próxima aula desta matéria.">${esc(R.mud || '')}</textarea></div></div>
       <div class="btn-row ma-next"><button class="btn" data-a="ma-aval">Avaliar nesta aula (níveis e +/−)</button><button class="btn primary" data-a="ma-sair">Concluir</button></div>`;
   }

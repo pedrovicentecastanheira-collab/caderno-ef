@@ -138,6 +138,7 @@ function paHtml(a) {
     <div class="btn-row"><button class="btn sm" data-a="pa-pick">${UI.paPick ? 'Fechar o banco' : '+ Do banco de exercícios'}</button><button class="btn sm ghost" data-a="pa-free">+ Exercício livre</button>${P.pf.length ? '<button class="btn sm ghost" data-a="pa-cartoes">Cartões de estação</button>' : ''}</div>
     ${UI.paPick ? paPicker(t, a) : ''}</div>
     ${difHtml(t, a)}
+    <div class="pa-p"><div class="pa-ph"><b>Material</b></div><textarea data-in="pa" data-k="mat" rows="1" placeholder="Ex.: 8 bolas de voleibol, rede, cones." aria-label="Material da aula">${esc(P.mat || '')}</textarea>${matSug(a).length ? `<div class="sug">${matSug(a).map(x => `<button data-a="pa-mat" data-t="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>` : ''}</div>
     <div class="pa-p"><div class="pa-ph"><b>Retorno à calma</b><input type="number" min="0" max="30" inputmode="numeric" data-in="pa" data-k="rcm" value="${P.rc.min}" aria-label="Minutos de retorno à calma"> min</div>
     <textarea data-in="pa" data-k="rc" rows="2" placeholder="Ex.: alongamentos e balanço da aula.">${esc(P.rc.txt)}</textarea><div class="sug">${EXRC.map(x => `<button data-a="pa-sug" data-k="rc" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
     <div class="btn-row"><button class="btn sm" data-a="pa-sum">Escrever o sumário a partir do plano</button>${paPrev(t, a) ? '<button class="btn sm ghost" data-a="pa-copy">Copiar o plano da aula anterior</button>' : ''}${turmasAno(t).length && (P.pf.length || P.dif) ? `<button class="btn sm ghost" data-a="pp-aula">Usar noutras turmas do ${anoOf(t)}.º ano</button>` : ''}</div>`;
@@ -190,8 +191,8 @@ const _dMat = A['d-mat']; A['d-mat'] = el => { _dMat(el); if (UI.paPick) paRefre
 document.addEventListener('input', e => {
   const el = e.target, k = el.dataset && el.dataset.in; if (!k || !UI.draft) return;
   if (k === 'pa') { const P = paOf(UI.draft), f = el.dataset.k, n = Math.max(0, parseInt(el.value, 10) || 0);
-    if (f === 'aq' || f === 'rc') P[f].txt = el.value; else if (f === 'aqm') P.aq.min = n; else if (f === 'rcm') P.rc.min = n; else if (f === 'dur') P.dur = n || 50;
-    if (f !== 'aq' && f !== 'rc') paTot(); }
+    if (f === 'aq' || f === 'rc') P[f].txt = el.value; else if (f === 'mat') P.mat = el.value; else if (f === 'aqm') P.aq.min = n; else if (f === 'rcm') P.rc.min = n; else if (f === 'dur') P.dur = n || 50;
+    if (f !== 'aq' && f !== 'rc' && f !== 'mat') paTot(); }
   else if (k === 'pa-ex') { const x = paOf(UI.draft).pf[+el.dataset.i]; if (!x) return; if (el.dataset.k === 'min') { x.min = Math.max(0, parseInt(el.value, 10) || 0); paTot(); } else x.nome = el.value; }
 });
 // Atualiza só a barra do tempo, sem tirar o foco do campo.
