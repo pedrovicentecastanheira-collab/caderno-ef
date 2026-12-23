@@ -1706,6 +1706,15 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 .passos ol { margin:8px 0 10px 20px; padding:0; }
 .passos li { margin:3px 0; }
 .passos li.ok { color:var(--mut); }
+
+/* rotação de estações (projetar) */
+.pj-rot { text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.pj-rot-k { font-size:clamp(16px, 2.4vw, 24px); text-transform:uppercase; letter-spacing:.08em; opacity:.75; }
+.pj-rot h2 { font-size:clamp(34px, 7vw, 80px); margin:0; line-height:1.05; }
+.pj-rot-c { font-size:clamp(18px, 3vw, 32px); margin:0; max-width:30ch; }
+.pj-rot-n { font-size:clamp(16px, 2.4vw, 26px); margin:0; opacity:.85; }
+.subst h2 { font-size:17px; margin:14px 0 6px; }
+.emp-m { line-height:1.35; }
 </style>
 
 <style>body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--surface)}</style>
@@ -2137,7 +2146,7 @@ function vTurmaSeg(sub) {
 }
 // Definições arrumadas por secções (as secções vêm de vMais).
 const DSECS = [['turmas', 'Turmas', ['Turmas', 'Todas as turmas']], ['ano', 'Ano letivo', ['Ano letivo', 'Horário semanal']], ['escola', 'Escola', ['Escola e relatórios', 'Regras de cálculo']], ['fit', 'FITescola', ['Tabelas FITescola']], ['sync', 'Sincronizar', []], ['priv', 'Privacidade', []], ['diag', 'Diagnóstico', []], ['grupo', 'Grupo de EF', []], ['lemb', 'Lembretes', []], ['dados', 'Dados', ['Cópia de segurança']], ['ver', 'Aparência', []]];
-const DEXTRA = {fit:() => vFitTrans(), ano:() => vCalEsc(), sync:() => vConflitos() + vSync() + vCopias(), priv:() => vPrivacidade(), dados:() => vLixo(), diag:() => vDiagnostico(), ver:() => vAparencia(), lemb:() => vLembretes(), grupo:() => vPartilha()};
+const DEXTRA = {fit:() => vFitTrans(), ano:() => vCalEsc() + icsCard(), sync:() => vConflitos() + vSync() + vCopias(), priv:() => vPrivacidade(), dados:() => vLixo(), diag:() => vDiagnostico(), ver:() => vAparencia(), lemb:() => vLembretes(), grupo:() => vPartilha()};
 function vDefs(t) {
   const full = vMais(t), body = full.replace(/^<div class="stack">/, '').replace(/<\/div>$/, ''), parts = {};
   body.split('<div class="sec-h"><h2>').slice(1).forEach(x => { parts[x.slice(0, x.indexOf('</h2>'))] = '<div class="sec-h"><h2>' + x; });
@@ -3859,6 +3868,9 @@ function alertsOf(t, p) {
   if (typeof OD !== 'undefined' && OD.t && OD.a) out.unshift({k:'warn', txt:'A ligação ao OneDrive expirou: toque para voltar a ligar e continuar a guardar as cópias.', a:'od'});
   const np = rows.filter(x => x.r.EST === 'Não apto'); if (np.length) out.push({k:'bad', txt:`Previsão de Não apto: ${np.map(x => x.al.nome.split(' ')[0]).join(', ')}.`, a:'pauta'});
   if (p > 1) { const dn = als.filter(al => { const a = calc(t, p - 1, al).zones.vaivem, b = calc(t, p, al).zones.vaivem; return a != null && b != null && b < a; }); if (dn.length) out.push({k:'warn', txt:`Vaivém: ${dn.length} ${dn.length === 1 ? 'aluno desceu' : 'alunos desceram'} de zona face ao período anterior (${dn.map(a => a.nome.split(' ')[0]).join(', ')}).`, a:'fit'}); }
+  { const ini = (CFG.per[p - 1] || {}).ini, dd = ini ? -diasAte(ini) : 0, fv = v.fit || {}; if ((p === 1 || p === CFG.nper) && dd >= 28 && als.length && !als.some(al => Object.keys(fv[al.id] || {}).length))
+    out.push({k:'warn', txt:`FITescola por fazer no ${perLabel(p, true)}: ainda nenhum aluno tem resultados.`, a:'fit'}); }
+  { const e = empMedia(t); if (e && e.n >= 5 && e.m < 50) out.push({k:'info', txt:`Tempo em atividade: ≈${e.m}% nas últimas ${e.n} aulas. Menos filas e explicações mais curtas aumentam a prática.`}); }
   const sd = als.filter(al => !al.sexo || !temIdade(al)).length; if (sd) out.push({k:'info', txt:`${sd} ${sd === 1 ? 'aluno sem' : 'alunos sem'} sexo ou idade a 31 de dezembro: necessários para as zonas do FITescola.`, a:'alunos'});
   return out;
 }
@@ -4340,6 +4352,7 @@ function vAlunoPage(t, al, split) {
     h += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th class="l">Teste</th><th>Resultado</th><th>Zona</th><th>Zona Saudável</th></tr></thead><tbody>${FIT.map(f => { const z = r.zones[f.k], ref = f.bool ? null : fitRef(f.k, al.sexo, r.age), x = fv[f.k]; return `<tr><td class="l">${esc(f.n)}</td><td>${esc(fitTxt(f, fv))}</td><td>${z != null ? `<span class="zone z${z}">${esc(ZN[z])}</span>` : '—'}</td><td>${ref ? (f.dir > 0 ? '≥ ' : '≤ ') + String(ref.zs).replace('.', ',') : f.bool ? 'Sim' : '—'}</td></tr>`; }).join('')}</tbody></table></div>${!al.sexo || !temIdade(al) ? '<p class="hint">Indique o sexo e a data de nascimento (Editar dados) para calcular as zonas.</p>' : ''}</div>`;
     const pf = pfitHtml(t, al); if (pf) h += pf; else if (foraZS(t, p, al).length && r.apfOn) h += `<div class="card"><b>Fora da Zona Saudável</b> <span class="small muted">${esc(foraZS(t, p, al).map(k => FIT.find(f => f.k === k).n).join(', '))}</span><div class="btn-row" style="margin-top:8px"><button class="btn sm primary" data-a="pfit-new" data-id="${esc(al.id)}">Criar plano individual</button></div></div>`;
     const fe = chFitEvo(t, al); if (fe) h += fig('Ao longo do ano', 'Resultado por período e linha da Zona Saudável', fe);
+    h += mkEvolHtml(t, al);
   } else if (tab === 'ass') {
     h += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th class="l">Período</th><th>Aulas</th><th>Faltas</th><th>Atrasos</th><th>Sem material</th><th>Dispensas</th></tr></thead><tbody>${CFG.per.slice(0, CFG.nper).map((_, i) => { const c = counts(t, i + 1, al.id); return `<tr><td class="l">${perLabel(i + 1)}</td><td>${c.n}</td><td>${c.F}</td><td>${c.A}</td><td>${c.M}</td><td>${c.D}</td></tr>`; }).join('')}</tbody></table></div></div>`;
     const au = aulasOf(t.id).map((a, i) => ({a, n:i + 1})).filter(x => periodOf(x.a.data) === p).reverse();
@@ -4802,6 +4815,7 @@ function paHtml(a) {
     <div class="btn-row"><button class="btn sm" data-a="pa-pick">${UI.paPick ? 'Fechar o banco' : '+ Do banco de exercícios'}</button><button class="btn sm ghost" data-a="pa-free">+ Exercício livre</button>${P.pf.length ? '<button class="btn sm ghost" data-a="pa-cartoes">Cartões de estação</button>' : ''}</div>
     ${UI.paPick ? paPicker(t, a) : ''}</div>
     ${difHtml(t, a)}
+    <div class="pa-p"><div class="pa-ph"><b>Material</b></div><textarea data-in="pa" data-k="mat" rows="1" placeholder="Ex.: 8 bolas de voleibol, rede, cones." aria-label="Material da aula">${esc(P.mat || '')}</textarea>${matSug(a).length ? `<div class="sug">${matSug(a).map(x => `<button data-a="pa-mat" data-t="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>` : ''}</div>
     <div class="pa-p"><div class="pa-ph"><b>Retorno à calma</b><input type="number" min="0" max="30" inputmode="numeric" data-in="pa" data-k="rcm" value="${P.rc.min}" aria-label="Minutos de retorno à calma"> min</div>
     <textarea data-in="pa" data-k="rc" rows="2" placeholder="Ex.: alongamentos e balanço da aula.">${esc(P.rc.txt)}</textarea><div class="sug">${EXRC.map(x => `<button data-a="pa-sug" data-k="rc" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
     <div class="btn-row"><button class="btn sm" data-a="pa-sum">Escrever o sumário a partir do plano</button>${paPrev(t, a) ? '<button class="btn sm ghost" data-a="pa-copy">Copiar o plano da aula anterior</button>' : ''}${turmasAno(t).length && (P.pf.length || P.dif) ? `<button class="btn sm ghost" data-a="pp-aula">Usar noutras turmas do ${anoOf(t)}.º ano</button>` : ''}</div>`;
@@ -4854,8 +4868,8 @@ const _dMat = A['d-mat']; A['d-mat'] = el => { _dMat(el); if (UI.paPick) paRefre
 document.addEventListener('input', e => {
   const el = e.target, k = el.dataset && el.dataset.in; if (!k || !UI.draft) return;
   if (k === 'pa') { const P = paOf(UI.draft), f = el.dataset.k, n = Math.max(0, parseInt(el.value, 10) || 0);
-    if (f === 'aq' || f === 'rc') P[f].txt = el.value; else if (f === 'aqm') P.aq.min = n; else if (f === 'rcm') P.rc.min = n; else if (f === 'dur') P.dur = n || 50;
-    if (f !== 'aq' && f !== 'rc') paTot(); }
+    if (f === 'aq' || f === 'rc') P[f].txt = el.value; else if (f === 'mat') P.mat = el.value; else if (f === 'aqm') P.aq.min = n; else if (f === 'rcm') P.rc.min = n; else if (f === 'dur') P.dur = n || 50;
+    if (f !== 'aq' && f !== 'rc' && f !== 'mat') paTot(); }
   else if (k === 'pa-ex') { const x = paOf(UI.draft).pf[+el.dataset.i]; if (!x) return; if (el.dataset.k === 'min') { x.min = Math.max(0, parseInt(el.value, 10) || 0); paTot(); } else x.nome = el.value; }
 });
 // Atualiza só a barra do tempo, sem tirar o foco do campo.
@@ -5637,9 +5651,9 @@ function vModoAula(t) {
         ${P.aq.txt ? `<div class="ma-p"><span>Aquecimento · ${P.aq.min} min</span><p>${esc(P.aq.txt)}</p></div>` : ''}
         ${(P.pf || []).map(x => `<div class="ma-p"><span>${esc(x.m || '')}${x.lv ? ' · ' + x.lv : ''} · ${x.min} min</span><p><b>${esc(x.nome)}</b>${x.crit ? `<br><span class="small muted">Critérios: ${esc(x.crit)}</span>` : ''}</p></div>`).join('')}
         ${P.dif && P.dif.m ? (() => { const {g} = difGrupos(t, a, P.dif.m); return `<div class="dif">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="dif-g ${AIG[k]}"><b>${DGN[k]} (${g[k].length})</b><div class="dif-n">${g[k].map(al => `<span>${esc(nome2(al.nome))}</span>`).join('')}</div>${ex ? `<p class="small" style="margin:0"><b>${esc(ex.nome)}</b> · ${esc(ex.crit || '')}</p>` : '<p class="small muted" style="margin:0">Tarefa por escolher.</p>'}</div>`; }).join('')}</div>`; })() : ''}
-        ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}</div>`;
+        ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}${P.mat ? `<div class="ma-p ma-mat"><span>Material</span><p>${esc(P.mat)}</p></div>` : ''}</div>`;
     } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty">${ILU.plano}<h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
-    h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button></div>`;
+    h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button><button class="btn ghost" data-a="ma-subst">Aula para um substituto</button></div>`;
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
     const sg = pvSaude(t), sgIds = new Set(sg.map(al => al.id));
@@ -5657,7 +5671,7 @@ function vModoAula(t) {
       <span class="hint">${a.plano ? 'Escrito a partir do plano: pode ajustar.' : ''}</span></div></div>
       <div class="card form"><b>Reflexão (30 segundos)</b>
       <div class="field"><label for="ma-ok">O que resultou?</label><textarea id="ma-ok" data-in="ma-rf" data-k="ok" rows="2">${esc(R.ok || '')}</textarea></div>
-      <div class="field"><span class="lbl">Tempo em atividade motora</span><div class="seg block">${[30, 50, 70, 90].map(x => `<button data-a="ma-act" data-v="${x}" class="${R.act === x ? 'on' : ''}">${x < 90 ? '≈' + x : '≥90'}%</button>`).join('')}</div></div>
+      <div class="field"><span class="lbl">Tempo em atividade motora</span><div class="seg block">${[30, 50, 70, 90].map(x => `<button data-a="ma-act" data-v="${x}" class="${R.act === x ? 'on' : ''}">${x < 90 ? '≈' + x : '≥90'}%</button>`).join('')}</div>${empHtml(t)}</div>
       <div class="field"><label for="ma-mud">O que mudo na próxima aula?</label><textarea id="ma-mud" data-in="ma-rf" data-k="mud" rows="2" placeholder="Aparece no início da próxima aula desta matéria.">${esc(R.mud || '')}</textarea></div></div>
       <div class="btn-row ma-next"><button class="btn" data-a="ma-aval">Avaliar nesta aula (níveis e +/−)</button><button class="btn primary" data-a="ma-sair">Concluir</button></div>`;
   }
@@ -6755,7 +6769,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '548b34b4';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '8af959bc';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -7057,13 +7071,14 @@ function projRender() {
       <div class="pj-bar"><i style="width:${PROJ.dur ? (1 - r / PROJ.dur) * 100 : 0}%"></i></div>
       <div class="btn-row pj-ctl">${[30, 60, 120, 300, 600].map(s => `<button class="btn" data-a="pj-dur" data-s="${s}">${s < 60 ? s + ' s' : s / 60 + ' min'}</button>`).join('')}</div>
       <div class="btn-row pj-ctl"><button class="btn primary big" data-a="pj-go">${PROJ.run ? 'Pausa' : 'Começar'}</button><button class="btn big" data-a="pj-reset">Recomeçar</button></div></div>`; }
+  else if (PROJ.sec === 'rot') corpo = rotHtml();
   else if (PROJ.sec === 'est') { const P = a && a.plano;
     if (P && P.dif && P.dif.m) { const {g} = difGrupos(t, a, P.dif.m); corpo = `<div class="pj-est">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="pj-g ${AIG[k]}"><h2>${esc(ex ? ex.nome : DGN[k])}</h2><p>${esc(ex ? ex.crit || ex.desc || '' : '')}</p><div class="pj-n">${g[k].map(al => `<span>${esc(al.nome.split(' ')[0])}</span>`).join('')}</div></div>`; }).join('')}</div>`; }
     else if (P && (P.pf || []).length) corpo = `<div class="pj-est">${P.pf.map((x, i) => `<div class="pj-g"><h2>${i + 1}. ${esc(x.nome)}</h2><p>${esc(x.crit || '')}</p><p class="pj-min">${x.min} min</p></div>`).join('')}</div>`;
     else corpo = `<p class="pj-vazio">A aula de hoje ainda não tem plano. Prepare-o em Turma › Aulas.</p>`; }
   else { const E = UI.eq || {}, als = t ? alunosOf(t) : [];
     corpo = E.res && E.res.length ? `<div class="pj-est">${E.res.map((ids, i) => `<div class="pj-g e${i % 6}"><h2>Equipa ${i + 1}</h2><div class="pj-n">${ids.map(id => { const al = als.find(x => x.id === id); return al ? `<span>${esc(al.nome.split(' ')[0])}</span>` : ''; }).join('')}</div></div>`).join('')}</div>` : `<p class="pj-vazio">Ainda não há equipas. Faça-as em Ferramentas › Equipas.</p><div class="btn-row" style="justify-content:center"><button class="btn primary big" data-a="pj-eq">Fazer equipas agora</button></div>`; }
-  el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['eq', 'Equipas']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}" class="${PROJ.sec === k ? 'on' : ''}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b">${corpo}</div>`;
+  el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['rot', 'Rotação'], ['eq', 'Equipas']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}" class="${PROJ.sec === k ? 'on' : ''}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b">${corpo}</div>`;
 }
 function projTick() {
   clearInterval(PROJ.tm); if (!PROJ.run) return;
@@ -7085,7 +7100,7 @@ Object.assign(A, {
   'pj-reset': () => { PROJ.run = false; PROJ.rest = PROJ.dur; clearInterval(PROJ.tm); projRender(); },
   'pj-full': () => { const el = $('#proj'); try { document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); } catch (e) {} },
   'pj-eq': () => { UI.eq = Object.assign({n:2, crit:'rand', mix:true, pres:true}, UI.eq || {}); try { eqMake(); } catch (e) { toast('Não foi possível fazer as equipas.', 'bad'); } projRender(); },
-  'pj-sair': () => { PROJ.run = false; clearInterval(PROJ.tm); const el = $('#proj'); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('locked'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
+  'pj-sair': () => { PROJ.run = false; clearInterval(PROJ.tm); ROT.run = false; clearInterval(ROT.tm); const el = $('#proj'); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('locked'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
 });
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'ini-on') { const off = new Set(UI.iniOff || []); el.checked ? off.delete(el.dataset.k) : off.add(el.dataset.k); UI.iniOff = [...off]; saveUI(); render(); } });
 /* ---------- novo ano letivo, programa da escola, caderno de um colega, notas de voz, pesquisa, relatório anual, sem internet ---------- */
@@ -8190,6 +8205,8 @@ function irAtalho(k) {
   const t = turmaDeAgora(); if (!t) return; UI.turma = t.id;
   if (k === 'aula' || k === 'pres') { if (k === 'pres') UI.mstep = 'durante'; maulaAbrir(t, today()); if (k === 'pres') { UI.mstep = 'durante'; render(); } }
   else if (k === 'obs') { render(); obsRapida(); }
+  else if (k === 'crono') { render(); A['cr-open'](); }
+  else if (k === 'equipas') { render(); sheetEquipas(); }
 }
 (function atalho() {
   const k = new URLSearchParams(location.search).get('ir'); if (!k) return;
@@ -11046,6 +11063,87 @@ Object.assign(A, {
   'go-sync': () => { UI.tab = 'defs'; UI.dsec = 'sync'; render(); },
   'go-horario': () => { UI.tab = 'defs'; UI.dsec = 'ano'; render(); }
 });
+/* ---------- No pavilhão e na agenda: rotação de estações, material, aula para substituto, calendário, empenhamento e marcas ---------- */
+
+/* 1. Rotação de estações (Projetar › Rotação): muda sozinha de estação, com apito, ao fim do tempo de cada uma. */
+const ROT = {i:0, rest:null, run:false, t0:0, tm:null, cada:0};
+function rotEstacoes() { const t = turma(), a = t && aulasOf(t.id).filter(x => x.data === today()).pop(); return ((a && a.plano && a.plano.pf) || []).filter(x => (x.nome || '').trim()); }
+const rotDur = x => (ROT.cada || +x.min || 5) * 60;
+const rotRest = () => ROT.run ? Math.max(0, ROT.rest - (Date.now() - ROT.t0) / 1000) : ROT.rest;
+function rotHtml() {
+  const xs = rotEstacoes(); if (!xs.length) return `<p class="pj-vazio">A aula de hoje ainda não tem exercícios no plano. Prepare-o em Turma › Aulas.</p>`;
+  if (ROT.i >= xs.length) ROT.i = 0; const x = xs[ROT.i], nx = xs[(ROT.i + 1) % xs.length]; if (ROT.rest == null) ROT.rest = rotDur(x);
+  const r = Math.ceil(rotRest());
+  return `<div class="pj-rot"><div class="pj-rot-k">Estação ${ROT.i + 1} de ${xs.length}</div><h2>${esc(x.nome)}</h2>${x.crit ? `<p class="pj-rot-c">${esc(x.crit)}</p>` : ''}
+    <div class="pj-num num-t" id="rot-num">${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}</div>
+    <p class="pj-rot-n">A seguir: <b>${esc(nx.nome)}</b></p>
+    <div class="btn-row pj-ctl">${[[0, 'Tempo do plano'], [3, '3 min'], [5, '5 min'], [8, '8 min']].map(([m, n]) => `<button class="btn${ROT.cada === m ? ' primary' : ''}" data-a="rot-cada" data-m="${m}">${n}</button>`).join('')}</div>
+    <div class="btn-row pj-ctl"><button class="btn primary big" data-a="rot-go">${ROT.run ? 'Pausa' : 'Começar'}</button><button class="btn big" data-a="rot-salta">Rodar já</button></div></div>`;
+}
+function rotTick() { clearInterval(ROT.tm); if (!ROT.run) return;
+  ROT.tm = setInterval(() => { const n = $('#rot-num'); if (!n || PROJ.sec !== 'rot') { clearInterval(ROT.tm); ROT.run = false; return; } const r = rotRest();
+    if (r <= 0) { apito(); rotRodar(); return; } const s = Math.ceil(r); n.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 250); }
+function rotRodar() { const xs = rotEstacoes(); if (!xs.length) return; ROT.i = (ROT.i + 1) % xs.length; ROT.rest = rotDur(xs[ROT.i]); ROT.t0 = Date.now(); projRender(); if (ROT.run) rotTick(); }
+Object.assign(A, {
+  'rot-go': () => { if (ROT.run) { ROT.rest = rotRest(); ROT.run = false; } else { ROT.t0 = Date.now(); ROT.run = true; } projRender(); rotTick(); },
+  'rot-salta': () => rotRodar(),
+  'rot-cada': el => { ROT.cada = +el.dataset.m; const xs = rotEstacoes(); if (xs.length) ROT.rest = rotDur(xs[ROT.i % xs.length]); ROT.t0 = Date.now(); projRender(); }
+});
+
+/* 3. Material da aula: sugestões pelas matérias; aparece no modo aula e na página do substituto. */
+const MATSUG = {
+  'Voleibol':['bolas de voleibol', 'rede e postes', 'cones'], 'Basquetebol':['bolas de basquetebol', 'coletes', 'cones'], 'Andebol':['bolas de andebol', 'coletes', 'balizas'],
+  'Futebol':['bolas de futebol', 'coletes', 'balizas pequenas', 'cones'], 'Badminton':['raquetes', 'volantes', 'rede'], 'Ginástica de Solo':['colchões', 'plano inclinado'],
+  'Ginástica de Aparelhos':['colchões', 'minitrampolim', 'plinto', 'reuther'], 'Ginástica Acrobática':['colchões'], 'Atletismo':['cones', 'cronómetro', 'fita métrica'],
+  [ATL_RES]:['cones', 'cronómetro', 'apito'], [ATL_VEL]:['cones', 'cronómetro', 'blocos de partida'], [ATL_ALT]:['fasquia', 'postes de salto', 'colchão de quedas'],
+  'Corfebol':['bolas de corfebol', 'cestos', 'coletes'], 'Ténis de Mesa':['mesas', 'raquetes', 'bolas'], 'Judo':['tatami']
+};
+function matSug(a) { const ja = (a.plano && a.plano.mat || '').toLowerCase(); return [...new Set((a.materias || []).flatMap(m => MATSUG[m] || []))].filter(x => !ja.includes(x)); }
+A['pa-mat'] = el => { const P = paOf(UI.draft); P.mat = ((P.mat || '').trim() ? P.mat.trim().replace(/[,;.]?$/, ', ') : '') + el.dataset.t; paRefresh(); };
+
+/* 4. Aula para um substituto: plano, material, turma com espaço para presenças, saúde e dispensas. */
+function substHtml(t, a) {
+  const P = a.plano || {}, als = alunosOf(t), sg = als.filter(al => (al.saude || '').trim()), dp = als.map(al => ({al, d:dispOn(al, a.data)})).filter(x => x.d && x.d.tipo !== 'Apenas registo');
+  const hora = ((t.horario || []).find(h => +h.d === new Date(a.data + 'T12:00:00').getDay()) || {}).h, es = espOf(t, a.data);
+  return `<section class="rel subst">${docHead('Aula para o professor substituto', `Turma ${t.nome} · ${fmtDate(a.data, {weekday:'long', day:'numeric', month:'long'})}${hora ? ' · ' + hora : ''}`)}
+    ${es ? `<p><b>Espaço:</b> ${esc(es)}</p>` : ''}<p><b>Matérias:</b> ${esc((a.materias || []).join(', ') || '—')}</p>
+    ${P.mat ? `<p><b>Material:</b> ${esc(P.mat)}</p>` : ''}
+    ${sg.length || dp.length ? `<h2>Atenção</h2><ul>${sg.map(al => `<li><b>${esc(al.nome)}:</b> ${esc(al.saude)}</li>`).join('')}${dp.map(x => `<li><b>${esc(x.al.nome)}:</b> ${esc(x.d.tipo)}${x.d.motivo ? ' (' + esc(x.d.motivo) + ')' : ''}</li>`).join('')}</ul>` : ''}
+    <h2>Plano</h2>${P.aq && P.aq.txt ? `<p><b>Aquecimento (${P.aq.min} min):</b> ${esc(P.aq.txt)}</p>` : ''}
+    ${(P.pf || []).length ? `<ol>${P.pf.map(x => `<li><b>${esc(x.nome)}</b> (${x.min} min)${x.crit ? ' — ' + esc(x.crit) : ''}</li>`).join('')}</ol>` : '<p>Sem plano registado: aula de prática livre da matéria, com aquecimento e jogo.</p>'}
+    ${P.rc && P.rc.txt ? `<p><b>Retorno à calma (${P.rc.min} min):</b> ${esc(P.rc.txt)}</p>` : ''}
+    <h2>Turma (marque as faltas)</h2><table class="rel-t"><thead><tr><th>N.º</th><th class="l">Nome</th><th>Falta</th><th class="l">Observações</th></tr></thead><tbody>${als.map(al => `<tr><td>${esc(al.num ?? '')}</td><td class="l">${esc(al.nome)}</td><td>☐</td><td></td></tr>`).join('')}</tbody></table>
+    <p class="rel-s" style="margin-top:12px">Professor da turma: ${esc(CFG.prof || '—')}. Deixe esta folha na sala de EF no fim da aula.</p></section>`;
+}
+A['ma-subst'] = () => { const t = turma(), a = S.aulas[UI.maula]; if (!t || !a) return; printDoc('Aula para o substituto · ' + t.nome, substHtml(t, a)); };
+
+/* 6. Aulas no calendário do telemóvel: ficheiro .ics com todas as aulas do ano (já sem feriados e interrupções). */
+function icsTexto() {
+  const ts = Object.values(S.turmas).filter(t => (t.horario || []).length), pad2 = n => String(n).padStart(2, '0'), agora = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const lin = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Caderno EF//PT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Educação Física'];
+  const fx = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  ts.forEach(t => { for (let p = 1; p <= CFG.nper; p++) slotsReais(t, p).forEach(s => {
+    const [hh, mm] = s.h.split(':').map(Number), fim = hh * 60 + mm + (+t.dur || 50), d = s.d.replace(/-/g, ''), es = espOf(t, s.d);
+    lin.push('BEGIN:VEVENT', `UID:${t.id}-${d}-${s.h.replace(':', '')}@caderno-ef`, `DTSTAMP:${agora}`, `DTSTART:${d}T${pad2(hh)}${pad2(mm)}00`, `DTEND:${d}T${pad2(Math.floor(fim / 60))}${pad2(fim % 60)}00`,
+      `SUMMARY:${fx('EF · ' + t.nome)}`, ...(es ? [`LOCATION:${fx(es)}`] : []), 'END:VEVENT'); }); });
+  lin.push('END:VCALENDAR'); return lin.join('\r\n');
+}
+const icsCard = () => `<div class="sec-h"><h2>Aulas no calendário</h2></div><div class="card"><p class="small" style="margin:0 0 8px">Junta todas as aulas de Educação Física do ano ao calendário do telemóvel (Google, Outlook ou iPhone), já sem feriados nem interrupções letivas. Volte a fazê-lo se mudar o horário.</p><button class="btn" data-a="ics">Descarregar o calendário das aulas</button></div>`;
+A.ics = () => { const txt = icsTexto(), n = (txt.match(/BEGIN:VEVENT/g) || []).length; if (!n) { toast('Defina primeiro o horário das turmas e as datas dos períodos.', 'bad'); return; }
+  saveFile('aulas-educacao-fisica.ics', new Blob([txt], {type:'text/calendar'})); toast(`${n} aulas no ficheiro: abra-o para as juntar ao calendário.`); };
+
+/* 2. Empenhamento motor: média do «tempo em atividade motora» registado no fim das aulas. */
+function empMedia(t, n) { const xs = aulasOf(t.id).filter(a => a.refl && a.refl.act).slice(-(n || 10)).map(a => a.refl.act); return xs.length ? {m:Math.round(xs.reduce((s, x) => s + x, 0) / xs.length), n:xs.length} : null; }
+function empHtml(t) { const e = empMedia(t); if (!e) return ''; return `<p class="small muted emp-m" style="margin:6px 0 0">Média ${e.n < 10 ? 'das ' + e.n : 'das últimas 10'} ${e.n === 1 ? 'aula' : 'aulas'}: ≈${e.m}% do tempo em atividade${e.m < 50 ? ' — menos de metade: menos filas e explicações mais curtas ajudam.' : '.'}</p>`; }
+
+/* 8. Marcas do atletismo ao longo do ano: nota de cada marca por período (0–20), com a linha do 10. */
+function mkEvolHtml(t, al) {
+  return MKM.map(m => { const ps = CFG.per.slice(0, CFG.nper).map((_, i) => { const l = mkLista(avalOf(t.id, i + 1), al.id, m); return l.length ? mkValor(m, l) : null; });
+    if (ps.filter(x => x != null).length < 1) return '';
+    const ser = [{name:MK[m].nome, color:'var(--v1)', vals:ps.map(x => x == null ? null : Math.max(0, Math.min(20, mkNota(m, x, al))))}];
+    return fig(`${m} · ${MK[m].nome}`, ps.map((x, i) => x == null ? null : `${perLabel(i + 1)}: ${mkFmt(m, x)}`).filter(Boolean).join(' · ') + ' (nota 0–20)', chLine(CFG.per.slice(0, CFG.nper).map((_, i) => perLabel(i + 1)), ser, {h:160, label:'Marcas de ' + MK[m].nome}));
+  }).join('');
+}
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
 // Medido num telemóvel lento simulado: no Início, as idades e o cálculo das notas (o mesmo aluno calculado várias vezes
 // no mesmo desenho) estavam entre o que mais pesava. (As datas ficaram mais leves em 01-utils.js.)

@@ -179,13 +179,14 @@ function projRender() {
       <div class="pj-bar"><i style="width:${PROJ.dur ? (1 - r / PROJ.dur) * 100 : 0}%"></i></div>
       <div class="btn-row pj-ctl">${[30, 60, 120, 300, 600].map(s => `<button class="btn" data-a="pj-dur" data-s="${s}">${s < 60 ? s + ' s' : s / 60 + ' min'}</button>`).join('')}</div>
       <div class="btn-row pj-ctl"><button class="btn primary big" data-a="pj-go">${PROJ.run ? 'Pausa' : 'Começar'}</button><button class="btn big" data-a="pj-reset">Recomeçar</button></div></div>`; }
+  else if (PROJ.sec === 'rot') corpo = rotHtml();
   else if (PROJ.sec === 'est') { const P = a && a.plano;
     if (P && P.dif && P.dif.m) { const {g} = difGrupos(t, a, P.dif.m); corpo = `<div class="pj-est">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="pj-g ${AIG[k]}"><h2>${esc(ex ? ex.nome : DGN[k])}</h2><p>${esc(ex ? ex.crit || ex.desc || '' : '')}</p><div class="pj-n">${g[k].map(al => `<span>${esc(al.nome.split(' ')[0])}</span>`).join('')}</div></div>`; }).join('')}</div>`; }
     else if (P && (P.pf || []).length) corpo = `<div class="pj-est">${P.pf.map((x, i) => `<div class="pj-g"><h2>${i + 1}. ${esc(x.nome)}</h2><p>${esc(x.crit || '')}</p><p class="pj-min">${x.min} min</p></div>`).join('')}</div>`;
     else corpo = `<p class="pj-vazio">A aula de hoje ainda não tem plano. Prepare-o em Turma › Aulas.</p>`; }
   else { const E = UI.eq || {}, als = t ? alunosOf(t) : [];
     corpo = E.res && E.res.length ? `<div class="pj-est">${E.res.map((ids, i) => `<div class="pj-g e${i % 6}"><h2>Equipa ${i + 1}</h2><div class="pj-n">${ids.map(id => { const al = als.find(x => x.id === id); return al ? `<span>${esc(al.nome.split(' ')[0])}</span>` : ''; }).join('')}</div></div>`).join('')}</div>` : `<p class="pj-vazio">Ainda não há equipas. Faça-as em Ferramentas › Equipas.</p><div class="btn-row" style="justify-content:center"><button class="btn primary big" data-a="pj-eq">Fazer equipas agora</button></div>`; }
-  el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['eq', 'Equipas']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}" class="${PROJ.sec === k ? 'on' : ''}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b">${corpo}</div>`;
+  el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['rot', 'Rotação'], ['eq', 'Equipas']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}" class="${PROJ.sec === k ? 'on' : ''}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b">${corpo}</div>`;
 }
 function projTick() {
   clearInterval(PROJ.tm); if (!PROJ.run) return;
@@ -207,6 +208,6 @@ Object.assign(A, {
   'pj-reset': () => { PROJ.run = false; PROJ.rest = PROJ.dur; clearInterval(PROJ.tm); projRender(); },
   'pj-full': () => { const el = $('#proj'); try { document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); } catch (e) {} },
   'pj-eq': () => { UI.eq = Object.assign({n:2, crit:'rand', mix:true, pres:true}, UI.eq || {}); try { eqMake(); } catch (e) { toast('Não foi possível fazer as equipas.', 'bad'); } projRender(); },
-  'pj-sair': () => { PROJ.run = false; clearInterval(PROJ.tm); const el = $('#proj'); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('locked'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
+  'pj-sair': () => { PROJ.run = false; clearInterval(PROJ.tm); ROT.run = false; clearInterval(ROT.tm); const el = $('#proj'); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('locked'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
 });
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'ini-on') { const off = new Set(UI.iniOff || []); el.checked ? off.delete(el.dataset.k) : off.add(el.dataset.k); UI.iniOff = [...off]; saveUI(); render(); } });

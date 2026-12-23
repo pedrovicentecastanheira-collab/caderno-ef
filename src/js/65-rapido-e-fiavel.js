@@ -6,6 +6,8 @@ function irAtalho(k) {
   const t = turmaDeAgora(); if (!t) return; UI.turma = t.id;
   if (k === 'aula' || k === 'pres') { if (k === 'pres') UI.mstep = 'durante'; maulaAbrir(t, today()); if (k === 'pres') { UI.mstep = 'durante'; render(); } }
   else if (k === 'obs') { render(); obsRapida(); }
+  else if (k === 'crono') { render(); A['cr-open'](); }
+  else if (k === 'equipas') { render(); sheetEquipas(); }
 }
 (function atalho() {
   const k = new URLSearchParams(location.search).get('ir'); if (!k) return;

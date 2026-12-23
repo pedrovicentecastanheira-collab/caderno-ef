@@ -1969,3 +1969,39 @@ test('primeiros passos no Início: lista com o passo seguinte e «Já sei»', as
   await page.click('.passos [data-a="passos-off"]');
   await expect(page.locator('.passos')).toHaveCount(0);
 });
+
+test('rotação de estações: projeta a estação, conta o tempo e roda sozinha', async ({page}) => {
+  await demo(page);
+  await page.evaluate(() => { const t = turma(), a = {id:'a-rot', turmaId:t.id, data:today(), materias:['Voleibol'], presencas:{}, plano:{dur:50, aq:{txt:'', min:10}, pf:[{nome:'Passe', min:2, crit:'Bola alta'}, {nome:'Serviço', min:2, crit:''}], rc:{txt:'', min:5}}}; S.aulas[a.id] = a; projAbrir('rot'); });
+  await expect(page.locator('#proj .pj-rot h2')).toHaveText('Passe');
+  await expect(page.locator('#proj .pj-rot-n')).toContainText('Serviço');
+  await page.click('#proj [data-a="rot-go"]');
+  await page.clock.runFor(121000);
+  await expect(page.locator('#proj .pj-rot h2')).toHaveText('Serviço');
+  await page.click('#proj [data-a="pj-sair"]');
+});
+
+test('material da aula, aula para substituto e calendário das aulas', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(), a = clone(aulasOf(t.id)[0]); a.materias = ['Voleibol']; a.plano = {dur:50, aq:{txt:'Corrida', min:10}, pf:[{nome:'Passe', min:20, crit:'Bola alta'}], rc:{txt:'', min:5}, mat:'rede'};
+    UI.draft = a; t.horario = [{d:3, h:'09:45'}]; return {sug:matSug(a), subst:substHtml(t, a), ics:icsTexto()}; });
+  expect(r.sug).toContain('bolas de voleibol');
+  expect(r.subst).toContain('Aula para o professor substituto'); expect(r.subst).toContain('Material:'); expect(r.subst).toContain('Passe');
+  expect(r.ics).toContain('BEGIN:VCALENDAR'); expect(r.ics).toMatch(/BEGIN:VEVENT[\s\S]*DTSTART:\d{8}T\d{6}/);
+  expect(r.ics).not.toContain('DTSTART:20261225');
+});
+
+test('empenhamento motor: média das aulas e aviso abaixo de metade', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(); aulasOf(t.id).slice(0, 6).forEach(a => { a.refl = {act:30}; }); return {e:empMedia(t), al:alertsOf(t, UI.p).map(x => x.txt).join(' | '), h:empHtml(t)}; });
+  expect(r.e.m).toBe(30); expect(r.al).toContain('Tempo em atividade: ≈30%'); expect(r.h).toContain('menos de metade');
+});
+
+test('FITescola por fazer e evolução das marcas na ficha do aluno', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(), v = avalOf(t.id, 1); v.fit = {}; const al = alunosOf(t)[0];
+    mkGuardar(avalOf(t.id, 1), al.id, ATL_RES, [640]); mkGuardar(avalOf(t.id, 2), al.id, ATL_RES, [610]);
+    return {al:alertsOf(t, 1).map(x => x.txt).join(' | '), mk:mkEvolHtml(t, al)}; });
+  expect(r.al).toContain('FITescola por fazer');
+  expect(r.mk).toContain('2500 m'); expect(r.mk).toContain('10:10');
+});
