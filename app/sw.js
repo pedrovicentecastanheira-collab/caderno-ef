@@ -1,9 +1,9 @@
 // Caderno EF — service worker: funciona sem internet.
-const VERSAO = 'caderno-ef-cfa690bf';
+const VERSAO = 'caderno-ef-aea60069';
 // Bibliotecas externas guardadas logo à instalação, para funcionar sem internet desde o primeiro dia.
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'];
 // O código da app (o nome leva a versão; o build atualiza esta linha).
-const APPJS = './app.js?v=cfa690bf';
+const APPJS = './app.js?v=aea60069';
 const BASE = ['./', './index.html', APPJS, './manifest.webmanifest', './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/apple-touch-icon-v2.png'];
 
 self.addEventListener('install', e => {

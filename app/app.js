@@ -4815,7 +4815,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'cfa690bf';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'aea60069';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -8890,12 +8890,17 @@ function vMapaInst(t) {
 
 /* importar: escolher o professor e associar as turmas */
 let MPI = null;
+// matérias dos exteriores, indicadas pelo professor; a lista anterior (provisória) é substituída onde ainda não foi mexida
+const MAPA_EXT = ['Futebol', 'Corrida de Velocidade', 'Andebol', 'Basquetebol', 'Corrida de Resistência'];
+const MAPA_EXT_ANTES = ['Futebol', 'Andebol', 'Basquetebol', 'Voleibol', 'Corrida de Resistência', 'Corrida de Velocidade', 'Orientação', 'Ultimate Frisbee', 'Rugby T1'];
+const mesma = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+function mapaMatsPorOmissao(e, l) { return !l || !l.length || mesma(l, MAPA_EXT_ANTES) || mesma(l, ESPM0[e]); }
 function mapaMatsPadrao(e) {
   const G = ['Ginástica de Solo', 'Ginástica de Aparelhos (Trampolins)', 'Ginástica Acrobática'];
   if (/^gin[aá]sio$/i.test(e)) return G.slice();
   if (/^c\s*2$/i.test(e)) return ['Voleibol', 'Salto em Altura', ...G];
   if (/^c\s*34$/i.test(e)) return ['Voleibol', 'Salto em Altura', 'Badminton'];
-  if (/^exterior/i.test(e)) return ['Futebol', 'Andebol', 'Basquetebol', 'Voleibol', 'Corrida de Resistência', 'Corrida de Velocidade', 'Orientação', 'Ultimate Frisbee', 'Rugby T1'];
+  if (/^exterior/i.test(e)) return MAPA_EXT.slice();
   if (/^judo/i.test(e)) return ['Luta', 'Judo', 'Ginástica de Solo', 'Ginástica Acrobática', 'Dança'];
   if (/^piscina/i.test(e)) return ['Natação'];
   if (/^c\s*\d+/i.test(e)) return ESPM0['Pavilhão'].slice();
@@ -8929,7 +8934,7 @@ function mapaAplicar() {
   const esps = [...new Set(Object.values(D.periodos).flatMap(x => Object.values(x.rot).flat()))].filter(Boolean);
   if (Object.values(S.turmas).some(t => ((t.mapaTroca || {})[2] || {}).Judo === 'Exterior') && !esps.includes('Exterior')) esps.push('Exterior');
   esps.forEach(e => { if (!E.lista.includes(e)) E.lista.push(e); const pad = mapaMatsPadrao(e);
-    if (pad.length && (!E.mats[e] || !E.mats[e].length || (e === 'Ginásio' && JSON.stringify(E.mats[e]) === JSON.stringify(ESPM0['Ginásio'])))) E.mats[e] = pad; });
+    if (pad.length && mapaMatsPorOmissao(e, E.mats[e])) E.mats[e] = pad; });
   Store.save('cfg', CFG); closeSheet(); render(); toast(`Mapa aplicado a ${n} ${n === 1 ? 'turma' : 'turmas'}.`);
 }
 function mapaFicheiro(file) {
@@ -8953,6 +8958,13 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
   else if (k === 'mp-troca') { const t = turma(), p = UI.p, v = el.value.replace(/^Vou para: /, ''); t.mapaTroca = t.mapaTroca || {}; t.mapaTroca[p] = t.mapaTroca[p] || {}; if (v) t.mapaTroca[p][el.dataset.e] = v; else delete t.mapaTroca[p][el.dataset.e]; Store.save('turmas', t); render(); }
   else if (k === 'mp-mat') { const t = turma(), p = UI.p; t.espPlano = t.espPlano || {}; t.espPlano[p] = t.espPlano[p] || {}; if (el.value) t.espPlano[p][el.dataset.e] = el.value; else delete t.espPlano[p][el.dataset.e]; Store.save('turmas', t); render(); }
 });
+
+// quem já importou o mapa com a lista provisória dos exteriores passa a ter a lista nova (só se não a tiver mudado)
+(function mapaExtAtualizar() { if (!CFG || !S || !S.turmas) { setTimeout(mapaExtAtualizar, 400); return; }
+  if (!Object.values(S.turmas).some(t => t.mapa) || !CFG.esp) return; const E = CFG.esp; let mud = false;
+  E.lista.filter(e => /^exterior/i.test(e)).forEach(e => { if (mapaMatsPorOmissao(e, E.mats[e]) && !mesma(E.mats[e], MAPA_EXT)) { E.mats[e] = MAPA_EXT.slice(); mud = true; } });
+  if (mud) Store.save('cfg', CFG);
+})();
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
 // Medido num telemóvel lento simulado: no Início, as idades e o cálculo das notas (o mesmo aluno calculado várias vezes
 // no mesmo desenho) estavam entre o que mais pesava. (As datas ficaram mais leves em 01-utils.js.)

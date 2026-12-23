@@ -1817,6 +1817,7 @@ test('mapa de ocupação das instalações: importar, instalação de cada tempo
   expect(r).toMatchObject({s1:'C2 → Ginásio', s2:'Ginásio → Exterior 1', s4:'C2 → Ginásio', ter1:'Exterior 1', hor:[{d:1, h:'08:00'}, {d:2, h:'10:00'}], troca:{2:{Judo:'Exterior'}}});
   expect(r.p2s3).toBe('Exterior → C2');   // 3.ª semana do 2.º período: Judo → Exterior
   expect(r.mats).toContain('Salto em Altura');
+  expect(await page.evaluate(() => [espCfg().mats['Exterior 1'], espCfg().mats.Exterior])).toEqual([['Futebol', 'Corrida de Velocidade', 'Andebol', 'Basquetebol', 'Corrida de Resistência'], ['Futebol', 'Corrida de Velocidade', 'Andebol', 'Basquetebol', 'Corrida de Resistência']]);
   // plano por instalação no 1.º período
   await page.evaluate(() => { UI.p = 1; UI.tab = 'turma'; UI.tsub = 'planear'; UI.plv = 'esp'; render(); });
   await page.selectOption('[data-in="mp-mat"][data-e="C2"]', 'Voleibol');
