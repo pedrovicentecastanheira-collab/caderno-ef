@@ -55,7 +55,7 @@ function vRubricas(t) {
   const v = avalOf(t.id, UI.p), us = (v.rubUse || []).filter(id => rubById(id));
   if (!us.includes(UI.rubSel)) UI.rubSel = us[0] || null;
   let h = `<div class="chips">${us.map(id => `<button class="chip ${id === UI.rubSel ? 'on' : ''}" data-a="rb-sel" data-id="${esc(id)}">${esc(rubById(id).nome)}</button>`).join('')}<button class="chip add" data-a="rb-usar">+ Usar rúbrica</button><button class="chip" data-a="rb-lib">Biblioteca</button></div>`;
-  if (!UI.rubSel) return h + `<div class="card empty">${ART}<h3>Sem rúbricas neste período</h3><p>Para trabalhos, apresentações, coreografias… Use um modelo ou crie o seu.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
+  if (!UI.rubSel) return h + `<div class="card empty">${ILU.rubricas}<h3>Sem rúbricas neste período</h3><p>Para trabalhos, apresentações, coreografias… Use um modelo ou crie o seu.</p><button class="btn primary" data-a="rb-usar">Escolher uma rúbrica</button></div>`;
   const R = rubById(UI.rubSel), als = alunosOf(t), con = v.rubCon === R.id, AB = nivAbrs(R);
   h += `<div class="rb-bar"><button class="btn sm" data-a="rb-ver">Ver descritores</button><button class="btn sm" data-a="rb-print">Imprimir</button><label class="cli small"><input type="checkbox" data-in="rb-con"${con ? ' checked' : ''}> Conta como nota de Conhecimentos</label><span class="sp"></span><button class="btn sm danger" data-a="rb-tirar">Retirar deste período</button></div>`;
   if (con) h += `<p class="hint" style="margin:0">Substitui a nota de Conhecimentos.</p>`;

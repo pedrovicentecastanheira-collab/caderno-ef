@@ -1,7 +1,7 @@
 /* ---------- gráficos da turma (Pauta → Gráficos) ---------- */
 function vGraficos(t) {
   const p = UI.p, als = alunosOf(t), rows = als.map(al => ({al, r:calc(t, p, al)})), ms = matsOf(t, p), v = avalOf(t.id, p);
-  if (!als.length) return `<div class="card empty">${ART}<h3>Sem alunos</h3></div>`;
+  if (!als.length) return `<div class="card empty">${ILU.graficos}<h3>Sem alunos</h3></div>`;
   let h = '';
   // 1. Classificações
   if (t.ciclo === 'S') {

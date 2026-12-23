@@ -38,7 +38,7 @@ function vModoAula(t) {
         ${(P.pf || []).map(x => `<div class="ma-p"><span>${esc(x.m || '')}${x.lv ? ' · ' + x.lv : ''} · ${x.min} min</span><p><b>${esc(x.nome)}</b>${x.crit ? `<br><span class="small muted">Critérios: ${esc(x.crit)}</span>` : ''}</p></div>`).join('')}
         ${P.dif && P.dif.m ? (() => { const {g} = difGrupos(t, a, P.dif.m); return `<div class="dif">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="dif-g ${AIG[k]}"><b>${DGN[k]} (${g[k].length})</b><div class="dif-n">${g[k].map(al => `<span>${esc(nome2(al.nome))}</span>`).join('')}</div>${ex ? `<p class="small" style="margin:0"><b>${esc(ex.nome)}</b> · ${esc(ex.crit || '')}</p>` : '<p class="small muted" style="margin:0">Tarefa por escolher.</p>'}</div>`; }).join('')}</div>`; })() : ''}
         ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}</div>`;
-    } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty"><h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
+    } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty">${ILU.plano}<h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
     h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button></div>`;
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);

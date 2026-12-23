@@ -86,7 +86,7 @@ function vAulas(t) {
   if (Store.local && all.length >= 3) { const lb = lastBackup(); const days = lb ? (new Date(today()) - new Date(lb)) / 864e5 : 999; if (days > 7 && !odOn() && !(typeof gdOn === 'function' && gdOn())) h += `<div class="note warn">${lb ? 'A última cópia fora deste aparelho tem mais de uma semana.' : 'Ainda não fez nenhuma cópia fora deste aparelho.'} Se o caderno for apagado, perde os dados. <button class="link" data-a="sync-env">Enviar cópia agora</button> · <button class="link" data-a="dsec-go" data-k="sync">Guardar sozinho no Google Drive</button></div>`; }
   h += `<div class="sec-h"><h2>Aulas · ${perLabel(UI.p, true)}</h2><span class="muted small num-t">${list.length} ${list.length === 1 ? 'aula' : 'aulas'} · <button class="link" data-a="sum-open">Copiar sumários</button>${(() => { const n = aulasEmFalta(t).length; return n ? ` · <button class="link" data-a="af-open">${n} por registar</button>` : ''; })()}</span></div>`;
   if (!nAl) h += `<div class="note warn">Esta turma ainda não tem alunos. Adicione-os no separador Alunos para registar presenças.</div>`;
-  if (!list.length) h += `<div class="card empty">${ART}<h3>Sem aulas neste período</h3><p>Registe a primeira aula: data, matérias, sumário e presenças, tudo no mesmo ecrã.</p></div>`;
+  if (!list.length) h += `<div class="card empty">${ILU.aulas}<h3>Sem aulas neste período</h3><p>Registe a primeira aula: data, matérias, sumário e presenças, tudo no mesmo ecrã.</p></div>`;
   list.forEach(a => {
     const c = {F:0, A:0, M:0, D:0}; Object.values(a.presencas || {}).forEach(s => { if (s in c) c[s]++; });
     h += `<button class="card" data-a="aula-edit" data-id="${esc(a.id)}">
@@ -103,7 +103,7 @@ function vAlunos(t) {
   const als = alunosOf(t);
   let h = `<div class="stack"><div class="btn-row"><button class="btn primary" data-a="xls-import">Importar Excel</button><button class="btn" data-a="fotos-import">Fotografias</button><button class="btn" data-a="aluno-new">+ Aluno</button><button class="btn" data-a="alunos-paste">Colar lista</button></div>`;
   h += `<div class="sec-h"><h2>${esc(t.nome)}</h2><span class="muted small">${esc(CICLOS[t.ciclo])} · ${als.length} alunos</span></div>`;
-  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Importe a lista do Excel do programa da escola (GIAE, Inovar…).</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
+  if (!als.length) return h + `<div class="card empty">${ILU.alunos}<h3>Sem alunos</h3><p>Importe a lista do Excel do programa da escola (GIAE, Inovar…).</p><button class="link" data-a="xls-model">Descarregar modelo de Excel</button></div></div>`;
   h += '<div class="list">';
   als.forEach(al => {
     const c = counts(t, UI.p, al.id); const age = idadeDe(al);
@@ -116,7 +116,7 @@ function vAlunos(t) {
 function vAvaliar(t) {
   const als = alunosOf(t);
   let h = `<div class="stack">${UI.avMode === 'dominio' ? gToolbar(false) : ''}`;
-  if (!als.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>Adicione alunos à turma para começar a avaliar.</p></div></div>`;
+  if (!als.length) return h + `<div class="card empty">${ILU.alunos}<h3>Sem alunos</h3><p>Adicione alunos à turma para começar a avaliar.</p></div></div>`;
   if (UI.avMode !== 'dominio') return h + vGrelha(t) + '</div>';
   h += `<div class="seg block" role="group" aria-label="Domínio">` +
     [['mat','Matérias'],['fit','FITescola'],['con','Conhec.'],['av','Atitudes']].map(([k, n]) => `<button data-a="avtab" data-k="${k}" class="${UI.avTab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>';
@@ -125,7 +125,7 @@ function vAvaliar(t) {
     const ms = matsOf(t, UI.p);
     if (!ms.includes(UI.mat)) UI.mat = ms[0] || null;
     h += `<div class="chips">${ms.map(m => `<button class="chip ${m === UI.mat ? 'on' : ''}" data-a="mat-sel" data-m="${esc(m)}">${esc(m)}</button>`).join('')}<button class="chip add" data-a="mat-add">+ Matéria</button></div>`;
-    if (!UI.mat) return h + `<div class="card empty">${ART}<h3>Sem matérias neste período</h3><p>As matérias entram aqui automaticamente quando as indica nas aulas. Também pode adicionar uma diretamente.</p></div></div>`;
+    if (!UI.mat) return h + `<div class="card empty">${ILU.materias}<h3>Sem matérias neste período</h3><p>As matérias entram aqui automaticamente quando as indica nas aulas. Também pode adicionar uma diretamente.</p></div></div>`;
     h += descHtml(t.ciclo, UI.mat);
     h += '<div class="list">';
     als.forEach(al => {

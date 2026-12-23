@@ -1837,3 +1837,12 @@ test('mapa de ocupação das instalações: importar, instalação de cada tempo
   await page.locator('[data-in="mp-troca"][data-e="Exterior 1"]').selectOption({label:'Vou para: Ginásio'});
   expect(await page.evaluate(() => espOf(S.turmas.ta, somaDias(segunda(CFG.per[0].ini), 1)))).toBe('Ginásio');
 });
+
+test('ecrãs vazios com ilustração própria', async ({page}) => {
+  await page.goto('/'); await page.waitForFunction(() => typeof CFG !== 'undefined' && CFG);
+  await page.evaluate(() => { S.turmas.tv = {id:'tv', nome:'7.º V', ciclo:'3', ano:7, alunos:[]}; UI.turma = 'tv'; CFG.simples = false; UI.tab = 'turma'; UI.tsub = 'alunos'; render(); });
+  await expect(page.locator('.card.empty svg[data-ilu="alunos"]')).toBeVisible();
+  await page.evaluate(() => { UI.tsub = 'aulas'; render(); });
+  await expect(page.locator('.card.empty svg[data-ilu]')).toHaveCount(await page.locator('.card.empty').count());
+  expect(await page.evaluate(() => Object.keys(ILU).length)).toBe(9);
+});
