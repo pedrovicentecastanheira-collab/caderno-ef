@@ -62,7 +62,7 @@ function vEvolAluno(t, al) {
 { const _g = vGraficos; vGraficos = function (t) { return vEvolTurma(t) + _g(t); }; }
 
 /* entradas: Documentos e barra da pauta */
-{ const _vd = vDocs; vDocs = function (t) { return _vd(t).replace('<div class="docs">', `<div class="docs"><button class="card doc" data-a="ata-open"><b>Resumo para a ata</b><span class="hint">Alunos em risco, destaques e uma frase por aluno, pronto a colar.</span></button><button class="card doc" data-a="com-open"><b>Comentários da pauta</b><span class="hint">Uma frase por aluno, sugerida e editável.</span></button>`); }; }
+// (cartões em vDocs, 28-documentos-imprimiveis.js)
 Object.assign(A, {
   'ata-open': () => sheetAta(),
   'ata-copy': () => copiarTxt($('#sh-txt').value, 'Resumo copiado: cole na ata.'),

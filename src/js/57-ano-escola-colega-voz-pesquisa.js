@@ -97,8 +97,8 @@ async function escExportar() {
 /* C. Ver o caderno de um colega (só leitura) */
 let CONS = null;
 async function consultaAbrir(file) {
-  let d; try { d = JSON.parse(await copiaDecifrar(await file.text())); } catch (e) { if (e && e.message !== 'cancelado') toast('Este ficheiro não é uma cópia do Caderno EF (ou a palavra-passe está errada).', 'bad'); return; }
-  if (!d || d.app !== 'Caderno EF' || !d.turmas || !Object.keys(d.turmas).length) { toast('Este ficheiro não tem turmas do Caderno EF.', 'bad'); return; }
+  const d = await lerCopia(file); if (!d) return;
+  if (!d.turmas || !Object.keys(d.turmas).length) { toast('Este ficheiro não tem turmas do Caderno EF.', 'bad'); return; }
   { const e = validarCopia(d); if (e.length) { toast('Não foi possível abrir: ' + e.slice(0, 2).join('; ') + '.', 'bad'); return; } }
   Store.flush(); migrate(d);
   CONS = {S:Object.fromEntries(['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist'].map(k => [k, S[k]])), CFG, UI:{turma:UI.turma, p:UI.p, tab:UI.tab}, quem:(d.cfg && d.cfg.geral && d.cfg.geral.prof) || d.autor || file.name.replace(/\.json$/i, '')};
@@ -210,15 +210,7 @@ function relAnualHtml(t) {
 window.addEventListener('online', () => { document.body.classList.remove('offline'); toast('Voltou a haver internet.'); });
 window.addEventListener('offline', () => { document.body.classList.add('offline'); toast('Sem internet: pode continuar a trabalhar, tudo fica guardado neste aparelho.'); });
 
-const _vDocs57 = vDocs;
-vDocs = function (t) {
-  const extra = [['doc-anual', 'Relatório anual da turma', 'Classificações dos três períodos, evolução da turma, níveis por matéria, aptidão física e assiduidade, num só documento para o departamento.'],
-    ['doc-anual-todas', 'Relatório anual de todas as turmas', 'O mesmo relatório, uma turma por página.'],
-    ['doc-dipl', 'Diplomas de unidade', 'Um diploma por aluno que concluiu um nível numa matéria, com o selo e o nome, para entregar no fim da unidade.'],
-    ['ee-open', 'Exportar para o programa da escola', 'Classificações e faltas em CSV ou Excel, com as colunas pela ordem que o programa da escola pede.'],
-    ['col-open', 'Ver o caderno de um colega', 'Abre a cópia que um colega lhe enviou, só para consulta (substituições, conselhos de turma). Nada se mistura com o seu caderno.']];
-  return _vDocs57(t).replace(/(<button class="card doc" data-a="auto-first">[\s\S]*?<\/button>)/, `$1${extra.map(([a, n, d]) => `<button class="card doc" data-a="${a}"><b>${n}</b><span class="hint">${d}</span></button>`).join('')}`);
-};
+// (os cartões deste módulo estão na lista de vDocs, em 28-documentos-imprimiveis.js)
 
 Object.assign(A, {
   'na-open': () => sheetNovoAno(true),

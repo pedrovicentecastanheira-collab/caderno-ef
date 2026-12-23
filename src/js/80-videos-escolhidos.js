@@ -48,16 +48,7 @@ const VB = {
     [/aviao|equilibr/, 'dIahvwyY_cY|Avião e Y', '0sPOu_aOkBI|Avião'],
     [/flexibil|ponte/, 'Ettt0nxNIdY|Ponte em 4 passos', 'UI7r2j3nwUk|Ponte'],
     [null, 'bFvcjv0Mmqw|Ginástica de Solo - rolamentos', 'gfRgQGqXBQc|Movimentos básicos da ginástica', 'iUC7g2ddg28|Ginástica de solo']],
-  'Ginástica de Aparelhos (Trampolins)': [
-    [/salto de eixo|entrada de eixo/, 'c7OXD-kOWtg|Salto ao eixo no boque', '8WB1HZXQ3sY|Salto ao eixo no plinto transversal'],
-    [/entre maos/, 'R73IAzI_wg8|Salto entre mãos', 'Ue7drx59N-0|Ginástica de aparelhos: Plinto'],
-    [/engrupado/, 'hYWwGwYF4cU|Salto engrupado no minitrampolim', '4oMBA7gI4Vs|Minitrampolim'],
-    [/pirueta/, 'RglR1yOo0Ak|Salto meia pirueta no minitrampolim', 'h2dXSbDqKLE|Salto em extensão no minitrampolim'],
-    [/corrida de balanco|saltos de impulsao|carpa|mortal|salto em extensao/, 'h2dXSbDqKLE|Salto em extensão no minitrampolim', 'hYWwGwYF4cU|Salto engrupado', '4oMBA7gI4Vs|Minitrampolim'],
-    [/marcha|meia-volta|meia volta|trave|aviao|saltos com rece|roda/, 'GM7KWK386gU|Trave de equilíbrio', 'aSUU0Y_U06M|Trave - elementos básicos'],
-    [/barra|subida|bascula|banzos|balanc|volta de barriga/, '3vAu_EhDFZk|Barra - exercícios de progressão', 'o-8i4UYEuxI|Barra fixa - educativos'],
-    [/plinto|cambalhota/, 'Ue7drx59N-0|Ginástica de aparelhos: Plinto', 'prK3kCCbmGk|Rolamentos e saltos sobre o plinto'],
-    [null, '8F9wMmsguWs|Ginástica de aparelhos (boque, plinto e minitrampolim)', 'szhrLBLOyeQ|Saltos básicos da ginástica']],
+  // Trampolins: ver VB[TRAMP] em 82-trampolins-e-atletismo.js
   'Atletismo': [
     [/barreira|obstacul/, '09kowPo6gOQ|Corridas com barreiras - técnica', 'OPhYsqAhJ7A|Iniciação à corrida com barreiras', '_prOjZepo10|Barreiras para crianças'],
     [/estafeta|testemunho/, '6s2cR_8xd3k|Estafetas: técnicas de passagem do testemunho', 'bi5afO8LW7g|A estafeta', 'gKsqW77TcoQ|Passagem do testemunho'],

@@ -72,7 +72,7 @@ function saudeCard(t, al) {
 // na aula: alerta de saúde, botão de ocorrências e marca nos alunos com restrições
 // (o alerta de saúde, o botão «Ocorrência» e a marca nos alunos estão no próprio modo aula, em 46-modo-aula.js)
 // Relatórios › Documentos: ocorrências da turma
-{ const _vd = vDocs; vDocs = function (t) { return _vd(t).replace(/(<button class="card doc" data-a="da-open">[\s\S]*?<\/button>)/, `$1<button class="card doc" data-a="oc-open"><b>Segurança e ocorrências</b><span class="hint">Restrições de saúde, ocorrências (lesões, mal-estar, comportamento) e material emprestado.</span></button>`); }; }
+// (cartões em vDocs, 28-documentos-imprimiveis.js)
 
 /* 2. Banco de tarefas com vídeo: na Demonstração, as tarefas de cada nível também têm vídeo */
 // O vídeo de uma tarefa guarda-se como os das competências, com a chave «matéria|ex:id».

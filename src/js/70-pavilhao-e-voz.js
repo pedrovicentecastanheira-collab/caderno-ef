@@ -38,13 +38,8 @@ function pvRender() {
     <main class="pv-b">${corpo}</main>
     <nav class="pv-nav">${[['pres', 'Presenças', '✓'], ['obs', 'Observar', '◎'], ['voz', 'Voz', '🎙'], ['crono', 'Tempo', '⏱'], ['oc', 'Ocorrência', '!']].map(([k, n, i]) => `<button data-a="pv-sec" data-k="${k}" class="${PV.sec === k ? 'on' : ''}" aria-current="${PV.sec === k}"><i aria-hidden="true">${i}</i>${n}</button>`).join('')}</nav>`;
 }
-function pvRest() { return PV.cr.run ? Math.max(0, PV.cr.rest - (Date.now() - PV.cr.t0) / 1000) : PV.cr.rest; }
-function pvTick() {
-  clearInterval(PV.cr.tm); if (!PV.cr.run) return;
-  PV.cr.tm = setInterval(() => { const r = pvRest(), n = $('#pv-num'); if (!$('#pv') || $('#pv').hidden) { clearInterval(PV.cr.tm); return; }
-    if (n) n.textContent = Math.floor(Math.ceil(r) / 60) + ':' + String(Math.ceil(r) % 60).padStart(2, '0');
-    if (r <= 0) { PV.cr.run = false; PV.cr.rest = 0; clearInterval(PV.cr.tm); apito(); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); if (PV.sec === 'crono') pvRender(); } }, 250);
-}
+const pvRest = () => cdRest(PV.cr);   // contagem comum: cdTick em 56-visual.js
+function pvTick() { cdTick(PV.cr, {num:'#pv-num', vivo:() => $('#pv') && !$('#pv').hidden, fim:() => { PV.cr.run = false; PV.cr.rest = 0; if (PV.sec === 'crono') pvRender(); }}); }
 function pvAbrir() {
   const t = turma(); if (!t || !(t.alunos || []).length) { toast('Escolha primeiro uma turma com alunos.'); return; }
   let el = $('#pv'); if (!el) { el = document.createElement('div'); el.id = 'pv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Aula no pavilhão'); document.body.appendChild(el); }
@@ -59,9 +54,9 @@ Object.assign(A, {
   'pv-m': el => { PV.m = el.dataset.m; pvRender(); },
   'pv-al': el => { PV.aid = el.dataset.aid || null; pvRender(); $('#pv .pv-b').scrollTop = 0; },
   'pv-ev': el => { evAdd(turma(), today(), PV.aid, PV.m, el.dataset.c, +el.dataset.v); pvRender(); },
-  'pv-dur': el => { PV.cr.dur = PV.cr.rest = +el.dataset.s; PV.cr.run = false; clearInterval(PV.cr.tm); pvRender(); },
-  'pv-go': () => { const c = PV.cr; if (c.run) { c.rest = pvRest(); c.run = false; } else { if (c.rest <= 0) c.rest = c.dur; c.t0 = Date.now(); c.run = true; } pvRender(); pvTick(); },
-  'pv-reset': () => { PV.cr.run = false; PV.cr.rest = PV.cr.dur; clearInterval(PV.cr.tm); pvRender(); }
+  'pv-dur': el => { cdDur(PV.cr, +el.dataset.s); pvRender(); },
+  'pv-go': () => { cdIr(PV.cr); pvRender(); pvTick(); },
+  'pv-reset': () => { cdRepor(PV.cr); pvRender(); }
 });
 // entradas: na aula e no Início (aula de agora)
 

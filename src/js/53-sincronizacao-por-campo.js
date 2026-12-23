@@ -138,4 +138,4 @@ odEnviar = async function (nome, txt) { const r = await _odEnviar(nome, txt); if
 setInterval(() => { if (document.visibilityState === 'visible') odPuxar(); }, 5 * 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(odPuxar, 1500); });
 
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 200); return; } fsInit(); if (FS.on) fsLoad().then(() => setTimeout(odPuxar, 3000)); })();
+aoArrancar(() => { fsInit(); if (FS.on) fsLoad().then(() => setTimeout(odPuxar, 3000)); });

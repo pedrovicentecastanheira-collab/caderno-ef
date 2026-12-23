@@ -70,15 +70,7 @@ const mnNota = x => x && typeof x.n === 'number' && !isNaN(x.n) ? x.n : null;
 function mnRefaz(r, al, p) {
   if (!r.afOn) return r;
   const ns = Object.values(r.notaM); r.AF = ns.length ? ns.reduce((s, x) => s + x, 0) / ns.length : null;
-  const R = REG[regAt(al, p)] || REG.Normal, {AF, APF, CON, AV, afOn, apfOn} = r;
-  r.FIN = null; r.EST = 'Incompleto';
-  if ((!afOn || AF != null) && (!apfOn || APF != null) && CON != null && AV != null) {
-    const raw = (afOn ? AF * R.af : 0) + (apfOn ? APF * R.apf : 0) + CON * R.con + AV * R.av;
-    const fail = (afOn && AF < 10) || (apfOn && APF < 10) || CON < 10 || AV < 10;
-    r.FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); r.EST = fail ? 'Não apto' : 'Apto';
-  }
-  r.missing = [afOn && r.AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean);
-  return r;
+  return notaFinal(r, REG[regAt(al, p)] || REG.Normal);
 }
 
 const MN = {m:null};

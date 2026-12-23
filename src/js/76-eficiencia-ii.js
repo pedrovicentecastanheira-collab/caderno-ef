@@ -85,9 +85,4 @@ document.addEventListener('keydown', e => {
 { const _pr = pesqRes; pesqRes = function (q) { const out = _pr(q); if (/^desfaz/.test(norm(q).trim()) && DZ.pilha.length) out.unshift({k:'cmd', txt:'Desfazer a última alteração', sub:'', f:() => desfazer()}); return out; }; }
 
 /* 13. Fecho do período guiado: o próximo passo, por ordem, e o tempo que falta (estimativa) */
-const FE_MIN = {mat:.3, fit:1, con:.3, av:.5, cons:1, sum:.5, obs:1};
-{ const _vf = vFecho; vFecho = function (t) {
-  const h = _vf(t), its = fechoItens(t, UI.p).filter(x => x.n && !x.opc); if (!its.length) return h.replace('<div class="list fecho">', '<div class="card fe-guia ok"><b>✓ Tudo pronto para o fecho.</b><p class="small muted" style="margin:2px 0 0">Gere os documentos abaixo.</p></div><div class="list fecho">');
-  const min = Math.max(1, Math.round(its.reduce((s, x) => s + x.n * (FE_MIN[x.k] || .5), 0))), x = its[0];
-  const g = `<div class="card fe-guia"><span class="eyebrow">Próximo passo · ${its.length} por fazer · cerca de ${min} min no total</span><b>${esc(x.t)}</b><p class="small muted" style="margin:2px 0 8px">${x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)}</p><button class="btn primary" data-a="fe-go" data-k="${esc(x.k)}">Fazer agora</button></div>`;
-  return h.replace('<div class="list fecho">', g + '<div class="list fecho">'); }; }
+// (o cartão «Próximo passo» faz parte de vFecho, em 49-calendario-e-fecho.js: feGuia)

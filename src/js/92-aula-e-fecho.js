@@ -6,9 +6,11 @@ const crAlunos = () => { const t = turma(), a = aulasOf(t.id).filter(x => x.data
   return alunosOf(t).filter(al => !a || ((a.presencas || {})[al.id] || 'P') !== 'F'); };
 const crSeg = () => CR.run ? (performance.now() - CR.t0) / 1000 : CR.parc;
 const crFmt = s => MK[CR.m].tipo === 't' ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : s.toFixed(2).replace('.', ',');
+// Um só cronómetro com dois modos: todos juntos (aqui) e um a um (FITescola, sheetCron em 17-ferramentas-da-aula.js).
+const crModoHtml = k => `<div class="seg block cr-modo" role="group" aria-label="Modo do cronómetro">${[['cr-open', 'juntos', 'Todos juntos'], ['tool-cron', 'um', 'Um a um (FITescola)']].map(([a, m, n]) => `<button data-a="${a}" class="${k === m ? 'on' : ''}" aria-pressed="${k === m}">${n}</button>`).join('')}</div>`;
 function crHtml() {
   const als = crAlunos(), n = Object.keys(CR.reg).length;
-  return `<div class="cr"><div class="seg block" role="group" aria-label="Prova">${[ATL_RES, ATL_VEL].map(m => `<button data-a="cr-m" data-m="${esc(m)}" class="${CR.m === m ? 'on' : ''}" aria-pressed="${CR.m === m}">${esc(MK[m].nome)}</button>`).join('')}</div>
+  return `${crModoHtml('juntos')}<div class="cr"><div class="seg block" role="group" aria-label="Prova">${[ATL_RES, ATL_VEL].map(m => `<button data-a="cr-m" data-m="${esc(m)}" class="${CR.m === m ? 'on' : ''}" aria-pressed="${CR.m === m}">${esc(MK[m].nome)}</button>`).join('')}</div>
     <div class="cr-num num-t" id="cr-num" aria-live="off">${crFmt(crSeg())}</div>
     <div class="btn-row cr-ctl"><button class="btn primary big" data-a="cr-go">${CR.run ? 'Parar' : CR.parc ? 'Continuar' : 'Partida'}</button><button class="btn big" data-a="cr-zero">Nova partida</button></div>
     <p class="hint" style="margin:0">Toque no nome de cada aluno quando cortar a meta. Na velocidade, faça uma «Nova partida» para cada série. Faltosos de hoje não aparecem.</p>
@@ -19,7 +21,7 @@ function sheetCrono() { openSheet('Cronómetro', crHtml(), `<button class="btn" 
 function crTick() { clearInterval(CR.tm); if (!CR.run) return; CR.tm = setInterval(() => { const e = $('#cr-num'); if (!e) { clearInterval(CR.tm); return; } e.textContent = crFmt(crSeg()); }, 100); }
 const crRefaz = () => { if ($('#sheet .cr')) updSheet(crHtml(), $('#sheet .sh-f').innerHTML); };
 Object.assign(A, {
-  'cr-open': () => { if (!turma()) return; CR.reg = {}; CR.run = false; CR.parc = 0; sheetCrono(); },
+  'cr-open': () => { if (!turma()) return; if (typeof stopTool === 'function') stopTool(); CR.reg = {}; CR.run = false; CR.parc = 0; sheetCrono(); },
   'cr-m': el => { if (Object.keys(CR.reg).length && !armed(el, 'Muda a prova: tocar de novo')) return; CR.m = el.dataset.m; CR.reg = {}; crRefaz(); },
   'cr-go': () => { if (CR.run) { CR.parc = crSeg(); CR.run = false; } else { CR.t0 = performance.now() - CR.parc * 1000; CR.run = true; } crRefaz(); crTick(); },
   'cr-zero': () => { CR.run = false; CR.parc = 0; clearInterval(CR.tm); crRefaz(); },
@@ -95,7 +97,7 @@ A['lixo-rep'] = el => { const x = S.docs[el.dataset.id]; if (!x) return; const D
     if (D.foto) { S.fotos[D.al.id] = D.foto; Store.save('fotos', D.foto); } }
   else if (x.o === 'aula') { if (!S.turmas[D.turmaId]) { toast('A turma desta aula já não existe.', 'bad'); return; } S.aulas[D.id] = D; Store.save('aulas', D); }
   delete S.docs[x.id]; Store.del('docs', x.id); render(); toast(x.nome + ' recuperado.'); };
-document.addEventListener('ef-pronto', () => { try { lixoLimpar(); } catch (e) {} });
+aoArrancar(lixoLimpar);
 
 /* 10. Primeiros passos: uma lista no Início até o caderno estar a funcionar (desaparece sozinha ou com «Já sei»). */
 function passosHtml() {

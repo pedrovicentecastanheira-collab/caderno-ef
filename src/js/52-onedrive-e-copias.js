@@ -80,11 +80,11 @@ async function snapFazer() {
   if (Store.mode !== 'idb' || !Object.keys(S.turmas || {}).length) return; const k = 'snap:' + today(), ks = await snapLista(); if (ks.includes(k)) return;
   try { await idbReq(Store.tx(true).put(JSON.parse(JSON.stringify(syncData())), k)); for (const old of ks.slice(6)) await idbReq(Store.tx(true).delete(old)); } catch (e) {}
 }
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   odLoad(); odRetorno();
   setTimeout(snapFazer, 5000);
   if (odOn() && (!OD.ultimo || Date.now() - new Date(OD.ultimo) > 12 * 3600e3)) setTimeout(() => odGuardar(), 6000);
-})();
+});
 
 function vCopias() {
   if (Store.mode === 'cloud') return `<div class="sec-h"><h2>Cópias automáticas</h2></div><div class="card"><p class="small" style="margin:0">Este caderno está guardado na sua conta Claude: as cópias são automáticas e não precisa de configurar nada.</p></div>`;
@@ -105,7 +105,7 @@ function vCopias() {
         <p class="hint">Se usar o caderno noutro endereço (por exemplo, terminado em /app/), junte também esse endereço como URI de redirecionamento no mesmo registo. Se a Microsoft pedir para criar uma conta Azure gratuita antes de deixar registar, é esse o caminho.</p></details>
       <div class="sync-url"><input type="text" id="od-cid" data-in="od-cid" placeholder="ID da aplicação (ex.: 1a2b3c4d-…)" value="${esc(CFG.odCid || '')}" aria-label="ID da aplicação"><button class="btn primary" data-a="od-entrar"${CFG.odCid ? '' : ' disabled'}>Ligar ao OneDrive</button></div>`;
   h += `</div>`;
-  if (Store.mode === 'idb') h += `<div class="sec-h"><h2>Cópias diárias neste aparelho</h2></div><div class="card form" id="snap-box"><p class="small" style="margin:0">Uma cópia por dia neste aparelho (últimos 7 dias).</p><button class="btn sm" data-a="snap-ver">Ver as cópias</button></div>`;
+  // as cópias neste aparelho (diárias e semanais) aparecem numa só secção: ver vCopias em 74-dados-protegidos.js
   return h;
 }
 Object.assign(A, {

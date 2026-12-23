@@ -38,7 +38,7 @@ function eqMake() {
   }
   E.res = teams.map(tm => tm.al.map(al => al.id)); eqSepararAplicar(t, E.res);
   // capitão: em cada equipa, alguém que ainda não foi (ou foi menos vezes); conta quando se copia ou projeta
-  const capN = t.capN || {}; E.capId = E.res.map(ids => shuffle(ids.slice()).sort((a, b) => (capN[a] || 0) - (capN[b] || 0))[0] || null); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
+  const capN = t.capN || {}; E.capContados = false; E.capId = E.res.map(ids => shuffle(ids.slice()).sort((a, b) => (capN[a] || 0) - (capN[b] || 0))[0] || null); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
 }
 function eqHtml() {
   const t = turma(), E = UI.eq; if (!E.res || E.res.length !== E.n) eqMake();
@@ -49,4 +49,13 @@ function eqHtml() {
 
 // Árbitros e ajudantes: quem está dispensado na aula de hoje.
 function eqArbitros(t) { const a = aulasOf(t.id).filter(x => x.data === today()).pop(); if (!a) return '';
-  const ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D'); return ds.length ? `<p class="small" style="margin:8px 0 0"><b>Árbitros e ajudantes</b> (dispensados hoje): ${esc(ds.map(al => al.nome.split(' ')[0]).join(', '))}</p>` : ''; }
+  const E = UI.eq || {}, ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D'), caps = E.cap ? (E.capId || []).filter(Boolean) : [];
+  const ja = (a.papeis || []).some(([, pp]) => pp === 'Capitão' || pp === 'Árbitro');
+  return (ds.length ? `<p class="small" style="margin:8px 0 0"><b>Árbitros e ajudantes</b> (dispensados hoje): ${esc(ds.map(al => al.nome.split(' ')[0]).join(', '))}</p>` : '')
+    + (caps.length || ds.length ? `<button class="btn sm eq-pp" data-a="eq-papeis">${ja ? 'Atualizar' : 'Registar'} capitães${ds.length ? ' e árbitros' : ''} nos papéis da aula de hoje</button>` : ''); }
+// Capitães e árbitros passam para os papéis da aula (45-acompanhamento.js): contam como evidência de responsabilidade.
+A['eq-papeis'] = () => { const t = turma(), a = aulasOf(t.id).filter(x => x.data === today()).pop(), E = UI.eq || {}; if (!a) return;
+  const caps = E.cap ? (E.capId || []).filter(Boolean) : [], ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D').map(al => al.id);
+  a.papeis = (a.papeis || []).filter(([, pp]) => pp !== 'Capitão' && pp !== 'Árbitro').concat(caps.map(id => [id, 'Capitão']), ds.map(id => [id, 'Árbitro']));
+  if (caps.length) { t.capN = t.capN || {}; caps.forEach(id => { t.capN[id] = (t.capN[id] || 0) + 1; }); E.capContados = true; Store.save('turmas', t); }
+  S.aulas[a.id] = a; Store.save('aulas', a); toast(`Papéis da aula: ${caps.length} ${caps.length === 1 ? 'capitão' : 'capitães'}${ds.length ? ` e ${ds.length} ${ds.length === 1 ? 'árbitro' : 'árbitros'}` : ''}.`); };

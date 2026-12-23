@@ -101,7 +101,8 @@ document.addEventListener('keydown', e => {
 
 /* 10. Aplicar a vários alunos de uma vez */
 const AV = {sel:[], acao:'pres', v:'M', dom:'emp', m:null, c:null, txt:''};
-const AV_ACOES = [['pres', 'Presença hoje'], ['ati', 'Atitude'], ['con', 'Conhecimentos'], ['ev', 'Competência'], ['obs', 'Frase no relatório']];
+// As competências a vários alunos marcam-se em Observar › Grupos (51-automatizar.js): «av-comp» leva lá os alunos escolhidos.
+const AV_ACOES = [['pres', 'Presença hoje'], ['ati', 'Atitude'], ['con', 'Conhecimentos'], ['obs', 'Frase no relatório']];
 function sheetVarios() {
   const t = turma(), als = alunosOf(t), a = aulasOf(t.id).filter(x => x.data === today()).pop(); AV.sel = AV.sel.filter(id => als.some(al => al.id === id));
   const ms = matsOf(t, UI.p).filter(m => compsOf(t.ciclo, m).length); if (!ms.includes(AV.m)) AV.m = ms[0] || null;
@@ -113,7 +114,8 @@ function sheetVarios() {
   else campo = `<div class="field"><label for="av-obs">Frase a juntar à observação do ${esc(perLabel(UI.p, true))}</label><textarea id="av-obs" data-in="av-txt" rows="2">${esc(AV.txt)}</textarea></div>`;
   const body = `<div class="form avv"><div class="chips">${[['todos', 'Todos'], ['pres', 'Presentes hoje'], ['nenhum', 'Nenhum']].map(([k, n]) => `<button class="chip" data-a="av-sel" data-k="${k}"${k === 'pres' && !a ? ' disabled' : ''}>${n}</button>`).join('')}</div>
     <div class="og-als">${als.map(al => `<button class="og-al${AV.sel.includes(al.id) ? ' on' : ''}" data-a="av-al" data-id="${esc(al.id)}" aria-pressed="${AV.sel.includes(al.id)}">${esc(nome2(al.nome))}</button>`).join('')}</div>
-    <div class="seg block av-acoes">${AV_ACOES.map(([k, n]) => `<button data-a="av-acao" data-k="${k}" class="${AV.acao === k ? 'on' : ''}">${n}</button>`).join('')}</div>${campo}</div>`;
+    <div class="seg block av-acoes">${AV_ACOES.map(([k, n]) => `<button data-a="av-acao" data-k="${k}" class="${AV.acao === k ? 'on' : ''}">${n}</button>`).join('')}</div>${campo}
+    <button class="link" data-a="av-comp">Competências a vários alunos: marcar em Observar</button></div>`;
   const foot = `<button class="btn primary" data-a="av-go"${AV.sel.length ? '' : ' disabled'}>Aplicar a ${AV.sel.length} ${AV.sel.length === 1 ? 'aluno' : 'alunos'}</button>`;
   if ($('#sheet').hidden) openSheet('Aplicar a vários alunos', body, foot); else updSheet(body, foot);
 }
@@ -127,7 +129,8 @@ function avAplicar() {
   return true;
 }
 Object.assign(A, {
-  'av-open': () => { AV.sel = []; AV.txt = ''; sheetVarios(); },
+  'av-open': () => { AV.sel = []; AV.txt = ''; if (AV.acao === 'ev') AV.acao = 'pres'; sheetVarios(); },
+  'av-comp': () => { const sel = AV.sel.slice(); A['ob-modo']({dataset:{k:'varios'}}); if (UI.obs) { UI.obs.sel = sel; obsRender(); } },
   'av-al': el => { const i = AV.sel.indexOf(el.dataset.id); if (i >= 0) AV.sel.splice(i, 1); else AV.sel.push(el.dataset.id); sheetVarios(); },
   'av-sel': el => { const t = turma(), k = el.dataset.k, a = aulasOf(t.id).filter(x => x.data === today()).pop(); AV.sel = k === 'nenhum' ? [] : alunosOf(t).filter(al => k === 'todos' || (a && !['F', 'D'].includes((a.presencas || {})[al.id]))).map(al => al.id); sheetVarios(); },
   'av-acao': el => { AV.acao = el.dataset.k; AV.v = {pres:'M', ati:2, ev:1}[AV.acao] ?? AV.v; AV.txt = ''; sheetVarios(); },
@@ -162,13 +165,6 @@ PQK.cmd = 'Fazer';
 { const _pl = pesqLista; pesqLista = function (q) { const h = _pl(q); return norm(q).trim().length < 2 ? h.replace('</p>', ' Também pode escrever uma ação: «falta Rui», «atraso Ana», «relatório Ana», «observar Ana», «ocorrência Ana» ou «pavilhão».</p>') : h; }; }
 
 /* 8. Rapidez com um ano cheio: aulasOf deixa de contar todas as aulas a cada chamada e as presenças contam-se uma vez por turma e período */
-let _aulasN = null, _aulasNv = -1;
-function aulasN() { if (_aulasN === null || _aulasNv !== AULAS_V) { _aulasN = Object.keys(S.aulas).length; _aulasNv = AULAS_V; queueMicrotask(() => { _aulasN = null; }); } return _aulasN; }
-aulasOf = function (tid) {
-  const M = AULAS_MEM, n = aulasN();
-  if (M.src !== S.aulas || M.n !== n || M.v !== AULAS_V) { M.src = S.aulas; M.n = n; M.v = AULAS_V; M.m = {}; M.cnt = {}; }
-  return (M.m[tid] = M.m[tid] || Object.values(S.aulas).filter(a => a.turmaId === tid).sort((a, b) => a.data.localeCompare(b.data) || (a.c || 0) - (b.c || 0))).slice();
-};
 counts = function (t, p, aid) {
   aulasOf(t.id); const M = AULAS_MEM, cnt = M.cnt = M.cnt || {}, k = t.id + '|' + p;
   if (!cnt[k]) { const by = {}; M.m[t.id].forEach(a => { if (periodOf(a.data) !== p) return; Object.entries(a.presencas || {}).forEach(([id, s]) => { if (!s) return; const c = by[id] = by[id] || {P:0, F:0, A:0, M:0, D:0, n:0}; c[s] = (c[s] || 0) + 1; c.n++; }); }); cnt[k] = by; }

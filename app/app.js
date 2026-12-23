@@ -75,6 +75,10 @@ function lastBackup() { try { return localStorage.getItem('ef:lastBackup'); } ca
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function toast(msg, kind) { const t = $('#toast'); t.textContent = msg; t.className = kind || ''; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2600); }
 
+
+// Corre fn quando a app acabou de arrancar (dados lidos e primeiro ecrã desenhado), ou já, se isso já aconteceu.
+let EF_PRONTO = false;
+function aoArrancar(fn) { const corre = () => { try { fn(); } catch (e) { console.error(e); } }; if (EF_PRONTO) corre(); else document.addEventListener('ef-pronto', corre, {once:true}); }
 /* ---------- storage ---------- */
 // Três modos: 'cloud' (conta Claude, sincroniza entre aparelhos), 'idb' (IndexedDB neste aparelho, centenas de MB)
 // e 'local' (localStorage, só se o IndexedDB não existir). Na primeira abertura com IndexedDB, os dados do localStorage passam para lá.
@@ -224,9 +228,12 @@ const turma = () => S.turmas[UI.turma] || null;
 const alunosOf = t => (t.alunos || []).slice().sort((a, b) => (a.num || 999) - (b.num || 999) || a.nome.localeCompare(b.nome, 'pt'));
 // Aulas de uma turma por data. Com memória: limpa-se quando muda o conjunto de aulas ou uma aula é gravada ou apagada.
 const AULAS_MEM = {src:null, n:-1, v:-1, m:{}}; let AULAS_V = 0;
+// O número de aulas conta-se uma vez por tarefa (e não a cada chamada de aulasOf).
+let _aulasN = null, _aulasNv = -1;
+function aulasN() { if (_aulasN === null || _aulasNv !== AULAS_V) { _aulasN = Object.keys(S.aulas).length; _aulasNv = AULAS_V; queueMicrotask(() => { _aulasN = null; }); } return _aulasN; }
 function aulasOf(tid) {
-  const M = AULAS_MEM, n = Object.keys(S.aulas).length;
-  if (M.src !== S.aulas || M.n !== n || M.v !== AULAS_V) { M.src = S.aulas; M.n = n; M.v = AULAS_V; M.m = {}; }
+  const M = AULAS_MEM, n = aulasN();
+  if (M.src !== S.aulas || M.n !== n || M.v !== AULAS_V) { M.src = S.aulas; M.n = n; M.v = AULAS_V; M.m = {}; M.cnt = {}; }
   return (M.m[tid] = M.m[tid] || Object.values(S.aulas).filter(a => a.turmaId === tid).sort((a, b) => a.data.localeCompare(b.data) || (a.c || 0) - (b.c || 0))).slice();
 }
 function avalOf(tid, p) { const id = tid + '_' + p; return S.aval[id] || {id, turmaId:tid, p, materias:[], af:{}, fit:{}, con:{}, av:{}}; }
@@ -303,13 +310,18 @@ function calc(t, p, al) {
   const c = counts(t, p, al.id); const o = (v.av || {})[al.id] || {};
   const ix = {pont: o.pont ?? idxFromCount(c.F + c.A), mat: o.mat ?? idxFromCount(c.M), resp: o.resp ?? null, emp: o.emp ?? null, lid: o.lid ?? null};
   const AV = Object.keys(AVW).every(k => ix[k] != null) ? Object.keys(AVW).reduce((s, k) => s + AVW[k] * AVS[ix[k]], 0) : null;
-  let FIN = null, EST = 'Incompleto';
+  return notaFinal({AF, APF, CON, AV, zones, ix, c, lv, age, afOn, apfOn}, R);
+}
+// A regra da nota final (um só sítio): média ponderada pelo regime; um domínio abaixo de 10 dá Não apto e no máximo 9.
+function notaFinal(r, R) {
+  const {AF, APF, CON, AV, afOn, apfOn} = r; r.FIN = null; r.EST = 'Incompleto';
   if ((!afOn || AF != null) && (!apfOn || APF != null) && CON != null && AV != null) {
     const raw = (afOn ? AF * R.af : 0) + (apfOn ? APF * R.apf : 0) + CON * R.con + AV * R.av;
     const fail = (afOn && AF < 10) || (apfOn && APF < 10) || CON < 10 || AV < 10;
-    FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); EST = fail ? 'Não apto' : 'Apto';
+    r.FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); r.EST = fail ? 'Não apto' : 'Apto';
   }
-  return {AF, APF, CON, AV, FIN, EST, zones, ix, c, lv, age, afOn, apfOn, missing: [afOn && AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean)};
+  r.missing = [afOn && AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean);
+  return r;
 }
 
 /* ---------- icons ---------- */
@@ -1227,7 +1239,6 @@ const A = {
   },
   'nper': el => { CFG.nper = +el.dataset.n; while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''}); if (UI.p > CFG.nper) UI.p = CFG.nper; Store.save('cfg', CFG); render(); },
   'fitref-sel': el => { UI.fitref = el.dataset.k; render(); },
-  'backup': () => { Store.flush(); const data = {app:'Caderno EF', versao:1, exportado:new Date().toISOString(), cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval, fotos:S.fotos, docs:S.docs, hist:S.hist}; saveFile('caderno-ef-copia-' + today() + '.json', new Blob([JSON.stringify(data, null, 1)], {type:'application/json'})); try { localStorage.setItem('ef:lastBackup', today()); } catch (e) {} },
   'restore': () => $('#file-import').click(),
   'restore-go': async () => {
     const d = A._pending; if (!d) return; closeSheet(); migrate(d);
@@ -1326,14 +1337,13 @@ const A = {
   },
   'cd-reset': () => { const T = TOOL; clearInterval(T.iv); wake(false); T.run = false; T.n = 0; $('#cd-n').textContent = '0'; $('#cd-b').style.width = '0'; $('#cd-go').textContent = 'Iniciar'; },
   'eq-go': () => { eqMake(); $('#eq-out').innerHTML = eqHtml(); },
-  'eq-copy': async () => { const t = turma(), E = UI.eq; if (E.cap && E.capId) { t.capN = t.capN || {}; E.capId.forEach(id => { if (id) t.capN[id] = (t.capN[id] || 0) + 1; }); Store.save('turmas', t); } const nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
+  'eq-copy': async () => { const t = turma(), E = UI.eq; if (E.cap && E.capId && !E.capContados) { E.capContados = true; t.capN = t.capN || {}; E.capId.forEach(id => { if (id) t.capN[id] = (t.capN[id] || 0) + 1; }); Store.save('turmas', t); } const nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome; const txt = E.res.map((ids, i) => 'Equipa ' + (i + 1) + ': ' + ids.map(nm).join(', ')).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Equipas copiadas.'); } catch (e) { toast('Não foi possível copiar.', 'bad'); } },
   'alert-go': el => { const k = el.dataset.k; if (k === 'od') { A['od-entrar'](); return; } if (k === 'af') { A['af-open'](); return; } if (k.startsWith('obs:')) { A['obs-falta']({dataset:{m:k.slice(4)}}); return; } if (k === 'fecho') { UI.tab = 'relatorios'; UI.pview = 'fecho'; render(); window.scrollTo(0, 0); return; } if (k === 'graf') { UI.tab = 'relatorios'; UI.pview = 'graf'; render(); window.scrollTo(0, 0); return; } if (k === 'ai') { UI.tab = 'turma'; UI.tsub = 'planear'; UI.plv = 'ai'; render(); window.scrollTo(0, 0); return; } if (k === 'alunos') UI.tab = 'alunos'; else if (k === 'pauta') { UI.tab = 'pauta'; UI.pview = 'pauta'; } else { UI.tab = 'avaliar'; UI.avMode = 'grelha'; FOCUS = null; if (k === 'todo') UI.todo = true; if (k === 'fit') UI.hide = {mat:true, fit:false, con:true, av:true}; } render(); window.scrollTo(0, 0); },
   'alerts-all': () => { UI.allAlerts = true; render(); },
   'plano-edit': () => sheetPlano(),
   'pl-add': () => { const t = turma(), ms = MATS[t.ciclo] || GR, used = UI.draft.map(u => u.m); UI.draft.push({m:ms.find(m => !used.includes(m)) || ms[0], n:8}); planoRender(); },
   'pl-del': el => { UI.draft.splice(+el.dataset.i, 1); planoRender(); },
   'pl-save': () => { const t = turma(); t.plano = t.plano || {}; t.plano[UI.p] = UI.draft.filter(u => u.m && u.n > 0); Store.save('turmas', t); closeSheet(); render(); toast('Plano guardado.'); },
-  'hoje-go': el => { UI.turma = el.dataset.id; FOCUS = null; SEL = null; UI.tab = 'aulas'; UI.p = periodOf(today()); render(); const t = turma(), a = aulasOf(t.id).filter(x => x.data === today()).pop(); if (a) A['aula-edit']({dataset:{id:a.id}}); else A['aula-new'](); },
   'hor-add': () => { const d = UI.draft; d.nome = $('#t-nome').value; d.ciclo = $('#t-ciclo').value; d.ano = +$('#t-ano').value || null; (d.horario = d.horario || []).push({d:Math.min(5, Math.max(1, new Date().getDay())), h:''}); sheetTurma(d); },
   'hor-del': el => { const d = UI.draft; d.nome = $('#t-nome').value; d.ciclo = $('#t-ciclo').value; d.ano = +$('#t-ano').value || null; d.horario.splice(+el.dataset.i, 1); sheetTurma(d); },
   'pview': el => { UI.pview = el.dataset.k; render(); },
@@ -2013,7 +2023,7 @@ function stopTool() { if (!TOOL) return; clearInterval(TOOL.iv); wake(false); tr
 function sheetTools() {
   openSheet('Ferramentas da aula', `<div class="list">${[
     ['tool-vai', 'Vaivém (FITescola)', 'Sinais sonoros por percurso e por nível; toque no aluno quando para e o resultado entra na avaliação.'],
-    ['tool-cron', 'Cronómetro', 'Velocidade 40 m e agilidade 4×10 m: um aluno atrás do outro, os tempos entram na avaliação.'],
+    ['cr-open', 'Cronómetro', 'Todos juntos (2500 m e velocidade do atletismo) ou um a um (FITescola: 40 m e agilidade). Os tempos entram na avaliação.'],
     ['tool-cad', 'Cadência', 'Ritmo de 1 repetição a cada 3 segundos para abdominais e flexões, com contagem.'],
     ['tool-eq', 'Equipas', 'Aleatórias ou equilibradas pelo nível, misturando rapazes e raparigas.']
   ].map(([a, n, d]) => `<button class="li" data-a="${a}"><span class="who"><div class="nm">${n}</div><div class="meta" style="white-space:normal">${d}</div></span><span class="end muted">›</span></button>`).join('')}</div>`);
@@ -2047,7 +2057,7 @@ function sheetCron() {
 }
 function cronRender(open) {
   const T = TOOL, t = turma(), al = id => (t.alunos || []).find(x => x.id === id), cur = al(T.q[T.i]);
-  const body = `<div class="tool"><div class="seg block">${[['vel', 'Velocidade 40 m'], ['agil', 'Agilidade 4×10 m']].map(([k, n]) => `<button data-a="tc-test" data-k="${k}" class="${T.test === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  const body = `${crModoHtml('um')}<div class="tool"><div class="seg block">${[['vel', 'Velocidade 40 m'], ['agil', 'Agilidade 4×10 m']].map(([k, n]) => `<button data-a="tc-test" data-k="${k}" class="${T.test === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="tbig"><span>${cur ? esc(cur.num + ' · ' + cur.nome) : 'Todos os alunos têm tempo'}</span><b id="tc-t">0,00</b><span>segundos</span></div>
     <div class="btn-row"><button class="btn primary" data-a="tc-go" id="tc-go"${cur ? '' : ' disabled'}>${T.run ? 'Chegada' : 'Partida'}</button><button class="btn" data-a="tc-skip">Saltar aluno</button></div>
     <div class="list">${T.q.map((id, i) => { const a = al(id); return a ? `<button class="li${i === T.i ? ' on' : ''}" data-a="tc-sel" data-i="${i}">${avatar(a, 'sm')}<span class="who"><div class="nm">${esc(a.num + ' · ' + a.nome)}</div></span><span class="end"><b>${T.res[id] != null ? nf2(T.res[id]) + ' s' : ''}</b></span></button>` : ''; }).join('')}</div></div>`;
@@ -2102,7 +2112,7 @@ function eqMake() {
   }
   E.res = teams.map(tm => tm.al.map(al => al.id)); eqSepararAplicar(t, E.res);
   // capitão: em cada equipa, alguém que ainda não foi (ou foi menos vezes); conta quando se copia ou projeta
-  const capN = t.capN || {}; E.capId = E.res.map(ids => shuffle(ids.slice()).sort((a, b) => (capN[a] || 0) - (capN[b] || 0))[0] || null); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
+  const capN = t.capN || {}; E.capContados = false; E.capId = E.res.map(ids => shuffle(ids.slice()).sort((a, b) => (capN[a] || 0) - (capN[b] || 0))[0] || null); E.sc = E.crit !== 'rand' ? teams.map(tm => tm.al.length ? tm.sum / tm.al.length : null) : null;
 }
 function eqHtml() {
   const t = turma(), E = UI.eq; if (!E.res || E.res.length !== E.n) eqMake();
@@ -2113,7 +2123,16 @@ function eqHtml() {
 
 // Árbitros e ajudantes: quem está dispensado na aula de hoje.
 function eqArbitros(t) { const a = aulasOf(t.id).filter(x => x.data === today()).pop(); if (!a) return '';
-  const ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D'); return ds.length ? `<p class="small" style="margin:8px 0 0"><b>Árbitros e ajudantes</b> (dispensados hoje): ${esc(ds.map(al => al.nome.split(' ')[0]).join(', '))}</p>` : ''; }
+  const E = UI.eq || {}, ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D'), caps = E.cap ? (E.capId || []).filter(Boolean) : [];
+  const ja = (a.papeis || []).some(([, pp]) => pp === 'Capitão' || pp === 'Árbitro');
+  return (ds.length ? `<p class="small" style="margin:8px 0 0"><b>Árbitros e ajudantes</b> (dispensados hoje): ${esc(ds.map(al => al.nome.split(' ')[0]).join(', '))}</p>` : '')
+    + (caps.length || ds.length ? `<button class="btn sm eq-pp" data-a="eq-papeis">${ja ? 'Atualizar' : 'Registar'} capitães${ds.length ? ' e árbitros' : ''} nos papéis da aula de hoje</button>` : ''); }
+// Capitães e árbitros passam para os papéis da aula (45-acompanhamento.js): contam como evidência de responsabilidade.
+A['eq-papeis'] = () => { const t = turma(), a = aulasOf(t.id).filter(x => x.data === today()).pop(), E = UI.eq || {}; if (!a) return;
+  const caps = E.cap ? (E.capId || []).filter(Boolean) : [], ds = alunosOf(t).filter(al => (a.presencas || {})[al.id] === 'D').map(al => al.id);
+  a.papeis = (a.papeis || []).filter(([, pp]) => pp !== 'Capitão' && pp !== 'Árbitro').concat(caps.map(id => [id, 'Capitão']), ds.map(id => [id, 'Árbitro']));
+  if (caps.length) { t.capN = t.capN || {}; caps.forEach(id => { t.capN[id] = (t.capN[id] || 0) + 1; }); E.capContados = true; Store.save('turmas', t); }
+  S.aulas[a.id] = a; Store.save('aulas', a); toast(`Papéis da aula: ${caps.length} ${caps.length === 1 ? 'capitão' : 'capitães'}${ds.length ? ` e ${ds.length} ${ds.length === 1 ? 'árbitro' : 'árbitros'}` : ''}.`); };
 /* ---------- alertas ---------- */
 function alertsOf(t, p) {
   const out = [], als = alunosOf(t), v = avalOf(t.id, p), rows = als.map(al => ({al, r:calc(t, p, al)}));
@@ -2459,16 +2478,19 @@ function planHtml(t) {
 function vDocs(t) {
   const als = alunosOf(t);
   return `<div class="docs">${[
-    ['doc-rel-all', 'Relatórios individuais', `Um por aluno: classificação, o que domina e onde melhorar, Aprendizagens Essenciais, FITescola, atitudes, assiduidade, evolução, autoavaliação e observações (${als.length} alunos).`],
+    ['ata-open', 'Resumo para a ata', 'Alunos em risco, destaques e uma frase por aluno, pronto a colar.'],
+    ['com-open', 'Comentários da pauta', 'Uma frase por aluno, sugerida e editável.'],
+    ['da-open', 'Documentos dos alunos', 'Relatório, página para o aluno, passaporte e cartão de desafio: escolha o que incluir, para a turma ou para um aluno.'],
+    ['oc-open', 'Segurança e ocorrências', 'Restrições de saúde, ocorrências (lesões, mal-estar, comportamento) e material emprestado.'],
     ['doc-crit', 'Critérios de avaliação', 'Para entregar a alunos e encarregados de educação: domínios, ponderações, Aprendizagens Essenciais do ano, níveis, atitudes e conversão em níveis 1–5.'],
     ['cons-open', 'Conselho de turma', 'Síntese da turma com situações sinalizadas automaticamente e as medidas propostas para cada aluno.'],
-    ['doc-rel-alunos', 'Relatórios para os alunos', 'Uma página por aluno: o que já consegue e o próximo passo em cada matéria, com o exercício para treinar, em linguagem simples.'],
-    ['doc-pass', 'Passaportes de uma matéria', 'O caminho todo da matéria em linguagem do aluno, com as competências que já consegue assinaladas e o nível em que está.'],
-    ['doc-des', 'Cartões de desafio', 'Um cartão por aluno com o próximo desafio em cada matéria, escrito para o aluno: a competência que lhe falta.'],
     ['doc-teste', 'Teste de conhecimentos', 'Perguntas do banco para o ano da turma, com as opções baralhadas e a folha de respostas para o professor. Cada impressão sai diferente.'],
     ['doc-plan', 'Planificação anual', 'Unidades didáticas por período e verificação das matérias mínimas das Aprendizagens Essenciais.'],
-    ['modo-aluno', 'Modo aluno', 'Autoavaliação e coavaliação por competência e questionários de conhecimentos: passa o telemóvel ou o tablet aos alunos, sem mostrar notas.'],
-    ['auto-first', 'Autoavaliação dos alunos', 'Cada aluno avalia-se no telemóvel do professor, aluno a aluno; a comparação com a avaliação do professor entra no relatório.']
+    ['modo-aluno', 'Autoavaliação e modo aluno', 'O aluno avalia-se no telemóvel do professor: o degrau e o objetivo do período, ou competência a competência. Também coavaliação, questionários e passaporte, sem mostrar notas.'],
+    ['doc-anual', 'Relatório anual da turma', 'Classificações dos três períodos, evolução da turma, níveis por matéria, aptidão física e assiduidade, num só documento para o departamento.'],
+    ['doc-anual-todas', 'Relatório anual de todas as turmas', 'O mesmo relatório, uma turma por página.'],
+    ['ee-open', 'Exportar para o programa da escola', 'Classificações e faltas em CSV ou Excel, com as colunas pela ordem que o programa da escola pede.'],
+    ['col-open', 'Ver o caderno de um colega', 'Abre a cópia que um colega lhe enviou, só para consulta (substituições, conselhos de turma). Nada se mistura com o seu caderno.']
   ].map(([a, n, d]) => `<button class="card doc" data-a="${a}"><b>${n}</b><span class="hint">${d}</span></button>`).join('')}</div>${CFG.escola ? '' : '<p class="hint">Indique o nome da escola e do professor em Mais → Escola e relatórios: aparecem no cabeçalho dos documentos.</p>'}
   <div class="sec-h"><h2>Relatório de um aluno</h2></div><div class="list">${als.map(al => { const r = calc(t, UI.p, al), au = (avalOf(t.id, UI.p).auto || {})[al.id]; return `<button class="li" data-a="rel-one" data-id="${esc(al.id)}"><span class="n">${esc(al.num ?? '')}</span>${avatar(al)}<span class="who"><div class="nm">${esc(al.nome)}</div><div class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}${(avalOf(t.id, UI.p).obs || {})[al.id] ? ' · observação' : ''}${au ? ' · autoavaliação' : ''}</div></span><span class="end muted">Relatório ›</span></button>`; }).join('')}</div>`;
 }
@@ -2812,12 +2834,12 @@ function makeDemo() {
   migrate(S, true);
   Object.values(S.aval).forEach(v => SHADOW[v.id] = clone(v));
   CFG = S.cfg.geral; CFG.fit = Object.assign(clone(FITREF), CFG.fit || {}); while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''});
+  matsXAplicar();   // matérias criadas pelo professor (50-modalidades.js)
   if (!S.turmas[UI.turma]) UI.turma = Object.keys(S.turmas)[0] || null;
   if (!UI._pSet) { UI.p = periodOf(today()); }
   if (UI.p > CFG.nper) UI.p = CFG.nper;
   normTab(); if (!S.turmas[UI.turma] && UI.tab !== 'defs') UI.tab = 'inicio';
-  render();
-  document.dispatchEvent(new Event('ef-pronto'));   // os módulos que decidem algo ao abrir (ex.: pedir cópia) esperam por isto
+  try { render(); } finally { EF_PRONTO = true; document.dispatchEvent(new Event('ef-pronto')); }   // os módulos que decidem algo ao abrir (ex.: pedir cópia) esperam por isto
 })();
 /* ---------- banco de exercícios ---------- */
 // Exercícios de base por matéria e nível (I = Introdução, E = Elementar, A = Avançado). O professor junta os seus,
@@ -3651,7 +3673,7 @@ function sheetModo() {
   let b = `<div class="form"><div class="seg block">${Object.entries(KIN).map(([k, n]) => `<button data-a="ki-act" data-k="${k}" class="${KI.act === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (KI.act !== 'quiz') b += `<div class="chips">${ms.map(m => `<button class="chip ${m === KI.m ? 'on' : ''}" data-a="ki-m" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
   if (KI.act === 'pass') b += `<p class="hint">Cada aluno vê o que já consegue. Só consulta.</p>`;
-  if (KI.act === 'auto') b += `<p class="hint">Cada aluno responde "Já consigo" ou "Ainda não".</p>`;
+  if (KI.act === 'auto') b += `<button class="card doc ki-esc" data-a="auto-first"><b>Autoavaliação do período</b><span class="hint">Aluno a aluno: o degrau em cada matéria e o objetivo do período. Entra no relatório do aluno.</span></button><p class="hint">Ou competência a competência: escolha a matéria e cada aluno responde «Já consigo» ou «Ainda não».</p>`;
   if (KI.act === 'coav') b += `<p class="hint">Cada aluno avalia um colega. Escolha até 6 competências:</p><div class="ki-f">${cs.filter(c => !geralC(c)).map(c => `<button class="chip ${KI.focus.includes(c.id) ? 'on' : ''}" data-a="ki-foc" data-id="${c.id}" title="${esc(c.txt)}">${c.of ? c.id + ' · ' : ''}${esc(encurta(c.txt, 60))}</button>`).join('')}</div>`;
   if (KI.act === 'quiz') { const pool = qbAno(anoOf(t) || 7);
     b += `<p class="hint">Perguntas de escolha múltipla sobre os conhecimentos do ${anoOf(t)}.º ano. Escolhidas: ${KI.qs.length}.</p><div class="ki-q">${pool.map(q => `<label class="cli"><input type="checkbox" data-in="ki-q" data-id="${q.id}"${KI.qs.includes(q.id) ? ' checked' : ''}> <span>${esc(q.q)}</span></label>`).join('')}</div>`;
@@ -3919,7 +3941,7 @@ function vModoAula(t) {
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
     const sg = pvSaude(t), sgIds = new Set(sg.map(al => al.id));
-    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${(a.materias || []).some(m => m === ATL_RES || m === ATL_VEL) ? '<button class="btn big" data-a="cr-open">⏱ Cronometrar (com os nomes)</button>' : ''}${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar</button><button class="btn" data-a="vd-open">Demonstração</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Sair do modo pavilhão' : 'Modo pavilhão'}</button></div>
+    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${(a.materias || []).some(m => m === ATL_RES || m === ATL_VEL) ? '<button class="btn big" data-a="cr-open">⏱ Cronometrar (com os nomes)</button>' : ''}${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar</button><button class="btn" data-a="vd-open">Demonstração</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Ecrã normal' : 'Ecrã para o sol'}</button></div>
       <div class="sec-h"><h2>Presenças</h2><span class="small muted">${PSCY.filter(k => c[k]).map(k => `${c[k]} ${(c[k] === 1 ? PSL1 : PSLN)[k]}`).join(' · ')} · <button class="link" data-a="ma-allp">Todos presentes</button></span></div>
       <p class="hint" style="margin:-4px 0 0">Toque no aluno para mudar: presente → falta → atraso → sem material → dispensado.</p>
       <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${sgIds.has(al.id) ? '<i class="pv-sg" aria-label="Atenção à saúde">!</i>' : ''}${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
@@ -4270,8 +4292,7 @@ function syncMerge(d) {
 }
 const syncAgora = () => { SYNC.quando = new Date().toISOString(); lsSet('ef:lastSync', SYNC.quando); lsSet('ef:lastBackup', today()); };
 async function syncReceber(file) {
-  let d; try { d = JSON.parse(await file.text()); } catch (e) { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return; }
-  if (!d || d.app !== 'Caderno EF') { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return; }
+  const d = await lerCopia(file); if (!d) return;
   const n = syncMerge(d); syncAgora(); render(); toast(n ? `Sincronizado: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Já estava tudo igual.');
 }
 /* ficheiro ligado (File System Access API) */
@@ -4293,10 +4314,10 @@ async function syncLigado(ask) {
 const _save = Store.save.bind(Store);
 Store.save = function (k, obj, keep) { _save(k, obj, keep); if (SYNC.h && SYNC.ok) { clearTimeout(SYNC.t); SYNC.t = setTimeout(syncEscrever, 8000); } };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && SYNC.h && SYNC.ok) { clearTimeout(SYNC.t); syncEscrever(); } else if (document.visibilityState === 'visible' && SYNC.h && SYNC.ok) syncLigado(false); });
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   SYNC.quando = lsGet('ef:lastSync');
   if (fsOk()) syncHandleGet().then(h => { if (h) { SYNC.h = h; syncLigado(false); } });
-})();
+});
 
 function vSync() {
   const cloud = Store.mode === 'cloud', q = SYNC.quando ? fmtDate(SYNC.quando.slice(0, 10), {day:'numeric', month:'long'}) + ' às ' + SYNC.quando.slice(11, 16) : 'nunca';
@@ -4414,11 +4435,18 @@ function fechoItens(t, p) {
     {k:'obs', n:obs, t:'Observações para o relatório', d:'alunos sem observação (opcional)', opc:true}
   ];
 }
+// Fecho guiado: o próximo passo, por ordem, e o tempo que falta (estimativa, em minutos por registo em falta).
+const FE_MIN = {mat:.3, fit:1, con:.3, av:.5, cons:1, sum:.5, obs:1};
+function feGuia(todos) {
+  const its = todos.filter(x => x.n && !x.opc); if (!its.length) return '<div class="card fe-guia ok"><b>✓ Tudo pronto para o fecho.</b><p class="small muted" style="margin:2px 0 0">Gere os documentos abaixo.</p></div>';
+  const min = Math.max(1, Math.round(its.reduce((s, x) => s + x.n * (FE_MIN[x.k] || .5), 0))), x = its[0];
+  return `<div class="card fe-guia"><span class="eyebrow">Próximo passo · ${its.length} por fazer · cerca de ${min} min no total</span><b>${esc(x.t)}</b><p class="small muted" style="margin:2px 0 8px">${x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)}</p><button class="btn primary" data-a="fe-go" data-k="${esc(x.k)}">Fazer agora</button></div>`;
+}
 function vFecho(t) {
   const p = UI.p, fim = fimPer(t, p), dias = fim ? diasAte(fim) : null, its = fechoItens(t, p), obr = its.filter(x => !x.opc), ok = obr.filter(x => !x.n).length;
   let h = `<div class="card fecho-h"><div class="sec-h" style="margin:0"><h2 style="font-size:18px">Fecho do ${esc(perLabel(p, true))}</h2>${dias != null ? `<span class="pill ${dias < 0 ? 'inc' : dias <= 7 ? 'bad' : 'ok'}">${dias < 0 ? 'Período terminado' : dias === 0 ? 'Termina hoje' : 'Faltam ' + dias + ' dias'}</span>` : ''}</div>
     <div class="pl-b big" role="img" aria-label="${ok} de ${obr.length} pontos completos"><i style="width:${ok / obr.length * 100}%"></i></div><p class="small muted num-t" style="margin:6px 0 0">${ok} de ${obr.length} pontos completos</p></div>
-    <div class="list fecho">${its.map(x => `<div class="li"><span class="fe-i ${x.n ? (x.opc ? 'opc' : 'nx') : 'ok'}">${x.n ? (x.n > 99 ? '99+' : x.n) : '✓'}</span><span class="who col"><b>${esc(x.t)}</b><span class="small muted">${x.n ? (x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)) : 'Completo.'}</span></span>${x.n && x.k === 'mat' ? '<button class="btn sm primary" data-a="prop-open">Propor níveis</button>' : ''}${x.n && x.k === 'exp' ? '<button class="btn sm primary" data-a="ee-open">Exportar</button>' : ''}${x.n && x.k === 'cop' ? '<button class="btn sm primary" data-a="backup">Guardar cópia</button>' : ''}${x.n && x.k === 'obs' ? '<button class="btn sm primary" data-a="obs-auto-all">Escrever</button>' : ''}${x.n && x.k !== 'exp' && x.k !== 'cop' ? `<button class="btn sm" data-a="fe-go" data-k="${x.k}">Resolver</button>` : ''}</div>`).join('')}</div>
+    ${feGuia(its)}<div class="list fecho">${its.map(x => `<div class="li"><span class="fe-i ${x.n ? (x.opc ? 'opc' : 'nx') : 'ok'}">${x.n ? (x.n > 99 ? '99+' : x.n) : '✓'}</span><span class="who col"><b>${esc(x.t)}</b><span class="small muted">${x.n ? (x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)) : 'Completo.'}</span></span>${x.n && x.k === 'mat' ? '<button class="btn sm primary" data-a="prop-open">Propor níveis</button>' : ''}${x.n && x.k === 'exp' ? '<button class="btn sm primary" data-a="ee-open">Exportar</button>' : ''}${x.n && x.k === 'cop' ? '<button class="btn sm primary" data-a="backup">Guardar cópia</button>' : ''}${x.n && x.k === 'obs' ? '<button class="btn sm primary" data-a="obs-auto-all">Escrever</button>' : ''}${x.n && x.k !== 'exp' && x.k !== 'cop' ? `<button class="btn sm" data-a="fe-go" data-k="${x.k}">Resolver</button>` : ''}</div>`).join('')}</div>
     <div class="sec-h"><h2>Documentos do fecho</h2></div><div class="docs">
     ${[['xlsx', 'Pauta, sumários e presenças (Excel)'], ['doc-rel-all', 'Relatórios para os encarregados de educação'], ['doc-rel-alunos', 'Relatórios para os alunos'], ['cons-open', 'Síntese para o conselho de turma']].map(([a, n]) => `<button class="card doc" data-a="${a}"><b>${n}</b></button>`).join('')}</div>`;
   return h;
@@ -4448,7 +4476,7 @@ Object.assign(A, {
 const minhas = () => ((CFG && CFG.matsX) || []).map(x => x.m);
 const isMinha = m => minhas().includes(m);
 function matsXAplicar() { ((CFG && CFG.matsX) || []).forEach(x => { ['1', '2', '3', 'S'].forEach(c => { if (MATS[c] && !MATS[c].includes(x.m)) MATS[c].push(x.m); }); SUBD[x.m] = x.sub || 'OUT'; }); }
-(function esperar() { if (!CFG) { setTimeout(esperar, 200); return; } matsXAplicar(); })();
+// chamada no arranque (35-boot.js), antes de desenhar o primeiro ecrã
 const temNiveis = (v, m) => Object.values(v.af || {}).some(o => o && o[m]);
 function sheetMatsPer() {
   const t = turma(), p = UI.p, v = avalOf(t.id, p), cur = matsOf(t, p), pl = planOf(t, p).map(u => u.m);
@@ -4683,11 +4711,11 @@ async function snapFazer() {
   if (Store.mode !== 'idb' || !Object.keys(S.turmas || {}).length) return; const k = 'snap:' + today(), ks = await snapLista(); if (ks.includes(k)) return;
   try { await idbReq(Store.tx(true).put(JSON.parse(JSON.stringify(syncData())), k)); for (const old of ks.slice(6)) await idbReq(Store.tx(true).delete(old)); } catch (e) {}
 }
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   odLoad(); odRetorno();
   setTimeout(snapFazer, 5000);
   if (odOn() && (!OD.ultimo || Date.now() - new Date(OD.ultimo) > 12 * 3600e3)) setTimeout(() => odGuardar(), 6000);
-})();
+});
 
 function vCopias() {
   if (Store.mode === 'cloud') return `<div class="sec-h"><h2>Cópias automáticas</h2></div><div class="card"><p class="small" style="margin:0">Este caderno está guardado na sua conta Claude: as cópias são automáticas e não precisa de configurar nada.</p></div>`;
@@ -4708,7 +4736,7 @@ function vCopias() {
         <p class="hint">Se usar o caderno noutro endereço (por exemplo, terminado em /app/), junte também esse endereço como URI de redirecionamento no mesmo registo. Se a Microsoft pedir para criar uma conta Azure gratuita antes de deixar registar, é esse o caminho.</p></details>
       <div class="sync-url"><input type="text" id="od-cid" data-in="od-cid" placeholder="ID da aplicação (ex.: 1a2b3c4d-…)" value="${esc(CFG.odCid || '')}" aria-label="ID da aplicação"><button class="btn primary" data-a="od-entrar"${CFG.odCid ? '' : ' disabled'}>Ligar ao OneDrive</button></div>`;
   h += `</div>`;
-  if (Store.mode === 'idb') h += `<div class="sec-h"><h2>Cópias diárias neste aparelho</h2></div><div class="card form" id="snap-box"><p class="small" style="margin:0">Uma cópia por dia neste aparelho (últimos 7 dias).</p><button class="btn sm" data-a="snap-ver">Ver as cópias</button></div>`;
+  // as cópias neste aparelho (diárias e semanais) aparecem numa só secção: ver vCopias em 74-dados-protegidos.js
   return h;
 }
 Object.assign(A, {
@@ -4860,7 +4888,7 @@ odEnviar = async function (nome, txt) { const r = await _odEnviar(nome, txt); if
 setInterval(() => { if (document.visibilityState === 'visible') odPuxar(); }, 5 * 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(odPuxar, 1500); });
 
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 200); return; } fsInit(); if (FS.on) fsLoad().then(() => setTimeout(odPuxar, 3000)); })();
+aoArrancar(() => { fsInit(); if (FS.on) fsLoad().then(() => setTimeout(odPuxar, 3000)); });
 /* ---------- privacidade e segurança dos dados dos alunos ---------- */
 // 1) código de acesso (LOCK) com bloqueio automático; 2) cópias cifradas (AES-GCM, chave derivada da palavra-passe
 // do professor; sem ela ninguém as lê, nem a Microsoft); 3) arquivar uma turma num ficheiro e retirá-la do caderno;
@@ -4923,6 +4951,12 @@ async function copiaCifrar(txt) {
   const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, te.encode(txt));
   return JSON.stringify({app:'Caderno EF', enc:1, salt:CIF.salt, iv:b64(iv), ct:b64(ct)});
 }
+// Lê um ficheiro de cópia (cifrado ou não). Devolve os dados ou null, depois de avisar o professor.
+async function lerCopia(file) {
+  let d; try { d = JSON.parse(await copiaDecifrar(await file.text())); } catch (e) { if (e && e.message !== 'cancelado') toast('Este ficheiro não é uma cópia do Caderno EF (ou a palavra-passe está errada).', 'bad'); return null; }
+  if (!d || d.app !== 'Caderno EF') { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return null; }
+  return d;
+}
 async function copiaDecifrar(txt) {
   let o; try { o = JSON.parse(txt); } catch (e) { return txt; } if (!o || o.enc !== 1) return txt;
   let key = (CIF.salt === o.salt) ? await cifraChave() : null;
@@ -4940,11 +4974,6 @@ const _odEnv2 = odEnviar;
 odEnviar = async function (nome, txt) { return _odEnv2(nome, await copiaCifrar(txt)); };
 syncEscrever = async function () { if (!SYNC.h || !SYNC.ok) return; try { const w = await SYNC.h.createWritable(); await w.write(await copiaCifrar(JSON.stringify(syncData()))); await w.close(); syncAgora(); } catch (e) { SYNC.ok = false; toast('Não foi possível gravar o ficheiro de sincronização. Volte a ligá-lo em Definições › Sincronizar.', 'bad'); } };
 syncLer = async function () { try { const f = await SYNC.h.getFile(); if (!f.size) return 0; const d = JSON.parse(await copiaDecifrar(await f.text())); return d && d.app === 'Caderno EF' ? syncMerge(d) : 0; } catch (e) { return 0; } };
-syncReceber = async function (file) {
-  let d; try { d = JSON.parse(await copiaDecifrar(await file.text())); } catch (e) { if (e && e.message !== 'cancelado') toast('Este ficheiro não é uma cópia do Caderno EF (ou a palavra-passe está errada).', 'bad'); return; }
-  if (!d || d.app !== 'Caderno EF') { toast('Este ficheiro não é uma cópia do Caderno EF.', 'bad'); return; }
-  const n = syncMerge(d); syncAgora(); render(); toast(n ? `Sincronizado: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Já estava tudo igual.');
-};
 odRecuperar = async function () {
   try { const x = await odApi('GET', 'drive/special/approot:/caderno-ef.json:/content'), d = JSON.parse(await copiaDecifrar(typeof x === 'string' ? x : JSON.stringify(x)));
     if (!d || d.app !== 'Caderno EF') throw new Error('ficheiro'); const n = syncMerge(d); render(); toast(n ? `Recuperado do OneDrive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Este aparelho já tinha tudo o que está no OneDrive.'); }
@@ -5027,11 +5056,11 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
   if (k === 'pin-min') { const c = pinCfg(); if (c) { c.min = +el.value; localStorage.setItem('ef:pin', JSON.stringify(c)); } }
   else if (k === 'cif-on') { CFG.cifraOn = el.checked; Store.save('cfg', CFG); render(); } });
 
-(function esperar() { if (!CFG) { setTimeout(esperar, 300); return; } cifraChave(); })();
+aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '46eb3878';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '77ba7402';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -5147,22 +5176,22 @@ Object.assign(A, {
   'repor-go': el => reporTurma(el.dataset.id)
 });
 // Ao abrir: verifica e avisa uma vez por dia se houver problemas que se podem arrumar.
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   diagEstimar();
   setTimeout(() => { try { const p = verificar().filter(x => x.fix || x.k === 'tam'); const k = 'ef:verif:' + today();
     if (p.length && !localStorage.getItem(k)) { localStorage.setItem(k, '1'); toast(`Encontrei ${p.reduce((s, x) => s + x.n, 0)} registos a arrumar: veja Definições › Diagnóstico.`); } } catch (e) {} }, 7000);
-})();
+});
 /* ---------- melhorias visuais ---------- */
 // 1) modo pavilhão; 2) mapa de calor das competências; 3) linha do tempo do aluno; 4) progresso das unidades;
 // 5) distintivos no passaporte; 6) relatório do aluno visual; 7) QR nos cartões; 8) ícones por matéria;
 // 9) Início personalizável; 10) animações discretas; 11) modo apresentação (projetar).
 
-/* 1. modo pavilhão: contraste alto, letra e botões grandes, para usar ao sol e com pressa */
+/* 1. ecrã para o sol (antes «modo pavilhão»): contraste alto, letra e botões grandes */
 const _applyLook = applyLook;
 applyLook = function () { _applyLook(); document.body.classList.toggle('pav', !!UI.pav); if (UI.pav) document.documentElement.dataset.contrast = 'high'; };
 const _vAparencia = vAparencia;
 vAparencia = function () {
-  return `<div class="sec-h"><h2>Modo pavilhão</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ativar o modo pavilhão</b><br><span class="hint">Letra e botões maiores, para o pavilhão.</span></span></label></div>` + _vAparencia();
+  return `<div class="sec-h"><h2>Ecrã para o sol</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ecrã para o sol</b><br><span class="hint">Letra e botões maiores e contraste alto, para ler no exterior ou com pressa. (A aula em ecrã inteiro é outra coisa: «Aula no pavilhão», no modo aula.)</span></span></label></div>` + _vAparencia();
 };
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'pav') { UI.pav = el.checked; render(); } });
 
@@ -5324,7 +5353,17 @@ Store._write = function (k, id, get) { const p = _write(k, id, get); p.then(() =
 /* 11. modo apresentação: cronómetro, estações e equipas em grande, para projetar */
 const PROJ = {sec:'crono', dur:120, rest:120, run:false, t0:0, tm:null};
 function projAbrir(sec) { PROJ.sec = sec || PROJ.sec; let el = $('#proj'); if (!el) { el = document.createElement('div'); el.id = 'proj'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); } el.hidden = false; document.body.classList.add('locked'); projRender(); }
-function projRestante() { return PROJ.run ? Math.max(0, PROJ.rest - (Date.now() - PROJ.t0) / 1000) : PROJ.rest; }
+// Contagem decrescente comum (Projetar, Aula no pavilhão e rotação de estações). c = {dur, rest, t0, run, tm}
+const mmss = s => { s = Math.ceil(Math.max(0, s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const cdRest = c => c.run ? Math.max(0, c.rest - (Date.now() - c.t0) / 1000) : c.rest;
+function cdIr(c) { if (c.run) { c.rest = cdRest(c); c.run = false; clearInterval(c.tm); } else { if (c.rest <= 0 && c.dur) c.rest = c.dur; c.t0 = Date.now(); c.run = true; } }
+function cdDur(c, s) { c.dur = c.rest = s; c.run = false; clearInterval(c.tm); }
+function cdRepor(c) { c.run = false; c.rest = c.dur; clearInterval(c.tm); }
+// o: num (seletor do número), vivo() (o ecrã ainda está aberto?), passo(r) opcional, fim() ao chegar a zero (depois do apito)
+function cdTick(c, o) { clearInterval(c.tm); if (!c.run) return;
+  c.tm = setInterval(() => { if (!o.vivo()) { clearInterval(c.tm); return; } const r = cdRest(c), n = $(o.num); if (n) n.textContent = mmss(r); if (o.passo) o.passo(r);
+    if (r <= 0) { clearInterval(c.tm); apito(); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); o.fim(); } }, 250); }
+const projRestante = () => cdRest(PROJ);
 function projRender() {
   const el = $('#proj'), t = turma(), a = t && aulasOf(t.id).filter(x => x.data === today()).pop(); if (!el) return;
   let corpo = '';
@@ -5343,10 +5382,8 @@ function projRender() {
   el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['rot', 'Rotação'], ['eq', 'Equipas']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}" class="${PROJ.sec === k ? 'on' : ''}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b">${corpo}</div>`;
 }
 function projTick() {
-  clearInterval(PROJ.tm); if (!PROJ.run) return;
-  PROJ.tm = setInterval(() => { const r = projRestante(), n = $('#pj-num'); if (!$('#proj') || $('#proj').hidden) { clearInterval(PROJ.tm); return; }
-    if (n) { n.textContent = Math.floor(Math.ceil(r) / 60) + ':' + String(Math.ceil(r) % 60).padStart(2, '0'); const b = $('#proj .pj-bar i'); if (b) b.style.width = (1 - r / PROJ.dur) * 100 + '%'; }
-    if (r <= 0) { PROJ.run = false; PROJ.rest = 0; clearInterval(PROJ.tm); apito(); projRender(); } }, 200);
+  cdTick(PROJ, {num:'#pj-num', vivo:() => $('#proj') && !$('#proj').hidden, passo:r => { const b = $('#proj .pj-bar i'); if (b) b.style.width = (1 - r / PROJ.dur) * 100 + '%'; },
+    fim:() => { PROJ.run = false; PROJ.rest = 0; projRender(); }});
 }
 function apito() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1760; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.25, ac.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d + .28); o.start(ac.currentTime + d); o.stop(ac.currentTime + d + .3); }); } catch (e) {} }
 
@@ -5357,9 +5394,9 @@ Object.assign(A, {
   'ini-mv': el => { const ord = (UI.iniOrd || []).concat(INI_SEC.map(x => x[0]).filter(k => !(UI.iniOrd || []).includes(k))), i = ord.indexOf(el.dataset.k), j = i + +el.dataset.d; if (j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; UI.iniOrd = ord; saveUI(); sheetIniPers(); render(); },
   'proj': () => projAbrir(),
   'pj-sec': el => { PROJ.sec = el.dataset.k; projRender(); },
-  'pj-dur': el => { PROJ.dur = PROJ.rest = +el.dataset.s; PROJ.run = false; clearInterval(PROJ.tm); projRender(); },
-  'pj-go': () => { if (PROJ.run) { PROJ.rest = projRestante(); PROJ.run = false; } else { if (PROJ.rest <= 0) PROJ.rest = PROJ.dur; PROJ.t0 = Date.now(); PROJ.run = true; } projRender(); projTick(); },
-  'pj-reset': () => { PROJ.run = false; PROJ.rest = PROJ.dur; clearInterval(PROJ.tm); projRender(); },
+  'pj-dur': el => { cdDur(PROJ, +el.dataset.s); projRender(); },
+  'pj-go': () => { cdIr(PROJ); projRender(); projTick(); },
+  'pj-reset': () => { cdRepor(PROJ); projRender(); },
   'pj-full': () => { const el = $('#proj'); try { document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); } catch (e) {} },
   'pj-eq': () => { UI.eq = Object.assign({n:2, crit:'rand', mix:true, pres:true}, UI.eq || {}); try { eqMake(); } catch (e) { toast('Não foi possível fazer as equipas.', 'bad'); } projRender(); },
   'pj-sair': () => { PROJ.run = false; clearInterval(PROJ.tm); ROT.run = false; clearInterval(ROT.tm); const el = $('#proj'); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('locked'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
@@ -5464,8 +5501,8 @@ async function escExportar() {
 /* C. Ver o caderno de um colega (só leitura) */
 let CONS = null;
 async function consultaAbrir(file) {
-  let d; try { d = JSON.parse(await copiaDecifrar(await file.text())); } catch (e) { if (e && e.message !== 'cancelado') toast('Este ficheiro não é uma cópia do Caderno EF (ou a palavra-passe está errada).', 'bad'); return; }
-  if (!d || d.app !== 'Caderno EF' || !d.turmas || !Object.keys(d.turmas).length) { toast('Este ficheiro não tem turmas do Caderno EF.', 'bad'); return; }
+  const d = await lerCopia(file); if (!d) return;
+  if (!d.turmas || !Object.keys(d.turmas).length) { toast('Este ficheiro não tem turmas do Caderno EF.', 'bad'); return; }
   { const e = validarCopia(d); if (e.length) { toast('Não foi possível abrir: ' + e.slice(0, 2).join('; ') + '.', 'bad'); return; } }
   Store.flush(); migrate(d);
   CONS = {S:Object.fromEntries(['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist'].map(k => [k, S[k]])), CFG, UI:{turma:UI.turma, p:UI.p, tab:UI.tab}, quem:(d.cfg && d.cfg.geral && d.cfg.geral.prof) || d.autor || file.name.replace(/\.json$/i, '')};
@@ -5577,15 +5614,7 @@ function relAnualHtml(t) {
 window.addEventListener('online', () => { document.body.classList.remove('offline'); toast('Voltou a haver internet.'); });
 window.addEventListener('offline', () => { document.body.classList.add('offline'); toast('Sem internet: pode continuar a trabalhar, tudo fica guardado neste aparelho.'); });
 
-const _vDocs57 = vDocs;
-vDocs = function (t) {
-  const extra = [['doc-anual', 'Relatório anual da turma', 'Classificações dos três períodos, evolução da turma, níveis por matéria, aptidão física e assiduidade, num só documento para o departamento.'],
-    ['doc-anual-todas', 'Relatório anual de todas as turmas', 'O mesmo relatório, uma turma por página.'],
-    ['doc-dipl', 'Diplomas de unidade', 'Um diploma por aluno que concluiu um nível numa matéria, com o selo e o nome, para entregar no fim da unidade.'],
-    ['ee-open', 'Exportar para o programa da escola', 'Classificações e faltas em CSV ou Excel, com as colunas pela ordem que o programa da escola pede.'],
-    ['col-open', 'Ver o caderno de um colega', 'Abre a cópia que um colega lhe enviou, só para consulta (substituições, conselhos de turma). Nada se mistura com o seu caderno.']];
-  return _vDocs57(t).replace(/(<button class="card doc" data-a="auto-first">[\s\S]*?<\/button>)/, `$1${extra.map(([a, n, d]) => `<button class="card doc" data-a="${a}"><b>${n}</b><span class="hint">${d}</span></button>`).join('')}`);
-};
+// (os cartões deste módulo estão na lista de vDocs, em 28-documentos-imprimiveis.js)
 
 Object.assign(A, {
   'na-open': () => sheetNovoAno(true),
@@ -6336,12 +6365,12 @@ Object.assign(A, {
   'gd-sair': el => { if (!armed(el, 'Desligar?')) return; GD.t = null; GD.a = false; GD.ids = {}; gdSave(); try { localStorage.removeItem('ef:gdvistos'); } catch (e) {} render(); toast('Google Drive desligado neste aparelho.'); }
 });
 // Arranque: volta da Google, ou renova a sessão sozinha (no máximo uma tentativa a cada 10 minutos) e junta/guarda.
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   gdLoad(); gdRetorno();
   if (!gdOn() || /access_token=/.test(location.hash)) return;
   if (GD.t.exp < Date.now()) { const ult = +(localStorage.getItem('ef:gdtent') || 0); if (gdSoPagina() && Date.now() - ult > 600000) setTimeout(() => gdEntrar(true), 2500); else GD.a = true; return; }
   setTimeout(() => { gdPuxar(); if (!GD.ultimo || Date.now() - new Date(GD.ultimo) > 12 * 3600e3) gdGuardar(); }, 4000);
-})();
+});
 
 // Renovação sem sair da app: no primeiro toque depois de a ligação expirar (ou 5 minutos antes), abre-se a janela
 // pequena em silêncio. Os navegadores só deixam abrir janelas a partir de um toque, por isso espera-se por um.
@@ -6609,7 +6638,7 @@ function vEvolAluno(t, al) {
 { const _g = vGraficos; vGraficos = function (t) { return vEvolTurma(t) + _g(t); }; }
 
 /* entradas: Documentos e barra da pauta */
-{ const _vd = vDocs; vDocs = function (t) { return _vd(t).replace('<div class="docs">', `<div class="docs"><button class="card doc" data-a="ata-open"><b>Resumo para a ata</b><span class="hint">Alunos em risco, destaques e uma frase por aluno, pronto a colar.</span></button><button class="card doc" data-a="com-open"><b>Comentários da pauta</b><span class="hint">Uma frase por aluno, sugerida e editável.</span></button>`); }; }
+// (cartões em vDocs, 28-documentos-imprimiveis.js)
 Object.assign(A, {
   'ata-open': () => sheetAta(),
   'ata-copy': () => copiarTxt($('#sh-txt').value, 'Resumo copiado: cole na ata.'),
@@ -6764,9 +6793,7 @@ Object.assign(A, {
 document.addEventListener('change', e => { const el = e.target, k = el.dataset && el.dataset.in; if (!k || !k.startsWith('da-')) return;
   if (k === 'da-inc') DA.inc[el.dataset.k] = el.checked; else if (k === 'da-m') DA.m = el.value; else if (k === 'da-quem') DA.quem = el.value; sheetDocAl(); });
 // Relatórios › Documentos: os quatro cartões dão lugar a um só
-{ const _vd = vDocs; vDocs = function (t) {
-  let h = _vd(t); ['doc-rel-alunos', 'doc-pass', 'doc-des', 'doc-dipl'].forEach(a => { h = h.replace(new RegExp(`<button class="card doc" data-a="${a}">[\\s\\S]*?</button>`), ''); });
-  return h.replace(/<button class="card doc" data-a="doc-rel-all">[\s\S]*?<\/button>/, `<button class="card doc" data-a="da-open"><b>Documentos dos alunos</b><span class="hint">Relatório, página para o aluno, passaporte e cartão de desafio: escolha o que incluir, para a turma ou para um aluno.</span></button>`); }; }
+// (cartão «Documentos dos alunos» em vDocs, 28-documentos-imprimiveis.js)
 /* ---------- FITescola: zona e nota ao escrever; vídeos de demonstração das competências ---------- */
 
 /* 1. FITescola: ao escrever o resultado, mostra logo a zona e a nota de Aptidão Física */
@@ -6906,13 +6933,8 @@ function pvRender() {
     <main class="pv-b">${corpo}</main>
     <nav class="pv-nav">${[['pres', 'Presenças', '✓'], ['obs', 'Observar', '◎'], ['voz', 'Voz', '🎙'], ['crono', 'Tempo', '⏱'], ['oc', 'Ocorrência', '!']].map(([k, n, i]) => `<button data-a="pv-sec" data-k="${k}" class="${PV.sec === k ? 'on' : ''}" aria-current="${PV.sec === k}"><i aria-hidden="true">${i}</i>${n}</button>`).join('')}</nav>`;
 }
-function pvRest() { return PV.cr.run ? Math.max(0, PV.cr.rest - (Date.now() - PV.cr.t0) / 1000) : PV.cr.rest; }
-function pvTick() {
-  clearInterval(PV.cr.tm); if (!PV.cr.run) return;
-  PV.cr.tm = setInterval(() => { const r = pvRest(), n = $('#pv-num'); if (!$('#pv') || $('#pv').hidden) { clearInterval(PV.cr.tm); return; }
-    if (n) n.textContent = Math.floor(Math.ceil(r) / 60) + ':' + String(Math.ceil(r) % 60).padStart(2, '0');
-    if (r <= 0) { PV.cr.run = false; PV.cr.rest = 0; clearInterval(PV.cr.tm); apito(); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); if (PV.sec === 'crono') pvRender(); } }, 250);
-}
+const pvRest = () => cdRest(PV.cr);   // contagem comum: cdTick em 56-visual.js
+function pvTick() { cdTick(PV.cr, {num:'#pv-num', vivo:() => $('#pv') && !$('#pv').hidden, fim:() => { PV.cr.run = false; PV.cr.rest = 0; if (PV.sec === 'crono') pvRender(); }}); }
 function pvAbrir() {
   const t = turma(); if (!t || !(t.alunos || []).length) { toast('Escolha primeiro uma turma com alunos.'); return; }
   let el = $('#pv'); if (!el) { el = document.createElement('div'); el.id = 'pv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Aula no pavilhão'); document.body.appendChild(el); }
@@ -6927,9 +6949,9 @@ Object.assign(A, {
   'pv-m': el => { PV.m = el.dataset.m; pvRender(); },
   'pv-al': el => { PV.aid = el.dataset.aid || null; pvRender(); $('#pv .pv-b').scrollTop = 0; },
   'pv-ev': el => { evAdd(turma(), today(), PV.aid, PV.m, el.dataset.c, +el.dataset.v); pvRender(); },
-  'pv-dur': el => { PV.cr.dur = PV.cr.rest = +el.dataset.s; PV.cr.run = false; clearInterval(PV.cr.tm); pvRender(); },
-  'pv-go': () => { const c = PV.cr; if (c.run) { c.rest = pvRest(); c.run = false; } else { if (c.rest <= 0) c.rest = c.dur; c.t0 = Date.now(); c.run = true; } pvRender(); pvTick(); },
-  'pv-reset': () => { PV.cr.run = false; PV.cr.rest = PV.cr.dur; clearInterval(PV.cr.tm); pvRender(); }
+  'pv-dur': el => { cdDur(PV.cr, +el.dataset.s); pvRender(); },
+  'pv-go': () => { cdIr(PV.cr); pvRender(); pvTick(); },
+  'pv-reset': () => { cdRepor(PV.cr); pvRender(); }
 });
 // entradas: na aula e no Início (aula de agora)
 
@@ -7069,7 +7091,7 @@ function saudeCard(t, al) {
 // na aula: alerta de saúde, botão de ocorrências e marca nos alunos com restrições
 // (o alerta de saúde, o botão «Ocorrência» e a marca nos alunos estão no próprio modo aula, em 46-modo-aula.js)
 // Relatórios › Documentos: ocorrências da turma
-{ const _vd = vDocs; vDocs = function (t) { return _vd(t).replace(/(<button class="card doc" data-a="da-open">[\s\S]*?<\/button>)/, `$1<button class="card doc" data-a="oc-open"><b>Segurança e ocorrências</b><span class="hint">Restrições de saúde, ocorrências (lesões, mal-estar, comportamento) e material emprestado.</span></button>`); }; }
+// (cartões em vDocs, 28-documentos-imprimiveis.js)
 
 /* 2. Banco de tarefas com vídeo: na Demonstração, as tarefas de cada nível também têm vídeo */
 // O vídeo de uma tarefa guarda-se como os das competências, com a chave «matéria|ex:id».
@@ -7209,7 +7231,8 @@ document.addEventListener('keydown', e => {
 
 /* 10. Aplicar a vários alunos de uma vez */
 const AV = {sel:[], acao:'pres', v:'M', dom:'emp', m:null, c:null, txt:''};
-const AV_ACOES = [['pres', 'Presença hoje'], ['ati', 'Atitude'], ['con', 'Conhecimentos'], ['ev', 'Competência'], ['obs', 'Frase no relatório']];
+// As competências a vários alunos marcam-se em Observar › Grupos (51-automatizar.js): «av-comp» leva lá os alunos escolhidos.
+const AV_ACOES = [['pres', 'Presença hoje'], ['ati', 'Atitude'], ['con', 'Conhecimentos'], ['obs', 'Frase no relatório']];
 function sheetVarios() {
   const t = turma(), als = alunosOf(t), a = aulasOf(t.id).filter(x => x.data === today()).pop(); AV.sel = AV.sel.filter(id => als.some(al => al.id === id));
   const ms = matsOf(t, UI.p).filter(m => compsOf(t.ciclo, m).length); if (!ms.includes(AV.m)) AV.m = ms[0] || null;
@@ -7221,7 +7244,8 @@ function sheetVarios() {
   else campo = `<div class="field"><label for="av-obs">Frase a juntar à observação do ${esc(perLabel(UI.p, true))}</label><textarea id="av-obs" data-in="av-txt" rows="2">${esc(AV.txt)}</textarea></div>`;
   const body = `<div class="form avv"><div class="chips">${[['todos', 'Todos'], ['pres', 'Presentes hoje'], ['nenhum', 'Nenhum']].map(([k, n]) => `<button class="chip" data-a="av-sel" data-k="${k}"${k === 'pres' && !a ? ' disabled' : ''}>${n}</button>`).join('')}</div>
     <div class="og-als">${als.map(al => `<button class="og-al${AV.sel.includes(al.id) ? ' on' : ''}" data-a="av-al" data-id="${esc(al.id)}" aria-pressed="${AV.sel.includes(al.id)}">${esc(nome2(al.nome))}</button>`).join('')}</div>
-    <div class="seg block av-acoes">${AV_ACOES.map(([k, n]) => `<button data-a="av-acao" data-k="${k}" class="${AV.acao === k ? 'on' : ''}">${n}</button>`).join('')}</div>${campo}</div>`;
+    <div class="seg block av-acoes">${AV_ACOES.map(([k, n]) => `<button data-a="av-acao" data-k="${k}" class="${AV.acao === k ? 'on' : ''}">${n}</button>`).join('')}</div>${campo}
+    <button class="link" data-a="av-comp">Competências a vários alunos: marcar em Observar</button></div>`;
   const foot = `<button class="btn primary" data-a="av-go"${AV.sel.length ? '' : ' disabled'}>Aplicar a ${AV.sel.length} ${AV.sel.length === 1 ? 'aluno' : 'alunos'}</button>`;
   if ($('#sheet').hidden) openSheet('Aplicar a vários alunos', body, foot); else updSheet(body, foot);
 }
@@ -7235,7 +7259,8 @@ function avAplicar() {
   return true;
 }
 Object.assign(A, {
-  'av-open': () => { AV.sel = []; AV.txt = ''; sheetVarios(); },
+  'av-open': () => { AV.sel = []; AV.txt = ''; if (AV.acao === 'ev') AV.acao = 'pres'; sheetVarios(); },
+  'av-comp': () => { const sel = AV.sel.slice(); A['ob-modo']({dataset:{k:'varios'}}); if (UI.obs) { UI.obs.sel = sel; obsRender(); } },
   'av-al': el => { const i = AV.sel.indexOf(el.dataset.id); if (i >= 0) AV.sel.splice(i, 1); else AV.sel.push(el.dataset.id); sheetVarios(); },
   'av-sel': el => { const t = turma(), k = el.dataset.k, a = aulasOf(t.id).filter(x => x.data === today()).pop(); AV.sel = k === 'nenhum' ? [] : alunosOf(t).filter(al => k === 'todos' || (a && !['F', 'D'].includes((a.presencas || {})[al.id]))).map(al => al.id); sheetVarios(); },
   'av-acao': el => { AV.acao = el.dataset.k; AV.v = {pres:'M', ati:2, ev:1}[AV.acao] ?? AV.v; AV.txt = ''; sheetVarios(); },
@@ -7270,13 +7295,6 @@ PQK.cmd = 'Fazer';
 { const _pl = pesqLista; pesqLista = function (q) { const h = _pl(q); return norm(q).trim().length < 2 ? h.replace('</p>', ' Também pode escrever uma ação: «falta Rui», «atraso Ana», «relatório Ana», «observar Ana», «ocorrência Ana» ou «pavilhão».</p>') : h; }; }
 
 /* 8. Rapidez com um ano cheio: aulasOf deixa de contar todas as aulas a cada chamada e as presenças contam-se uma vez por turma e período */
-let _aulasN = null, _aulasNv = -1;
-function aulasN() { if (_aulasN === null || _aulasNv !== AULAS_V) { _aulasN = Object.keys(S.aulas).length; _aulasNv = AULAS_V; queueMicrotask(() => { _aulasN = null; }); } return _aulasN; }
-aulasOf = function (tid) {
-  const M = AULAS_MEM, n = aulasN();
-  if (M.src !== S.aulas || M.n !== n || M.v !== AULAS_V) { M.src = S.aulas; M.n = n; M.v = AULAS_V; M.m = {}; M.cnt = {}; }
-  return (M.m[tid] = M.m[tid] || Object.values(S.aulas).filter(a => a.turmaId === tid).sort((a, b) => a.data.localeCompare(b.data) || (a.c || 0) - (b.c || 0))).slice();
-};
 counts = function (t, p, aid) {
   aulasOf(t.id); const M = AULAS_MEM, cnt = M.cnt = M.cnt || {}, k = t.id + '|' + p;
   if (!cnt[k]) { const by = {}; M.m[t.id].forEach(a => { if (periodOf(a.data) !== p) return; Object.entries(a.presencas || {}).forEach(([id, s]) => { if (!s) return; const c = by[id] = by[id] || {P:0, F:0, A:0, M:0, D:0, n:0}; c[s] = (c[s] || 0) + 1; c.n++; }); }); cnt[k] = by; }
@@ -7419,8 +7437,10 @@ const CPAV = {l:null};
   const h = _vc(); if (Store.mode === 'cloud') return h;
   if (CPAV.l === null) { CPAV.l = []; cpaLista().then(l => { CPAV.l = l; if (UI.tab === 'defs') render(); }); }
   const l = CPAV.l || [];
-  return h + `<div class="sec-h"><h2>Cópias automáticas neste aparelho</h2></div><div class="card form cpa">
-    <p class="small" style="margin:0">Uma vez por semana o caderno guarda uma cópia completa neste aparelho (as últimas 4), e confirma que a cópia abre. Protege contra apagar por engano; não substitui uma cópia fora do aparelho.</p>
+  return h + `<div class="sec-h"><h2>Cópias neste aparelho</h2></div><div class="card form cpa">
+    <p class="small" style="margin:0">O caderno guarda sozinho uma cópia por dia (os últimos 7 dias) e uma por semana, verificada (as últimas 4). Protege contra apagar por engano; não substitui uma cópia fora do aparelho.</p>
+    ${Store.mode === 'idb' ? '<div id="snap-box"><button class="btn sm" data-a="snap-ver">Voltar a um dos últimos 7 dias</button></div>' : ''}
+    <b class="small">Cópias semanais</b>
     ${l.length ? `<div class="list">${l.map(x => `<div class="li"><span class="fe-i ${x.ok ? 'ok' : 'nx'}">${x.ok ? '✓' : '!'}</span><span class="who col"><b>${esc(fmtDate(x.k.slice(0, 10), {day:'numeric', month:'long'}))}</b><span class="small muted">${x.ok ? 'Verificada' : 'Não passou na verificação'} · ${esc(x.n.replace(/\//g, ' · '))} (turmas · aulas · avaliações)</span></span><button class="btn sm" data-a="cpa-get" data-k="${esc(x.k)}">Guardar como ficheiro</button></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Ainda sem cópias automáticas.</p>'}
     <button class="btn" data-a="cpa-agora">Fazer uma cópia agora</button></div>`; }; }
 Object.assign(A, {
@@ -7638,12 +7658,7 @@ document.addEventListener('keydown', e => {
 { const _pr = pesqRes; pesqRes = function (q) { const out = _pr(q); if (/^desfaz/.test(norm(q).trim()) && DZ.pilha.length) out.unshift({k:'cmd', txt:'Desfazer a última alteração', sub:'', f:() => desfazer()}); return out; }; }
 
 /* 13. Fecho do período guiado: o próximo passo, por ordem, e o tempo que falta (estimativa) */
-const FE_MIN = {mat:.3, fit:1, con:.3, av:.5, cons:1, sum:.5, obs:1};
-{ const _vf = vFecho; vFecho = function (t) {
-  const h = _vf(t), its = fechoItens(t, UI.p).filter(x => x.n && !x.opc); if (!its.length) return h.replace('<div class="list fecho">', '<div class="card fe-guia ok"><b>✓ Tudo pronto para o fecho.</b><p class="small muted" style="margin:2px 0 0">Gere os documentos abaixo.</p></div><div class="list fecho">');
-  const min = Math.max(1, Math.round(its.reduce((s, x) => s + x.n * (FE_MIN[x.k] || .5), 0))), x = its[0];
-  const g = `<div class="card fe-guia"><span class="eyebrow">Próximo passo · ${its.length} por fazer · cerca de ${min} min no total</span><b>${esc(x.t)}</b><p class="small muted" style="margin:2px 0 8px">${x.k === 'mat' ? esc(x.d) : x.n + ' ' + esc(x.d)}</p><button class="btn primary" data-a="fe-go" data-k="${esc(x.k)}">Fazer agora</button></div>`;
-  return h.replace('<div class="list fecho">', g + '<div class="list fecho">'); }; }
+// (o cartão «Próximo passo» faz parte de vFecho, em 49-calendario-e-fecho.js: feGuia)
 /* ---------- FITescola: valores de referência oficiais em todos os testes ---------- */
 // Quem já tinha o caderno guardou as tabelas antigas (velocidade, agilidade e impulsão vazias, senta e alcança arredondado).
 // Passam para os valores oficiais, exceto o que o professor tiver alterado à mão.
@@ -7951,16 +7966,7 @@ const VB = {
     [/aviao|equilibr/, 'dIahvwyY_cY|Avião e Y', '0sPOu_aOkBI|Avião'],
     [/flexibil|ponte/, 'Ettt0nxNIdY|Ponte em 4 passos', 'UI7r2j3nwUk|Ponte'],
     [null, 'bFvcjv0Mmqw|Ginástica de Solo - rolamentos', 'gfRgQGqXBQc|Movimentos básicos da ginástica', 'iUC7g2ddg28|Ginástica de solo']],
-  'Ginástica de Aparelhos (Trampolins)': [
-    [/salto de eixo|entrada de eixo/, 'c7OXD-kOWtg|Salto ao eixo no boque', '8WB1HZXQ3sY|Salto ao eixo no plinto transversal'],
-    [/entre maos/, 'R73IAzI_wg8|Salto entre mãos', 'Ue7drx59N-0|Ginástica de aparelhos: Plinto'],
-    [/engrupado/, 'hYWwGwYF4cU|Salto engrupado no minitrampolim', '4oMBA7gI4Vs|Minitrampolim'],
-    [/pirueta/, 'RglR1yOo0Ak|Salto meia pirueta no minitrampolim', 'h2dXSbDqKLE|Salto em extensão no minitrampolim'],
-    [/corrida de balanco|saltos de impulsao|carpa|mortal|salto em extensao/, 'h2dXSbDqKLE|Salto em extensão no minitrampolim', 'hYWwGwYF4cU|Salto engrupado', '4oMBA7gI4Vs|Minitrampolim'],
-    [/marcha|meia-volta|meia volta|trave|aviao|saltos com rece|roda/, 'GM7KWK386gU|Trave de equilíbrio', 'aSUU0Y_U06M|Trave - elementos básicos'],
-    [/barra|subida|bascula|banzos|balanc|volta de barriga/, '3vAu_EhDFZk|Barra - exercícios de progressão', 'o-8i4UYEuxI|Barra fixa - educativos'],
-    [/plinto|cambalhota/, 'Ue7drx59N-0|Ginástica de aparelhos: Plinto', 'prK3kCCbmGk|Rolamentos e saltos sobre o plinto'],
-    [null, '8F9wMmsguWs|Ginástica de aparelhos (boque, plinto e minitrampolim)', 'szhrLBLOyeQ|Saltos básicos da ginástica']],
+  // Trampolins: ver VB[TRAMP] em 82-trampolins-e-atletismo.js
   'Atletismo': [
     [/barreira|obstacul/, '09kowPo6gOQ|Corridas com barreiras - técnica', 'OPhYsqAhJ7A|Iniciação à corrida com barreiras', '_prOjZepo10|Barreiras para crianças'],
     [/estafeta|testemunho/, '6s2cR_8xd3k|Estafetas: técnicas de passagem do testemunho', 'bi5afO8LW7g|A estafeta', 'gKsqW77TcoQ|Passagem do testemunho'],
@@ -8130,15 +8136,7 @@ const mnNota = x => x && typeof x.n === 'number' && !isNaN(x.n) ? x.n : null;
 function mnRefaz(r, al, p) {
   if (!r.afOn) return r;
   const ns = Object.values(r.notaM); r.AF = ns.length ? ns.reduce((s, x) => s + x, 0) / ns.length : null;
-  const R = REG[regAt(al, p)] || REG.Normal, {AF, APF, CON, AV, afOn, apfOn} = r;
-  r.FIN = null; r.EST = 'Incompleto';
-  if ((!afOn || AF != null) && (!apfOn || APF != null) && CON != null && AV != null) {
-    const raw = (afOn ? AF * R.af : 0) + (apfOn ? APF * R.apf : 0) + CON * R.con + AV * R.av;
-    const fail = (afOn && AF < 10) || (apfOn && APF < 10) || CON < 10 || AV < 10;
-    r.FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); r.EST = fail ? 'Não apto' : 'Apto';
-  }
-  r.missing = [afOn && r.AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean);
-  return r;
+  return notaFinal(r, REG[regAt(al, p)] || REG.Normal);
 }
 
 const MN = {m:null};
@@ -8248,11 +8246,11 @@ EXB[ATL_ALT] = [
 
 // espaços: onde se fazia Atletismo também se fazem as três matérias
 if (ESPM0.Exterior && !ESPM0.Exterior.includes(ATL_RES)) ESPM0.Exterior.push(...ATL3);
-(function espAtl() { if (!CFG) { setTimeout(espAtl, 200); return; }
+aoArrancar(() => {
   const mats = CFG.esp && CFG.esp.mats; if (!mats) return; let mud = false;
   Object.values(mats).forEach(l => { if (Array.isArray(l) && l.includes('Atletismo')) ATL3.forEach(m => { if (!l.includes(m)) { l.push(m); mud = true; } }); });
-  if (mud) Store.save('cfg', CFG);
-})();
+  if (mud) { Store.save('cfg', CFG); render(); }
+});
 
 // vídeos sugeridos
 VB[TRAMP] = [
@@ -8479,13 +8477,15 @@ Object.assign(A, {
 /* evolução: relatório individual e ficha do aluno */
 // relatório individual: a marca e a evolução (passo de relHtml, em 16)
 function relLinhasMarcas(h, t, p, al) {
-  MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (!s) return;
-    const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
-    if (j >= 0) { h = h.slice(0, j + 6) + `<p class="rel-mc">${esc(s)}</p>` + h.slice(j + 6); return; }
-    // matéria sem nível neste período: a marca aparece na mesma, logo a seguir ao título das matérias
-    const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return;
-    h = h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length); });
+  MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (s) h = relMatLinha(h, m, s); });
   return h;
+}
+// Junta uma linha à matéria m no relatório individual; se a matéria não tiver nível neste período, cria-a logo a seguir ao título das matérias.
+function relMatLinha(h, m, s) {
+  const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
+  if (j >= 0) return h.slice(0, j + 6) + `<p class="rel-mc">${esc(s)}</p>` + h.slice(j + 6);
+  const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return h;
+  return h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length);
 }
 { const _ve = vEvolucao; vEvolucao = function (t, al) {
   const h = _ve.apply(this, arguments), linhas = [];
@@ -8808,11 +8808,7 @@ Object.assign(A, {
 // relatório individual: o que corrigir em cada fase do salto (passo de relHtml, em 16)
 function relLinhasFases(h, t, p, al) {
   FS_MATS.forEach(m => { const xs = fsCorrige(t, p, al, m); if (!xs.length) return;
-    const s = 'A corrigir: ' + xs.map(x => `${x.T.nome}, ${x.f.n.toLowerCase()}: ${x.dica.replace(/\.$/, '')}`).join('; ') + '.';
-    const i = h.indexOf(`<div class="rel-mh"><b>${esc(m)}</b>`), j = i < 0 ? -1 : h.indexOf('</div>', i);
-    if (j >= 0) { h = h.slice(0, j + 6) + `<p class="rel-mc">${esc(s)}</p>` + h.slice(j + 6); return; }
-    const H = '<h2>Matérias: o que domina e onde melhorar</h2>', k = h.indexOf(H); if (k < 0) return;
-    h = h.slice(0, k + H.length) + `<div class="rel-m"><div class="rel-mh"><b>${esc(m)}</b></div><p class="rel-mc">${esc(s)}</p></div>` + h.slice(k + H.length); });
+    h = relMatLinha(h, m, 'A corrigir: ' + xs.map(x => `${x.T.nome}, ${x.f.n.toLowerCase()}: ${x.dica.replace(/\.$/, '')}`).join('; ') + '.'); });
   return h;
 }
 { const _ra = relAlunoHtml; relAlunoHtml = function (t, p, al) {
@@ -8838,7 +8834,7 @@ const FERR = [
   ['oc', 'Ocorrências e material', 'Lesões, mal-estar, comportamento e material emprestado.', ['[data-a="oc-open"]', '[data-a="emp-add"]']],
   ['dif', 'Estações por nível', 'Exercícios diferentes para cada grupo de nível.', ['[data-a="dif-on"]']],
   ['papeis', 'Papéis na aula', 'Capitão, árbitro, responsável pelo material…', ['[data-a="pa-add"]', '[data-a="pa-pick"]']],
-  ['aluno', 'Modo aluno', 'Autoavaliação, questionários e banco de perguntas no telemóvel do aluno.', ['[data-a="modo-aluno"]', '[data-a="qb-open"]']],
+  ['aluno', 'Modo aluno', 'Coavaliação, questionários, passaporte e banco de perguntas (a autoavaliação está sempre à mão).', ['[data-a="ki-act"]:not([data-k="auto"])', '[data-a="qb-open"]']],
   ['voz', 'Avaliar por voz', '«Ana, receção, consegue» ditado ao telemóvel.', ['[data-a="vz-mic"]']],
   ['notasvoz', 'Notas de voz', 'Uma nota gravada na ficha do aluno.', ['[data-a="voz-rec"]']],
   ['rub', 'Rúbricas', 'Grelhas de critérios próprias, para avaliar e para autoavaliação.', ['[data-a="g-lay"][data-k="rub"]', '[data-a="ki-rub"]']],
@@ -9201,14 +9197,14 @@ function pedirCopia(d) {
     `<button class="btn" data-a="sh-close">Mais tarde</button><button class="btn" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="btn primary" data-a="backup">Guardar cópia agora</button>`);
 }
 // Decide-se uma só vez, com os dados que havia ao abrir a app.
-document.addEventListener('ef-pronto', () => {
+aoArrancar(() => {
   if (Store.mode === 'cloud' || Object.keys(S.aulas).length < 3) return;
   if ((typeof gdOn === 'function' && gdOn()) || (typeof odOn === 'function' && odOn())) return;
   const d = diasSemCopia(); if (d !== null && d <= 3) return;
   const hoje = today(); if (localStorage.getItem('ef:copiaPedida') === hoje) return;
   try { localStorage.setItem('ef:copiaPedida', hoje); } catch (e) {}
   setTimeout(() => { if ($('#sheet') && $('#sheet').hidden) pedirCopia(d); }, 1500);
-}, {once:true});
+});
 /* ---------- Na aula e no fecho: cronómetro com nomes, cartões de estação, cópia verificada, apagados recentemente e primeiros passos ---------- */
 
 /* 1. Cronómetro com nomes: um arranque, toca-se no nome de cada aluno à chegada; o tempo vai para as marcas do atletismo. */
@@ -9217,9 +9213,11 @@ const crAlunos = () => { const t = turma(), a = aulasOf(t.id).filter(x => x.data
   return alunosOf(t).filter(al => !a || ((a.presencas || {})[al.id] || 'P') !== 'F'); };
 const crSeg = () => CR.run ? (performance.now() - CR.t0) / 1000 : CR.parc;
 const crFmt = s => MK[CR.m].tipo === 't' ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : s.toFixed(2).replace('.', ',');
+// Um só cronómetro com dois modos: todos juntos (aqui) e um a um (FITescola, sheetCron em 17-ferramentas-da-aula.js).
+const crModoHtml = k => `<div class="seg block cr-modo" role="group" aria-label="Modo do cronómetro">${[['cr-open', 'juntos', 'Todos juntos'], ['tool-cron', 'um', 'Um a um (FITescola)']].map(([a, m, n]) => `<button data-a="${a}" class="${k === m ? 'on' : ''}" aria-pressed="${k === m}">${n}</button>`).join('')}</div>`;
 function crHtml() {
   const als = crAlunos(), n = Object.keys(CR.reg).length;
-  return `<div class="cr"><div class="seg block" role="group" aria-label="Prova">${[ATL_RES, ATL_VEL].map(m => `<button data-a="cr-m" data-m="${esc(m)}" class="${CR.m === m ? 'on' : ''}" aria-pressed="${CR.m === m}">${esc(MK[m].nome)}</button>`).join('')}</div>
+  return `${crModoHtml('juntos')}<div class="cr"><div class="seg block" role="group" aria-label="Prova">${[ATL_RES, ATL_VEL].map(m => `<button data-a="cr-m" data-m="${esc(m)}" class="${CR.m === m ? 'on' : ''}" aria-pressed="${CR.m === m}">${esc(MK[m].nome)}</button>`).join('')}</div>
     <div class="cr-num num-t" id="cr-num" aria-live="off">${crFmt(crSeg())}</div>
     <div class="btn-row cr-ctl"><button class="btn primary big" data-a="cr-go">${CR.run ? 'Parar' : CR.parc ? 'Continuar' : 'Partida'}</button><button class="btn big" data-a="cr-zero">Nova partida</button></div>
     <p class="hint" style="margin:0">Toque no nome de cada aluno quando cortar a meta. Na velocidade, faça uma «Nova partida» para cada série. Faltosos de hoje não aparecem.</p>
@@ -9230,7 +9228,7 @@ function sheetCrono() { openSheet('Cronómetro', crHtml(), `<button class="btn" 
 function crTick() { clearInterval(CR.tm); if (!CR.run) return; CR.tm = setInterval(() => { const e = $('#cr-num'); if (!e) { clearInterval(CR.tm); return; } e.textContent = crFmt(crSeg()); }, 100); }
 const crRefaz = () => { if ($('#sheet .cr')) updSheet(crHtml(), $('#sheet .sh-f').innerHTML); };
 Object.assign(A, {
-  'cr-open': () => { if (!turma()) return; CR.reg = {}; CR.run = false; CR.parc = 0; sheetCrono(); },
+  'cr-open': () => { if (!turma()) return; if (typeof stopTool === 'function') stopTool(); CR.reg = {}; CR.run = false; CR.parc = 0; sheetCrono(); },
   'cr-m': el => { if (Object.keys(CR.reg).length && !armed(el, 'Muda a prova: tocar de novo')) return; CR.m = el.dataset.m; CR.reg = {}; crRefaz(); },
   'cr-go': () => { if (CR.run) { CR.parc = crSeg(); CR.run = false; } else { CR.t0 = performance.now() - CR.parc * 1000; CR.run = true; } crRefaz(); crTick(); },
   'cr-zero': () => { CR.run = false; CR.parc = 0; clearInterval(CR.tm); crRefaz(); },
@@ -9306,7 +9304,7 @@ A['lixo-rep'] = el => { const x = S.docs[el.dataset.id]; if (!x) return; const D
     if (D.foto) { S.fotos[D.al.id] = D.foto; Store.save('fotos', D.foto); } }
   else if (x.o === 'aula') { if (!S.turmas[D.turmaId]) { toast('A turma desta aula já não existe.', 'bad'); return; } S.aulas[D.id] = D; Store.save('aulas', D); }
   delete S.docs[x.id]; Store.del('docs', x.id); render(); toast(x.nome + ' recuperado.'); };
-document.addEventListener('ef-pronto', () => { try { lixoLimpar(); } catch (e) {} });
+aoArrancar(lixoLimpar);
 
 /* 10. Primeiros passos: uma lista no Início até o caderno estar a funcionar (desaparece sozinha ou com «Já sei»). */
 function passosHtml() {
@@ -9334,7 +9332,7 @@ Object.assign(A, {
 const ROT = {i:0, rest:null, run:false, t0:0, tm:null, cada:0};
 function rotEstacoes() { const t = turma(), a = t && aulasOf(t.id).filter(x => x.data === today()).pop(); return ((a && a.plano && a.plano.pf) || []).filter(x => (x.nome || '').trim()); }
 const rotDur = x => (ROT.cada || +x.min || 5) * 60;
-const rotRest = () => ROT.run ? Math.max(0, ROT.rest - (Date.now() - ROT.t0) / 1000) : ROT.rest;
+const rotRest = () => cdRest(ROT);   // contagem comum: cdTick em 56-visual.js
 function rotHtml() {
   const xs = rotEstacoes(); if (!xs.length) return `<p class="pj-vazio">A aula de hoje ainda não tem exercícios no plano. Prepare-o em Turma › Aulas.</p>`;
   if (ROT.i >= xs.length) ROT.i = 0; const x = xs[ROT.i], nx = xs[(ROT.i + 1) % xs.length]; if (ROT.rest == null) ROT.rest = rotDur(x);
@@ -9345,12 +9343,10 @@ function rotHtml() {
     <div class="btn-row pj-ctl">${[[0, 'Tempo do plano'], [3, '3 min'], [5, '5 min'], [8, '8 min']].map(([m, n]) => `<button class="btn${ROT.cada === m ? ' primary' : ''}" data-a="rot-cada" data-m="${m}">${n}</button>`).join('')}</div>
     <div class="btn-row pj-ctl"><button class="btn primary big" data-a="rot-go">${ROT.run ? 'Pausa' : 'Começar'}</button><button class="btn big" data-a="rot-salta">Rodar já</button></div></div>`;
 }
-function rotTick() { clearInterval(ROT.tm); if (!ROT.run) return;
-  ROT.tm = setInterval(() => { const n = $('#rot-num'); if (!n || PROJ.sec !== 'rot') { clearInterval(ROT.tm); ROT.run = false; return; } const r = rotRest();
-    if (r <= 0) { apito(); rotRodar(); return; } const s = Math.ceil(r); n.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 250); }
+function rotTick() { cdTick(ROT, {num:'#rot-num', vivo:() => { const ok = !!$('#rot-num') && PROJ.sec === 'rot'; if (!ok) ROT.run = false; return ok; }, fim:rotRodar}); }
 function rotRodar() { const xs = rotEstacoes(); if (!xs.length) return; ROT.i = (ROT.i + 1) % xs.length; ROT.rest = rotDur(xs[ROT.i]); ROT.t0 = Date.now(); projRender(); if (ROT.run) rotTick(); }
 Object.assign(A, {
-  'rot-go': () => { if (ROT.run) { ROT.rest = rotRest(); ROT.run = false; } else { ROT.t0 = Date.now(); ROT.run = true; } projRender(); rotTick(); },
+  'rot-go': () => { cdIr(ROT); projRender(); rotTick(); },
   'rot-salta': () => rotRodar(),
   'rot-cada': el => { ROT.cada = +el.dataset.m; const xs = rotEstacoes(); if (xs.length) ROT.rest = rotDur(xs[ROT.i % xs.length]); ROT.t0 = Date.now(); projRender(); }
 });

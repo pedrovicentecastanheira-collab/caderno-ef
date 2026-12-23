@@ -138,12 +138,12 @@ Object.assign(A, {
   'gd-sair': el => { if (!armed(el, 'Desligar?')) return; GD.t = null; GD.a = false; GD.ids = {}; gdSave(); try { localStorage.removeItem('ef:gdvistos'); } catch (e) {} render(); toast('Google Drive desligado neste aparelho.'); }
 });
 // Arranque: volta da Google, ou renova a sessão sozinha (no máximo uma tentativa a cada 10 minutos) e junta/guarda.
-(function esperar() { if (!CFG || !S || !S.cfg) { setTimeout(esperar, 300); return; }
+aoArrancar(() => {
   gdLoad(); gdRetorno();
   if (!gdOn() || /access_token=/.test(location.hash)) return;
   if (GD.t.exp < Date.now()) { const ult = +(localStorage.getItem('ef:gdtent') || 0); if (gdSoPagina() && Date.now() - ult > 600000) setTimeout(() => gdEntrar(true), 2500); else GD.a = true; return; }
   setTimeout(() => { gdPuxar(); if (!GD.ultimo || Date.now() - new Date(GD.ultimo) > 12 * 3600e3) gdGuardar(); }, 4000);
-})();
+});
 
 // Renovação sem sair da app: no primeiro toque depois de a ligação expirar (ou 5 minutos antes), abre-se a janela
 // pequena em silêncio. Os navegadores só deixam abrir janelas a partir de um toque, por isso espera-se por um.

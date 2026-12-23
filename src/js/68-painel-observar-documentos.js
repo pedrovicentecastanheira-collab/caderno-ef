@@ -135,6 +135,4 @@ Object.assign(A, {
 document.addEventListener('change', e => { const el = e.target, k = el.dataset && el.dataset.in; if (!k || !k.startsWith('da-')) return;
   if (k === 'da-inc') DA.inc[el.dataset.k] = el.checked; else if (k === 'da-m') DA.m = el.value; else if (k === 'da-quem') DA.quem = el.value; sheetDocAl(); });
 // Relatórios › Documentos: os quatro cartões dão lugar a um só
-{ const _vd = vDocs; vDocs = function (t) {
-  let h = _vd(t); ['doc-rel-alunos', 'doc-pass', 'doc-des', 'doc-dipl'].forEach(a => { h = h.replace(new RegExp(`<button class="card doc" data-a="${a}">[\\s\\S]*?</button>`), ''); });
-  return h.replace(/<button class="card doc" data-a="doc-rel-all">[\s\S]*?<\/button>/, `<button class="card doc" data-a="da-open"><b>Documentos dos alunos</b><span class="hint">Relatório, página para o aluno, passaporte e cartão de desafio: escolha o que incluir, para a turma ou para um aluno.</span></button>`); }; }
+// (cartão «Documentos dos alunos» em vDocs, 28-documentos-imprimiveis.js)

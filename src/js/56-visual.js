@@ -3,12 +3,12 @@
 // 5) distintivos no passaporte; 6) relatório do aluno visual; 7) QR nos cartões; 8) ícones por matéria;
 // 9) Início personalizável; 10) animações discretas; 11) modo apresentação (projetar).
 
-/* 1. modo pavilhão: contraste alto, letra e botões grandes, para usar ao sol e com pressa */
+/* 1. ecrã para o sol (antes «modo pavilhão»): contraste alto, letra e botões grandes */
 const _applyLook = applyLook;
 applyLook = function () { _applyLook(); document.body.classList.toggle('pav', !!UI.pav); if (UI.pav) document.documentElement.dataset.contrast = 'high'; };
 const _vAparencia = vAparencia;
 vAparencia = function () {
-  return `<div class="sec-h"><h2>Modo pavilhão</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ativar o modo pavilhão</b><br><span class="hint">Letra e botões maiores, para o pavilhão.</span></span></label></div>` + _vAparencia();
+  return `<div class="sec-h"><h2>Ecrã para o sol</h2></div><div class="card form"><label class="cli"><input type="checkbox" data-in="pav"${UI.pav ? ' checked' : ''}> <span><b>Ecrã para o sol</b><br><span class="hint">Letra e botões maiores e contraste alto, para ler no exterior ou com pressa. (A aula em ecrã inteiro é outra coisa: «Aula no pavilhão», no modo aula.)</span></span></label></div>` + _vAparencia();
 };
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.in === 'pav') { UI.pav = el.checked; render(); } });
 
@@ -170,7 +170,17 @@ Store._write = function (k, id, get) { const p = _write(k, id, get); p.then(() =
 /* 11. modo apresentação: cronómetro, estações e equipas em grande, para projetar */
 const PROJ = {sec:'crono', dur:120, rest:120, run:false, t0:0, tm:null};
 function projAbrir(sec) { PROJ.sec = sec || PROJ.sec; let el = $('#proj'); if (!el) { el = document.createElement('div'); el.id = 'proj'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); } el.hidden = false; document.body.classList.add('locked'); projRender(); }
-function projRestante() { return PROJ.run ? Math.max(0, PROJ.rest - (Date.now() - PROJ.t0) / 1000) : PROJ.rest; }
+// Contagem decrescente comum (Projetar, Aula no pavilhão e rotação de estações). c = {dur, rest, t0, run, tm}
+const mmss = s => { s = Math.ceil(Math.max(0, s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const cdRest = c => c.run ? Math.max(0, c.rest - (Date.now() - c.t0) / 1000) : c.rest;
+function cdIr(c) { if (c.run) { c.rest = cdRest(c); c.run = false; clearInterval(c.tm); } else { if (c.rest <= 0 && c.dur) c.rest = c.dur; c.t0 = Date.now(); c.run = true; } }
+function cdDur(c, s) { c.dur = c.rest = s; c.run = false; clearInterval(c.tm); }
+function cdRepor(c) { c.run = false; c.rest = c.dur; clearInterval(c.tm); }
+// o: num (seletor do número), vivo() (o ecrã ainda está aberto?), passo(r) opcional, fim() ao chegar a zero (depois do apito)
+function cdTick(c, o) { clearInterval(c.tm); if (!c.run) return;
+  c.tm = setInterval(() => { if (!o.vivo()) { clearInterval(c.tm); return; } const r = cdRest(c), n = $(o.num); if (n) n.textContent = mmss(r); if (o.passo) o.passo(r);
+    if (r <= 0) { clearInterval(c.tm); apito(); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); o.fim(); } }, 250); }
+const projRestante = () => cdRest(PROJ);
 function projRender() {
   const el = $('#proj'), t = turma(), a = t && aulasOf(t.id).filter(x => x.data === today()).pop(); if (!el) return;
   let corpo = '';
@@ -189,10 +199,8 @@ function projRender() {
   el.innerHTML = `<header class="pj-h"><div class="seg">${[['crono', 'Cronómetro'], ['est', 'Estações'], ['rot', 'Rotação'], ['eq', 'Equipas']].map(([k, n]) => `<button data-a="pj-sec" data-k="${k}" class="${PROJ.sec === k ? 'on' : ''}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn" data-a="pj-full">Ecrã inteiro</button><button class="btn" data-a="pj-sair">Sair</button></header><div class="pj-b">${corpo}</div>`;
 }
 function projTick() {
-  clearInterval(PROJ.tm); if (!PROJ.run) return;
-  PROJ.tm = setInterval(() => { const r = projRestante(), n = $('#pj-num'); if (!$('#proj') || $('#proj').hidden) { clearInterval(PROJ.tm); return; }
-    if (n) { n.textContent = Math.floor(Math.ceil(r) / 60) + ':' + String(Math.ceil(r) % 60).padStart(2, '0'); const b = $('#proj .pj-bar i'); if (b) b.style.width = (1 - r / PROJ.dur) * 100 + '%'; }
-    if (r <= 0) { PROJ.run = false; PROJ.rest = 0; clearInterval(PROJ.tm); apito(); projRender(); } }, 200);
+  cdTick(PROJ, {num:'#pj-num', vivo:() => $('#proj') && !$('#proj').hidden, passo:r => { const b = $('#proj .pj-bar i'); if (b) b.style.width = (1 - r / PROJ.dur) * 100 + '%'; },
+    fim:() => { PROJ.run = false; PROJ.rest = 0; projRender(); }});
 }
 function apito() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1760; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.25, ac.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d + .28); o.start(ac.currentTime + d); o.stop(ac.currentTime + d + .3); }); } catch (e) {} }
 
@@ -203,9 +211,9 @@ Object.assign(A, {
   'ini-mv': el => { const ord = (UI.iniOrd || []).concat(INI_SEC.map(x => x[0]).filter(k => !(UI.iniOrd || []).includes(k))), i = ord.indexOf(el.dataset.k), j = i + +el.dataset.d; if (j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; UI.iniOrd = ord; saveUI(); sheetIniPers(); render(); },
   'proj': () => projAbrir(),
   'pj-sec': el => { PROJ.sec = el.dataset.k; projRender(); },
-  'pj-dur': el => { PROJ.dur = PROJ.rest = +el.dataset.s; PROJ.run = false; clearInterval(PROJ.tm); projRender(); },
-  'pj-go': () => { if (PROJ.run) { PROJ.rest = projRestante(); PROJ.run = false; } else { if (PROJ.rest <= 0) PROJ.rest = PROJ.dur; PROJ.t0 = Date.now(); PROJ.run = true; } projRender(); projTick(); },
-  'pj-reset': () => { PROJ.run = false; PROJ.rest = PROJ.dur; clearInterval(PROJ.tm); projRender(); },
+  'pj-dur': el => { cdDur(PROJ, +el.dataset.s); projRender(); },
+  'pj-go': () => { cdIr(PROJ); projRender(); projTick(); },
+  'pj-reset': () => { cdRepor(PROJ); projRender(); },
   'pj-full': () => { const el = $('#proj'); try { document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); } catch (e) {} },
   'pj-eq': () => { UI.eq = Object.assign({n:2, crit:'rand', mix:true, pres:true}, UI.eq || {}); try { eqMake(); } catch (e) { toast('Não foi possível fazer as equipas.', 'bad'); } projRender(); },
   'pj-sair': () => { PROJ.run = false; clearInterval(PROJ.tm); ROT.run = false; clearInterval(ROT.tm); const el = $('#proj'); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('locked'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }

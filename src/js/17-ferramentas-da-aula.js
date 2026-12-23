@@ -10,7 +10,7 @@ function stopTool() { if (!TOOL) return; clearInterval(TOOL.iv); wake(false); tr
 function sheetTools() {
   openSheet('Ferramentas da aula', `<div class="list">${[
     ['tool-vai', 'Vaivém (FITescola)', 'Sinais sonoros por percurso e por nível; toque no aluno quando para e o resultado entra na avaliação.'],
-    ['tool-cron', 'Cronómetro', 'Velocidade 40 m e agilidade 4×10 m: um aluno atrás do outro, os tempos entram na avaliação.'],
+    ['cr-open', 'Cronómetro', 'Todos juntos (2500 m e velocidade do atletismo) ou um a um (FITescola: 40 m e agilidade). Os tempos entram na avaliação.'],
     ['tool-cad', 'Cadência', 'Ritmo de 1 repetição a cada 3 segundos para abdominais e flexões, com contagem.'],
     ['tool-eq', 'Equipas', 'Aleatórias ou equilibradas pelo nível, misturando rapazes e raparigas.']
   ].map(([a, n, d]) => `<button class="li" data-a="${a}"><span class="who"><div class="nm">${n}</div><div class="meta" style="white-space:normal">${d}</div></span><span class="end muted">›</span></button>`).join('')}</div>`);
@@ -44,7 +44,7 @@ function sheetCron() {
 }
 function cronRender(open) {
   const T = TOOL, t = turma(), al = id => (t.alunos || []).find(x => x.id === id), cur = al(T.q[T.i]);
-  const body = `<div class="tool"><div class="seg block">${[['vel', 'Velocidade 40 m'], ['agil', 'Agilidade 4×10 m']].map(([k, n]) => `<button data-a="tc-test" data-k="${k}" class="${T.test === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  const body = `${crModoHtml('um')}<div class="tool"><div class="seg block">${[['vel', 'Velocidade 40 m'], ['agil', 'Agilidade 4×10 m']].map(([k, n]) => `<button data-a="tc-test" data-k="${k}" class="${T.test === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="tbig"><span>${cur ? esc(cur.num + ' · ' + cur.nome) : 'Todos os alunos têm tempo'}</span><b id="tc-t">0,00</b><span>segundos</span></div>
     <div class="btn-row"><button class="btn primary" data-a="tc-go" id="tc-go"${cur ? '' : ' disabled'}>${T.run ? 'Chegada' : 'Partida'}</button><button class="btn" data-a="tc-skip">Saltar aluno</button></div>
     <div class="list">${T.q.map((id, i) => { const a = al(id); return a ? `<button class="li${i === T.i ? ' on' : ''}" data-a="tc-sel" data-i="${i}">${avatar(a, 'sm')}<span class="who"><div class="nm">${esc(a.num + ' · ' + a.nome)}</div></span><span class="end"><b>${T.res[id] != null ? nf2(T.res[id]) + ' s' : ''}</b></span></button>` : ''; }).join('')}</div></div>`;

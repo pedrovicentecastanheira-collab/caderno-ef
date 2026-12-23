@@ -10,7 +10,7 @@ const FERR = [
   ['oc', 'Ocorrências e material', 'Lesões, mal-estar, comportamento e material emprestado.', ['[data-a="oc-open"]', '[data-a="emp-add"]']],
   ['dif', 'Estações por nível', 'Exercícios diferentes para cada grupo de nível.', ['[data-a="dif-on"]']],
   ['papeis', 'Papéis na aula', 'Capitão, árbitro, responsável pelo material…', ['[data-a="pa-add"]', '[data-a="pa-pick"]']],
-  ['aluno', 'Modo aluno', 'Autoavaliação, questionários e banco de perguntas no telemóvel do aluno.', ['[data-a="modo-aluno"]', '[data-a="qb-open"]']],
+  ['aluno', 'Modo aluno', 'Coavaliação, questionários, passaporte e banco de perguntas (a autoavaliação está sempre à mão).', ['[data-a="ki-act"]:not([data-k="auto"])', '[data-a="qb-open"]']],
   ['voz', 'Avaliar por voz', '«Ana, receção, consegue» ditado ao telemóvel.', ['[data-a="vz-mic"]']],
   ['notasvoz', 'Notas de voz', 'Uma nota gravada na ficha do aluno.', ['[data-a="voz-rec"]']],
   ['rub', 'Rúbricas', 'Grelhas de critérios próprias, para avaliar e para autoavaliação.', ['[data-a="g-lay"][data-k="rub"]', '[data-a="ki-rub"]']],

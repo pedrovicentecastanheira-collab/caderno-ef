@@ -1234,7 +1234,7 @@ test('acessibilidade: aparência, janelas com teclado, ouvir, leitura fácil, ap
   await expect.poll(() => page.evaluate(() => $('#sheet').contains(document.activeElement))).toBe(true);
   for (let i = 0; i < 60; i++) await page.keyboard.press('Tab');
   await expect.poll(() => page.evaluate(() => $('#sheet').contains(document.activeElement))).toBe(true);
-  // aplicar a vários: presença, atitude, conhecimentos, competência e frase
+  // aplicar a vários: presença, atitude, conhecimentos e frase (competências: em Observar)
   const [a1, a2] = await page.evaluate(() => alunosOf(turma()).slice(0, 2).map(a => a.id));
   await page.click(`#sheet [data-a="av-al"][data-id="${a1}"]`); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
   await expect(page.locator('#sheet [data-a="av-go"]')).toContainText('2 alunos');
@@ -1248,10 +1248,9 @@ test('acessibilidade: aparência, janelas com teclado, ouvir, leitura fácil, ap
   await page.click('#sheet [data-a="av-acao"][data-k="obs"]'); await page.fill('#av-obs', 'Ajuda os colegas.'); await page.click('#sheet [data-a="av-go"]');
   expect(await page.evaluate(x => avalOf(turma().id, UI.p).obs[x], a1)).toContain('Ajuda os colegas.');
   await page.click('#main [data-a="av-open"]'); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
-  await page.click('#sheet [data-a="av-acao"][data-k="ev"]');
-  const cid = await page.locator('#sheet [data-in="av-c"] option:nth-child(2)').getAttribute('value');
-  await page.selectOption('#sheet [data-in="av-c"]', cid); await page.click('#sheet [data-a="av-go"]');
-  expect(await page.evaluate(([x, c]) => JSON.stringify(evMap(avalOf(turma().id, periodOf(today())), x, AV.m)[c] || []), [a2, cid])).toContain(await page.evaluate(() => today()));
+  // competências: seguem para Observar › Grupos com os alunos escolhidos
+  await page.click('#sheet [data-a="av-comp"]'); await expect(page.locator('#sheet .og-als')).toBeVisible();
+  await expect(page.locator(`#sheet .og-al.on[data-id="${a2}"]`)).toHaveCount(1); await page.evaluate(() => closeSheet());
   await page.click('#main [data-a="av-open"]'); await page.click(`#sheet [data-a="av-al"][data-id="${a2}"]`);
   await page.click('#sheet [data-a="av-acao"][data-k="ati"]'); await page.click('#sheet [data-a="av-v"][data-v="3"]'); await page.click('#sheet [data-a="av-go"]');
   expect(await page.evaluate(x => avalOf(turma().id, UI.p).av[x][AV.dom], a2)).toBe(3);

@@ -4,7 +4,7 @@
 const ROT = {i:0, rest:null, run:false, t0:0, tm:null, cada:0};
 function rotEstacoes() { const t = turma(), a = t && aulasOf(t.id).filter(x => x.data === today()).pop(); return ((a && a.plano && a.plano.pf) || []).filter(x => (x.nome || '').trim()); }
 const rotDur = x => (ROT.cada || +x.min || 5) * 60;
-const rotRest = () => ROT.run ? Math.max(0, ROT.rest - (Date.now() - ROT.t0) / 1000) : ROT.rest;
+const rotRest = () => cdRest(ROT);   // contagem comum: cdTick em 56-visual.js
 function rotHtml() {
   const xs = rotEstacoes(); if (!xs.length) return `<p class="pj-vazio">A aula de hoje ainda não tem exercícios no plano. Prepare-o em Turma › Aulas.</p>`;
   if (ROT.i >= xs.length) ROT.i = 0; const x = xs[ROT.i], nx = xs[(ROT.i + 1) % xs.length]; if (ROT.rest == null) ROT.rest = rotDur(x);
@@ -15,12 +15,10 @@ function rotHtml() {
     <div class="btn-row pj-ctl">${[[0, 'Tempo do plano'], [3, '3 min'], [5, '5 min'], [8, '8 min']].map(([m, n]) => `<button class="btn${ROT.cada === m ? ' primary' : ''}" data-a="rot-cada" data-m="${m}">${n}</button>`).join('')}</div>
     <div class="btn-row pj-ctl"><button class="btn primary big" data-a="rot-go">${ROT.run ? 'Pausa' : 'Começar'}</button><button class="btn big" data-a="rot-salta">Rodar já</button></div></div>`;
 }
-function rotTick() { clearInterval(ROT.tm); if (!ROT.run) return;
-  ROT.tm = setInterval(() => { const n = $('#rot-num'); if (!n || PROJ.sec !== 'rot') { clearInterval(ROT.tm); ROT.run = false; return; } const r = rotRest();
-    if (r <= 0) { apito(); rotRodar(); return; } const s = Math.ceil(r); n.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 250); }
+function rotTick() { cdTick(ROT, {num:'#rot-num', vivo:() => { const ok = !!$('#rot-num') && PROJ.sec === 'rot'; if (!ok) ROT.run = false; return ok; }, fim:rotRodar}); }
 function rotRodar() { const xs = rotEstacoes(); if (!xs.length) return; ROT.i = (ROT.i + 1) % xs.length; ROT.rest = rotDur(xs[ROT.i]); ROT.t0 = Date.now(); projRender(); if (ROT.run) rotTick(); }
 Object.assign(A, {
-  'rot-go': () => { if (ROT.run) { ROT.rest = rotRest(); ROT.run = false; } else { ROT.t0 = Date.now(); ROT.run = true; } projRender(); rotTick(); },
+  'rot-go': () => { cdIr(ROT); projRender(); rotTick(); },
   'rot-salta': () => rotRodar(),
   'rot-cada': el => { ROT.cada = +el.dataset.m; const xs = rotEstacoes(); if (xs.length) ROT.rest = rotDur(xs[ROT.i % xs.length]); ROT.t0 = Date.now(); projRender(); }
 });

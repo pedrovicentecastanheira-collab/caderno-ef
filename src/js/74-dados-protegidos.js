@@ -109,8 +109,10 @@ const CPAV = {l:null};
   const h = _vc(); if (Store.mode === 'cloud') return h;
   if (CPAV.l === null) { CPAV.l = []; cpaLista().then(l => { CPAV.l = l; if (UI.tab === 'defs') render(); }); }
   const l = CPAV.l || [];
-  return h + `<div class="sec-h"><h2>Cópias automáticas neste aparelho</h2></div><div class="card form cpa">
-    <p class="small" style="margin:0">Uma vez por semana o caderno guarda uma cópia completa neste aparelho (as últimas 4), e confirma que a cópia abre. Protege contra apagar por engano; não substitui uma cópia fora do aparelho.</p>
+  return h + `<div class="sec-h"><h2>Cópias neste aparelho</h2></div><div class="card form cpa">
+    <p class="small" style="margin:0">O caderno guarda sozinho uma cópia por dia (os últimos 7 dias) e uma por semana, verificada (as últimas 4). Protege contra apagar por engano; não substitui uma cópia fora do aparelho.</p>
+    ${Store.mode === 'idb' ? '<div id="snap-box"><button class="btn sm" data-a="snap-ver">Voltar a um dos últimos 7 dias</button></div>' : ''}
+    <b class="small">Cópias semanais</b>
     ${l.length ? `<div class="list">${l.map(x => `<div class="li"><span class="fe-i ${x.ok ? 'ok' : 'nx'}">${x.ok ? '✓' : '!'}</span><span class="who col"><b>${esc(fmtDate(x.k.slice(0, 10), {day:'numeric', month:'long'}))}</b><span class="small muted">${x.ok ? 'Verificada' : 'Não passou na verificação'} · ${esc(x.n.replace(/\//g, ' · '))} (turmas · aulas · avaliações)</span></span><button class="btn sm" data-a="cpa-get" data-k="${esc(x.k)}">Guardar como ficheiro</button></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Ainda sem cópias automáticas.</p>'}
     <button class="btn" data-a="cpa-agora">Fazer uma cópia agora</button></div>`; }; }
 Object.assign(A, {
