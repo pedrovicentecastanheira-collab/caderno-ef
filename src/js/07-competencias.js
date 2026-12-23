@@ -241,7 +241,7 @@ function gToolbar(doms) {
   return `<div class="gtool">
     <button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>
     <span class="sp"></span><button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e comentar"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
-    <button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span>Opções${n ? ' · ' + n : ''}</span></button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button></div>`;
+    <button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span class="gt-tx">Opções</span>${n ? `<b class="gt-n" aria-label="${n} ${n === 1 ? 'opção ativa' : 'opções ativas'}">${n}</b>` : ''}</button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button></div>`;
 }
 function sheetFiltros() {
   const t = turma(), cols = gCols(t, avalOf(t.id, UI.p)).filter(x => x.type !== 'reg');
@@ -270,7 +270,9 @@ function vColuna(c, cols, als) {
   const col = cols.find(x => x.k === UI.gcol) || cols.find(x => x.type !== 'calc') || cols[0]; UI.gcol = col.k;
   const grp = {}; cols.forEach(x => (grp[x.g] = grp[x.g] || []).push(x));
   let h = `<div class="gcnav"><button class="btn" data-a="g-colstep" data-d="-1" aria-label="Coluna anterior">‹</button><select data-in="gcol" aria-label="Coluna">${Object.entries(grp).map(([g, xs]) => `<optgroup label="${esc(GN[g] || 'Final')}">${xs.map(x => `<option value="${esc(x.k)}"${x.k === col.k ? ' selected' : ''}>${x.sub ? '↳ ' : ''}${esc(x.title)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" data-a="g-colstep" data-d="1" aria-label="Coluna seguinte">›</button></div>`;
-  h += `<div class="vt"><span class="hint">Deslize para o lado para mudar de coluna.</span><button class="link" data-a="col-menu" data-k="${esc(col.k)}">Preencher, ordenar…</button></div>`;
+  const irmas = grp[col.g] || [col];
+  h += `<div class="gc-chips" role="tablist" aria-label="Colunas de ${esc(GN[col.g] || 'Final')}">${irmas.map(x => `<button class="chip${x.k === col.k ? ' on' : ''}" role="tab" aria-selected="${x.k === col.k}" data-a="gcol-ir" data-k="${esc(x.k)}">${x.m ? subIcon(x.m, anoOf(c.t)) : ''}${esc(x.title || x.k)}</button>`).join('')}</div>`;
+  h += `<div class="vt"><span class="hint">Deslize na lista para mudar de coluna.</span><button class="link" data-a="col-menu" data-k="${esc(col.k)}">Preencher, ordenar…</button></div>`;
   h += `<div class="gcl" id="gcl">${als.map(al => {
     const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k, r = gCalc(c, al);
     return `<button class="gcr${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${avatar(al)}<span class="who"><span class="nm">${esc(al.num ?? '')} · ${esc(al.nome)}</span><span class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}</span></span><span class="c ${s.cls}${s.auto ? ' auto' : ''}">${esc(s.txt) || '·'}</span></button>`;
@@ -382,7 +384,7 @@ function vPauta(t) {
   if (!rows.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>A pauta aparece quando a turma tiver alunos.</p></div></div>`;
   h += vConsist(t);
   const cell = (x, cls) => `<td class="${x != null && x < 10 ? 'low' : ''} ${cls || ''}">${f1(x)}</td>`;
-  h += `<div class="tbl-wrap"><table><thead><tr><th>Nº</th><th class="l">Aluno</th><th>AF</th><th>Apt.</th><th>Con.</th><th>Atit.</th><th>Final</th>${t.ciclo !== 'S' ? '<th>' + nivelLbl(t) + '</th>' : ''}<th>Estado</th>${AE[anoOf(t)] ? '<th title="Aprendizagens Essenciais: atividades físicas / aptidão física / conhecimentos">AE</th>' : ''}<th>F</th></tr></thead><tbody>`;
+  h += `<div class="tbl-wrap pauta-w"><table class="pauta-t"><thead><tr><th>Nº</th><th class="l">Aluno</th><th>AF</th><th>Apt.</th><th>Con.</th><th>Atit.</th><th>Final</th>${t.ciclo !== 'S' ? '<th>' + nivelLbl(t) + '</th>' : ''}<th>Estado</th>${AE[anoOf(t)] ? '<th title="Aprendizagens Essenciais: atividades físicas / aptidão física / conhecimentos">AE</th>' : ''}<th>F</th></tr></thead><tbody>`;
   rows.forEach(({al, r}) => {
     h += `<tr class="click" data-a="aluno-edit" data-id="${esc(al.id)}"><td>${esc(al.num ?? '')}</td><td class="l nm">${esc(al.nome)}</td>${r.afOn ? cell(r.AF) : '<td class="muted">n/a</td>'}${r.apfOn ? cell(r.APF) : '<td class="muted">n/a</td>'}${cell(r.CON)}${cell(r.AV)}<td class="fin ${r.FIN != null && r.FIN < 10 ? 'low' : ''}">${r.FIN ?? '—'}</td>${t.ciclo !== 'S' ? `<td><b>${esc(nivel(t, r.FIN) ?? '—')}</b></td>` : ''}<td><span class="pill ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : 'inc'}">${r.EST}</span></td>${(ae => ae ? `<td class="aecell" title="${esc('Atividades físicas: ' + aeLbl(ae, ae.af) + ' · Aptidão física: ' + aeLbl(ae, ae.apf) + ' · Conhecimentos: ' + aeLbl(ae, ae.con))}">${[ae.af, ae.apf, ae.con].map(x => `<span class="${aeCls(x)} pill">${aeShort(ae, x)}</span>`).join(' ')}</td>` : '')(aeOf(t, al, UI.p))}<td>${r.c.F || ''}</td></tr>`;
   });

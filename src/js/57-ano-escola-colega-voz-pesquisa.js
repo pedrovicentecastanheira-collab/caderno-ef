@@ -178,7 +178,7 @@ function pesqLista(q) {
     : `<p class="muted small">${q.trim().length < 2 ? 'Escreva pelo menos duas letras: nome de um aluno, de uma turma, de um exercício ou uma palavra de um sumário.' : 'Nada encontrado.'}</p>`;
 }
 function pesqAbrir() {
-  UI.pq = ''; openSheet('Pesquisar', `<div class="form"><input type="search" id="pq" data-in="pq" placeholder="Aluno, turma, exercício, sumário…" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar"><div id="pq-out">${pesqLista('')}</div></div>`, '');
+  UI.pq = ''; openSheet('Pesquisar', `<div class="form"><button class="btn pq-aj" data-a="ajuda">? Ajuda sobre este ecrã</button><input type="search" id="pq" data-in="pq" placeholder="Aluno, turma, exercício, sumário…" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar"><div id="pq-out">${pesqLista('')}</div></div>`, '');
   setTimeout(() => { const i = $('#pq'); if (i) i.focus(); }, 30);
 }
 function pesqIr(r) {
