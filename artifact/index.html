@@ -6379,7 +6379,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'aea60069';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '6aba9a54';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -10435,7 +10435,7 @@ function vMapaInst(t) {
     <p class="hint" style="margin-top:-4px">Escolha a matéria a dar em cada instalação. As aulas registadas e as próximas aulas usam-na sozinhas.</p>
     <div class="card form mp-pl">${es.map(e => { const ok = mats.filter(m => espPode(e, m)), cur = mapaMat(t, p, e);
       return `<div class="mp-r"><span class="mp-e"><b>${esc(e)}</b><span class="small muted">${tempos[e]} tempos de 45 min</span></span><select data-in="mp-mat" data-e="${esc(e)}" aria-label="Matéria em ${esc(e)}"><option value="">Escolher…</option>${ok.map(m => `<option${m === cur ? ' selected' : ''}>${esc(m)}</option>`).join('')}${cur && !ok.includes(cur) ? `<option selected>${esc(cur)}</option>` : ''}</select></div>`; }).join('')}
-      <div class="btn-row"><button class="btn primary" data-a="mp-plano"${semM === es.length ? ' disabled' : ''}>Passar para o plano do período</button></div>
+      <div class="btn-row"><button class="btn primary" data-a="mp-plano"${semM === es.length ? ' disabled' : ''}>Passar para o plano do período</button>${Object.values(S.turmas).filter(x => x !== t && x.mapa && x.mapa[p]).length && semM < es.length ? `<button class="btn" data-a="mp-todas">Usar este plano em todas as turmas com mapa</button>` : ''}</div>
       ${semM && semM < es.length ? `<p class="hint" style="margin:0">${semM} ${semM === 1 ? 'instalação ainda sem matéria' : 'instalações ainda sem matéria'}.</p>` : ''}</div>`;
   // trocas: quando o mapa diz uma instalação e a aula é dada noutra (ex.: Judo → Exterior)
   const origs = [...new Set((t.mapa[p] || []).flatMap(s => s.e))].filter(Boolean).sort(), tr = ((t.mapaTroca || {})[p]) || {}, lista = espCfg().lista;
@@ -10452,20 +10452,25 @@ function vMapaInst(t) {
   return vMapaInst(t) + (i >= 0 ? h.slice(i) : '');
 }; }
 
+// o plano por instalação passa a unidades didáticas do período: uma por matéria, pela ordem em que aparecem
+function mapaPlanoPeriodo(t, p) { const {sem} = mapaPeriodo(t, p), c = new Map();
+  sem.forEach(s => s.dias.forEach(x => x.aulas.forEach(a => [...new Set(a.es.map(e => mapaMat(t, p, e)).filter(Boolean))].forEach(m => c.set(m, (c.get(m) || 0) + 1)))));
+  if (c.size) { t.plano = t.plano || {}; t.plano[p] = [...c].map(([m, n]) => ({m, n})); } return c.size; }
 /* importar: escolher o professor e associar as turmas */
 let MPI = null;
 // matérias dos exteriores, indicadas pelo professor; a lista anterior (provisória) é substituída onde ainda não foi mexida
 const MAPA_EXT = ['Futebol', 'Corrida de Velocidade', 'Andebol', 'Basquetebol', 'Corrida de Resistência'];
 const MAPA_EXT_ANTES = ['Futebol', 'Andebol', 'Basquetebol', 'Voleibol', 'Corrida de Resistência', 'Corrida de Velocidade', 'Orientação', 'Ultimate Frisbee', 'Rugby T1'];
+const MAPA_JUDO = ['Ginástica de Solo', 'Ginástica Acrobática'], MAPA_JUDO_ANTES = ['Luta', 'Judo', 'Ginástica de Solo', 'Ginástica Acrobática', 'Dança'];
 const mesma = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
-function mapaMatsPorOmissao(e, l) { return !l || !l.length || mesma(l, MAPA_EXT_ANTES) || mesma(l, ESPM0[e]); }
+function mapaMatsPorOmissao(e, l) { return !l || !l.length || mesma(l, MAPA_EXT_ANTES) || mesma(l, MAPA_JUDO_ANTES) || mesma(l, ESPM0[e]); }
 function mapaMatsPadrao(e) {
   const G = ['Ginástica de Solo', 'Ginástica de Aparelhos (Trampolins)', 'Ginástica Acrobática'];
   if (/^gin[aá]sio$/i.test(e)) return G.slice();
   if (/^c\s*2$/i.test(e)) return ['Voleibol', 'Salto em Altura', ...G];
   if (/^c\s*34$/i.test(e)) return ['Voleibol', 'Salto em Altura', 'Badminton'];
   if (/^exterior/i.test(e)) return MAPA_EXT.slice();
-  if (/^judo/i.test(e)) return ['Luta', 'Judo', 'Ginástica de Solo', 'Ginástica Acrobática', 'Dança'];
+  if (/^judo/i.test(e)) return MAPA_JUDO.slice();
   if (/^piscina/i.test(e)) return ['Natação'];
   if (/^c\s*\d+/i.test(e)) return ESPM0['Pavilhão'].slice();
   return [];
@@ -10512,6 +10517,9 @@ Object.assign(A, {
   'mp-imp': () => xlsxCarregar().then(() => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx,.xls,.ods'; i.onchange = () => i.files[0] && mapaFicheiro(i.files[0]); i.click(); }).catch(() => toast('Não foi possível carregar o Excel. Verifique a internet e tente de novo.', 'bad')),
   'mp-go': () => mapaAplicar(),
   'mp-tirar': el => { if (!armed(el, 'Confirmar')) return; const t = turma(); delete t.mapa; delete t.mapaCiclo; delete t.mapaFonte; Store.save('turmas', t); render(); },
+  'mp-todas': () => { const t = turma(), p = UI.p, pl = ((t.espPlano || {})[p]) || {}; let n = 0;
+    Object.values(S.turmas).forEach(x => { if (x === t || !x.mapa || !x.mapa[p]) return; x.espPlano = x.espPlano || {}; x.espPlano[p] = Object.assign({}, pl); mapaPlanoPeriodo(x, p); Store.save('turmas', x); n++; });
+    mapaPlanoPeriodo(t, p); Store.save('turmas', t); render(); toast(`Plano por instalação do ${perLabel(p, true)} usado em ${n + 1} turmas e passado para o plano do período de cada uma.`); },
   'mp-plano': () => { const t = turma(), p = UI.p, {sem} = mapaPeriodo(t, p), c = new Map();
     sem.forEach(s => s.dias.forEach(x => x.aulas.forEach(a => [...new Set(a.es.map(e => mapaMat(t, p, e)).filter(Boolean))].forEach(m => c.set(m, (c.get(m) || 0) + 1)))));
     if (!c.size) return; t.plano = t.plano || {}; t.plano[p] = [...c].map(([m, n]) => ({m, n})); Store.save('turmas', t); render(); toast(`Plano do ${perLabel(p, true)}: ${c.size} ${c.size === 1 ? 'matéria' : 'matérias'}, pela ordem das instalações.`); }
@@ -10526,7 +10534,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 // quem já importou o mapa com a lista provisória dos exteriores passa a ter a lista nova (só se não a tiver mudado)
 (function mapaExtAtualizar() { if (!CFG || !S || !S.turmas) { setTimeout(mapaExtAtualizar, 400); return; }
   if (!Object.values(S.turmas).some(t => t.mapa) || !CFG.esp) return; const E = CFG.esp; let mud = false;
-  E.lista.filter(e => /^exterior/i.test(e)).forEach(e => { if (mapaMatsPorOmissao(e, E.mats[e]) && !mesma(E.mats[e], MAPA_EXT)) { E.mats[e] = MAPA_EXT.slice(); mud = true; } });
+  E.lista.filter(e => /^(exterior|judo)/i.test(e)).forEach(e => { const nova = /^judo/i.test(e) ? MAPA_JUDO : MAPA_EXT; if (mapaMatsPorOmissao(e, E.mats[e]) && !mesma(E.mats[e], nova)) { E.mats[e] = nova.slice(); mud = true; } });
   if (mud) Store.save('cfg', CFG);
 })();
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
