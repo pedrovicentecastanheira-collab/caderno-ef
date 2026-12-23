@@ -53,12 +53,6 @@ function antHtml(al, tab) {
   const nv = Object.entries(a.niveis || {});
   return `<div class="card ant"><b>Ano anterior · ${esc(a.ano)}</b><p class="small" style="margin:4px 0 6px">${esc(a.turma)} · final <b>${a.fin ?? '—'}</b>${a.nv != null ? ' (nível ' + a.nv + ')' : ''} · ${esc(a.est || '')}</p>${nv.length ? `<div class="ant-fit">${nv.map(([m, l]) => `<span class="tag">${subIcon(m, 7)} ${esc(m)}: <b>${esc(l)}</b></span>`).join('')}</div>` : ''}</div>`;
 }
-const _vAlunoPage57 = vAlunoPage;
-vAlunoPage = function (t, al, split) {
-  let h = _vAlunoPage57(t, al, split); const tab = UI.atab || 'resumo';
-  const extra = (tab === 'resumo' || tab === 'fit' ? antHtml(al, tab) : '') + (tab === 'resumo' ? vozHtml(t, al) : '');
-  if (!extra) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + extra + h.slice(i);
-};
 DEXTRA.ano = (f => () => `<div class="sec-h"><h2>Novo ano letivo</h2></div><div class="card form"><p class="small" style="margin:0">No fim de ${esc(CFG.ano)}: guarde o ano num ficheiro e passe as turmas para ${esc(anoSeg(CFG.ano))}, com os alunos, as fotografias e o ponto de partida de cada um.</p><button class="btn" data-a="na-open">Começar o novo ano letivo…</button></div>` + f())(DEXTRA.ano);
 
 /* B. Exportar para o programa da escola */
@@ -123,13 +117,12 @@ function consultaSair() {
 { const _sm = syncMerge; syncMerge = function (d) { if (CONS) return 0; return _sm(d); }; }
 for (const fn of ['save', 'del']) { const o = Store[fn].bind(Store); Store[fn] = function (...a) { if (CONS) return Promise.resolve(); return o(...a); }; }
 { const _sd = syncData; syncData = function () { if (!CONS) return _sd(); const cur = {}; ['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist'].forEach(k => { cur[k] = S[k]; S[k] = CONS.S[k]; }); const c = CFG; CFG = CONS.CFG; try { return _sd(); } finally { Object.assign(S, cur); CFG = c; } }; }
-const _render57 = render;
-render = function () {
-  _render57();
+// depois de cada ecrã: barra do caderno de um colega, botão de pesquisa e estado sem rede (chamado por render)
+function depoisRender57() {
   let b = $('#cons-bar'); if (CONS) { if (!b) { b = document.createElement('div'); b.id = 'cons-bar'; b.setAttribute('role', 'status'); $('#top').after(b); } b.innerHTML = `<span>👁 A ver o caderno de <b>${esc(CONS.quem)}</b> · só leitura</span><button class="btn sm" data-a="cons-sair">Voltar ao meu caderno</button>`; } else if (b) b.remove();
   const top = $('#top .top-in'); if (top && !top.querySelector('.pesq-b')) { const g = top.querySelector('.gear'); const x = document.createElement('button'); x.className = 'icon-btn pesq-b'; x.dataset.a = 'pesq'; x.setAttribute('aria-label', 'Pesquisar'); x.title = 'Pesquisar (Ctrl+K)'; x.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'; top.insertBefore(x, g); }
   document.body.classList.toggle('offline', navigator.onLine === false);
-};
+}
 
 /* D. Notas de voz */
 const VOZ = {rec:null, aid:null, t0:0, tm:null};

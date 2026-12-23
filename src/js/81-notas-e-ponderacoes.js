@@ -48,7 +48,6 @@ document.addEventListener('change', e => {
 });
 A['pd-repor'] = el => { if (!armed(el, 'Repor? Toque outra vez')) return; delete CFG.pond; Store.save('cfg', CFG); pondAplicar(); toast('Percentagens oficiais repostas.'); render(); };
 // Aplica antes de cada desenho (também depois de sincronizar com outro aparelho).
-{ const _r = render; render = function () { pondAplicar(); return _r.apply(this, arguments); }; }
 // O texto das atitudes passa a mostrar as percentagens em uso.
 { const _va = vAvaliar; vAvaliar = function (t) {
   const h = _va.apply(this, arguments); if (UI.avTab !== 'av') return h;

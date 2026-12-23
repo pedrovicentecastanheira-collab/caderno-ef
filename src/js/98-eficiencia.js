@@ -5,9 +5,8 @@
 /* idades: a mesma data de nascimento e a mesma data de referência dão sempre a mesma idade */
 { const _a = ageAt, M = new Map(); ageAt = function (nasc, ref) { const k = nasc + '|' + ref; if (M.has(k)) return M.get(k); const r = _a(nasc, ref); if (M.size > 5000) M.clear(); M.set(k, r); return r; }; }
 /* notas: durante um desenho os dados não mudam, por isso cada aluno calcula-se uma só vez por desenho */
-let CALCM = null;
+// CALCM está declarado em 05-render.js
 { const _c = calc; calc = function (t, p, al) {
   if (!CALCM || !t || !al) return _c.apply(this, arguments);
   const k = t.id + '|' + p + '|' + al.id; let r = CALCM.get(k); if (!r) { r = _c.apply(this, arguments); CALCM.set(k, r); } return r;
 }; }
-{ const _r = render; render = function () { CALCM = new Map(); try { return _r.apply(this, arguments); } finally { CALCM = null; } }; }

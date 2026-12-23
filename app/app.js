@@ -352,7 +352,22 @@ const ILU = {
   rubricas: iluSvg(`<rect x="46" y="16" width="68" height="72" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="3"/><rect x="64" y="10" width="32" height="12" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>${[0, 1, 2].map(j => [0, 1, 2].map(i => `<path transform="translate(${62 + i * 18} ${38 + j * 16}) scale(.9)" d="M0-7l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="${i <= 2 - j ? 'var(--marca)' : 'var(--line)'}"/>`).join('')).join('')}`, 'rubricas')
 };
 /* ---------- render ---------- */
+/* Ganchos partilhados: aposRender(fn) corre depois de cada ecrã (em vez de uma camada nova por módulo). */
+const POS_RENDER = [];
+const aposRender = fn => POS_RENDER.push(fn);
+let RENDER_MS = 0, CALCM = null;   // CALCM: contas de cada aluno guardadas durante um desenho (98-eficiencia.js)
+// Desenha o ecrã. Antes: ferramentas escolhidas e ponderações; depois: barra de consulta, Google Drive, ícones e ganchos.
 function render() {
+  CALCM = new Map();
+  try {
+    ferrAplicar(); pondAplicar();
+    const t0 = performance.now();
+    renderEcra(); depoisRender57(); gdNuvem(); gcolIcone();
+    POS_RENDER.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+    RENDER_MS = Math.round(performance.now() - t0);
+  } finally { CALCM = null; }
+}
+function renderEcra() {
   normTab(); saveUI(); applyLook();
   document.body.classList.toggle('wide', WIDE() && UI.tab !== 'defs');
   const t = turma(), ts = Object.values(S.turmas).sort(byNome), c = tcor(t);
@@ -2554,7 +2569,7 @@ function retrato(t, p, al) {
 /* ---------- página do aluno ---------- */
 // O que antes era uma janela longa passa a página com separadores. No PC, fica à direita da lista de alunos.
 const WIDE = () => window.innerWidth >= 1024;
-const ATABS = [['resumo', 'Resumo'], ['comp', 'Competências'], ['fit', 'FITescola'], ['ass', 'Assiduidade'], ['hist', 'Histórico']];
+const ATABS = [['resumo', 'Resumo'], ['comp', 'Competências'], ['evol', 'Evolução'], ['fit', 'FITescola'], ['ass', 'Assiduidade'], ['hist', 'Histórico']];
 function vAlunoPage(t, al, split) {
   const p = UI.p, r = calc(t, p, al), nv = nivel(t, r.FIN), tab = UI.atab || 'resumo', v = avalOf(t.id, p), age = idadeDe(al), dp = dispOn(al, today());
   const keep = CHW; if (split) CHW = 620;
@@ -2591,8 +2606,12 @@ function vAlunoPage(t, al, split) {
     const au = aulasOf(t.id).map((a, i) => ({a, n:i + 1})).filter(x => periodOf(x.a.data) === p).reverse();
     h += au.length ? `<div class="list">${au.map(({a, n}) => { const s = (a.presencas || {})[al.id] || 'P'; return `<button class="li" data-a="aula-edit" data-id="${esc(a.id)}"><span class="who"><div class="nm">Lição ${n} · ${esc(fmtDate(a.data))}</div><div class="meta">${esc((a.materias || []).join(', ') || 'Sem matérias')}</div></span><span class="end"><span class="tag ${s}">${esc(PSN[s])}</span></span></button>`; }).join('')}</div>` : emptyCard('Sem aulas neste período', '');
     if ((al.disp || []).length) h += `<div class="card"><b>Lesões e dispensas</b>${al.disp.map(d => `<p class="small" style="margin:6px 0 0">${esc(d.tipo)} · ${esc(d.ini ? fmtDate(d.ini, {day:'numeric', month:'short'}) : '?')} – ${esc(d.fim ? fmtDate(d.fim, {day:'numeric', month:'short'}) : 'sem fim')}${d.motivo ? ' · ' + esc(d.motivo) : ''}</p>`).join('')}</div>`;
-  } else h += `<div class="card">${histHtml(t, al.id, 150)}</div>`;
+  } else if (tab === 'evol') h += vEvolucao(t, al);
+  else h += `<div class="card">${histHtml(t, al.id, 150)}</div>`;
   CHW = keep;
+  // no fim: antecedentes (resumo e FITescola); no resumo, voz, rúbricas, evolução, ouvir e saúde
+  if (tab === 'resumo' || tab === 'fit') h += antHtml(al, tab);
+  if (tab === 'resumo') h += vozHtml(t, al) + (rubAlunoHtml(t, p, al) || '') + (vEvolAluno(t, al) || '') + (ttsOk() ? ttsRelBtn(al) : '') + saudeCard(t, al);
   return h + '</div>';
 }
 function pageAluno() { const t = turma(); return t && (t.alunos || []).find(x => x.id === UI.aluno); }
@@ -4992,7 +5011,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'be44c636';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'd37306f3';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -5225,7 +5244,6 @@ cartoesHtml = function (t, p) {
 };
 
 /* 3. linha do tempo do aluno */
-ATABS.splice(2, 0, ['evol', 'Evolução']);
 function vEvolucao(t, al) {
   const H = ((S.hist[t.id] || {}).ev || []).filter(e => e.aid === al.id && e.f === 'af' && e.para && e.para in LVP), ini = (CFG.per[0] || {}).ini || today(), fim = fimPer(t, CFG.nper) || today();
   const ms = [...new Set([...H.map(e => e.k), ...[1, 2, 3].flatMap(p => Object.keys(((avalOf(t.id, p).af || {})[al.id]) || {}))])];
@@ -5250,13 +5268,6 @@ function vEvolucao(t, al) {
   return `<div class="card">${svg}<p class="hint" style="margin:6px 0 0">Linha: nível. Pontos: observações (verde conseguiu).</p></div>
     ${marcos.length || pp.length ? `<div class="card"><b>Marcos</b><ul class="marcos">${marcos.map(x => `<li><span class="num-t">${esc(fmtDate(x.d, {day:'numeric', month:'short'}))}</span> ${esc(x.txt.charAt(0).toUpperCase() + x.txt.slice(1))}</li>`).join('')}${pp.map(a => `<li><span class="num-t">${esc(fmtDate(a.data, {day:'numeric', month:'short'}))}</span> ${esc(a.papeis.filter(([x]) => x === al.id).map(([, p]) => p).join(', '))}</li>`).join('')}</ul></div>` : ''}`;
 }
-const _vAlunoPage = vAlunoPage;
-vAlunoPage = function (t, al, split) {
-  if (UI.atab !== 'evol') return _vAlunoPage(t, al, split);
-  UI.atab = 'hist'; let h = _vAlunoPage(t, al, split); UI.atab = 'evol';
-  h = h.replace(/(<button role="tab" data-a="ap-tab" data-k=")(\w+)(" class=")on(")/g, '$1$2$3$4').replace('data-k="evol" class="', 'data-k="evol" class="on');
-  const i = h.lastIndexOf('<div class="card">'); return h.slice(0, i) + vEvolucao(t, al) + '</div>';
-};
 
 /* 9. Início personalizável */
 const INI_SEC = [['agora', 'Aula de agora e a seguir'], ['turmas', 'Turmas'], ['alertas', 'Atenção'], ['dispensas', 'Dispensas em curso'], ['ultimas', 'Últimas aulas']];
@@ -5388,12 +5399,6 @@ function antHtml(al, tab) {
   const nv = Object.entries(a.niveis || {});
   return `<div class="card ant"><b>Ano anterior · ${esc(a.ano)}</b><p class="small" style="margin:4px 0 6px">${esc(a.turma)} · final <b>${a.fin ?? '—'}</b>${a.nv != null ? ' (nível ' + a.nv + ')' : ''} · ${esc(a.est || '')}</p>${nv.length ? `<div class="ant-fit">${nv.map(([m, l]) => `<span class="tag">${subIcon(m, 7)} ${esc(m)}: <b>${esc(l)}</b></span>`).join('')}</div>` : ''}</div>`;
 }
-const _vAlunoPage57 = vAlunoPage;
-vAlunoPage = function (t, al, split) {
-  let h = _vAlunoPage57(t, al, split); const tab = UI.atab || 'resumo';
-  const extra = (tab === 'resumo' || tab === 'fit' ? antHtml(al, tab) : '') + (tab === 'resumo' ? vozHtml(t, al) : '');
-  if (!extra) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + extra + h.slice(i);
-};
 DEXTRA.ano = (f => () => `<div class="sec-h"><h2>Novo ano letivo</h2></div><div class="card form"><p class="small" style="margin:0">No fim de ${esc(CFG.ano)}: guarde o ano num ficheiro e passe as turmas para ${esc(anoSeg(CFG.ano))}, com os alunos, as fotografias e o ponto de partida de cada um.</p><button class="btn" data-a="na-open">Começar o novo ano letivo…</button></div>` + f())(DEXTRA.ano);
 
 /* B. Exportar para o programa da escola */
@@ -5458,13 +5463,12 @@ function consultaSair() {
 { const _sm = syncMerge; syncMerge = function (d) { if (CONS) return 0; return _sm(d); }; }
 for (const fn of ['save', 'del']) { const o = Store[fn].bind(Store); Store[fn] = function (...a) { if (CONS) return Promise.resolve(); return o(...a); }; }
 { const _sd = syncData; syncData = function () { if (!CONS) return _sd(); const cur = {}; ['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist'].forEach(k => { cur[k] = S[k]; S[k] = CONS.S[k]; }); const c = CFG; CFG = CONS.CFG; try { return _sd(); } finally { Object.assign(S, cur); CFG = c; } }; }
-const _render57 = render;
-render = function () {
-  _render57();
+// depois de cada ecrã: barra do caderno de um colega, botão de pesquisa e estado sem rede (chamado por render)
+function depoisRender57() {
   let b = $('#cons-bar'); if (CONS) { if (!b) { b = document.createElement('div'); b.id = 'cons-bar'; b.setAttribute('role', 'status'); $('#top').after(b); } b.innerHTML = `<span>👁 A ver o caderno de <b>${esc(CONS.quem)}</b> · só leitura</span><button class="btn sm" data-a="cons-sair">Voltar ao meu caderno</button>`; } else if (b) b.remove();
   const top = $('#top .top-in'); if (top && !top.querySelector('.pesq-b')) { const g = top.querySelector('.gear'); const x = document.createElement('button'); x.className = 'icon-btn pesq-b'; x.dataset.a = 'pesq'; x.setAttribute('aria-label', 'Pesquisar'); x.title = 'Pesquisar (Ctrl+K)'; x.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'; top.insertBefore(x, g); }
   document.body.classList.toggle('offline', navigator.onLine === false);
-};
+}
 
 /* D. Notas de voz */
 const VOZ = {rec:null, aid:null, t0:0, tm:null};
@@ -6088,7 +6092,6 @@ function rubAlunoHtml(t, p, al, rel) {
     return `<div class="rb-al"><b>${esc(R.nome)}</b> <span class="pill">${r.v == null ? '—' : f1(r.v)}${r.completo ? '' : ' (incompleta)'}</span><ul>${R.crit.filter(c => nivOk(R, s[c.id])).map(c => `<li><b>${esc(c.n)}:</b> ${esc(R.niv[s[c.id]].n)} — ${esc(c.d[s[c.id]] || '')}</li>`).join('')}</ul></div>`; }).join('');
   return rel ? `<h2>Rúbricas</h2>${blocos}` : `<div class="card"><b>Rúbricas · ${esc(perLabel(p, true))}</b>${blocos}</div>`;
 }
-{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { let h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h; const x = rubAlunoHtml(t, UI.p, al); if (!x) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + x + h.slice(i); }; }
 // relatório individual: as rúbricas no fim (passo de relHtml, em 16)
 function relRubricas(h, t, p, al) { const x = rubAlunoHtml(t, p, al, true); if (!x) return h; const i = h.lastIndexOf('</section>'); return i < 0 ? h + x : h.slice(0, i) + x + h.slice(i); }
 
@@ -6355,7 +6358,6 @@ function gdNuvem() {
   const t = {ok:'Google Drive: tudo guardado ' + gdHa(GD.ultimo), busy:'Google Drive: a guardar…', exp:'Google Drive: toque para voltar a ligar', erro:'Google Drive: não foi possível guardar'}[e];
   b.className = 'icon-btn nuvem-b ' + e; b.title = t; b.setAttribute('aria-label', t); b.innerHTML = GD_IC[gdIcK(e)];
 }
-{ const _r = render; render = function () { _r(); gdNuvem(); }; }
 
 function vGoogleDrive() {
   if (Store.mode === 'cloud') return '';
@@ -6396,7 +6398,8 @@ function vGoogleDrive() {
 DEXTRA.sync = () => {
   if (Store.mode === 'cloud') return vConflitos() + vSync() + vCopias();
   const outras = (vSync() + vCopias()).replace('<div class="sec-h"><h2>Sincronizar</h2></div>', '');
-  return vConflitos() + vGoogleDrive() + `<details class="gd-outras"${UI.gdOutras || (Store.mode === 'idb' && !GD.t && OD.t) ? ' open' : ''}><summary>Outras formas de sincronizar e cópias</summary>${outras}</details>`;
+  const fich = `<div class="card copia-fich"><b>Sem Google Drive?</b><p class="small muted" style="margin:4px 0 8px">Guarde uma cópia num ficheiro (por exemplo, numa pen ou no e-mail). Faça-o pelo menos uma vez por semana.</p><button class="btn" data-a="backup">Guardar cópia num ficheiro agora</button></div>`;
+  return vConflitos() + vGoogleDrive() + (GD.t ? '' : fich) + `<details class="gd-outras"${UI.gdOutras || (Store.mode === 'idb' && !GD.t && OD.t) ? ' open' : ''}><summary>Avançado: OneDrive, passar entre aparelhos e cópias neste aparelho</summary>${outras}</details>`;
 };
 Object.assign(A, {
   'gd-outro': () => { try { navigator.share({title:'Caderno EF', text:'Abra o Caderno EF neste aparelho e toque em Definições › Sincronizar › Ligar ao Google Drive:', url:odRedirect()}).catch(() => {}); } catch (e) {} }
@@ -6580,7 +6583,6 @@ function vEvolAluno(t, al) {
   return `<div class="card evo-al"><b>Desde a avaliação inicial</b><div class="evo-chips">${ds.map(({m, x}) => { const s = LVI(x.b) - LVI(x.a); return `<span class="evo-c ${s > 0 ? 'up' : s < 0 ? 'down' : 'eq'}"><b>${esc(m)}</b> ${x.a} → ${x.b}${s > 0 ? ' ↑' : s < 0 ? ' ↓' : ''}</span>`; }).join('')}</div></div>`;
 }
 { const _g = vGraficos; vGraficos = function (t) { return vEvolTurma(t) + _g(t); }; }
-{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { const h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h; const e = vEvolAluno(t, al); if (!e) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + e + h.slice(i); }; }
 
 /* entradas: Documentos e barra da pauta */
 { const _vd = vDocs; vDocs = function (t) { return _vd(t).replace('<div class="docs">', `<div class="docs"><button class="card doc" data-a="ata-open"><b>Resumo para a ata</b><span class="hint">Alunos em risco, destaques e uma frase por aluno, pronto a colar.</span></button><button class="card doc" data-a="com-open"><b>Comentários da pauta</b><span class="hint">Uma frase por aluno, sugerida e editável.</span></button>`); }; }
@@ -6600,7 +6602,6 @@ function gcolIcone() {
   document.querySelectorAll('.gcnav').forEach(nav => { const s = nav.querySelector('select[data-in="gcol"]'); if (!s) return; nav.querySelector('.gc-ic') && nav.querySelector('.gc-ic').remove();
     const k = s.value || ''; if (!k.startsWith('m:')) return; const t = turma(); const i = document.createElement('span'); i.className = 'gc-ic'; i.setAttribute('aria-hidden', 'true'); i.innerHTML = subIcon(k.slice(2), t ? anoOf(t) : 7); s.before(i); });
 }
-{ const _r = render; render = function () { _r(); gcolIcone(); }; }
 { const _or = obsRapida; obsRapida = function () { _or(); const t = turma(); document.querySelectorAll('#sheet [data-a="or-m"]').forEach(b => { if (!b.querySelector('.si')) b.insertAdjacentHTML('afterbegin', subIcon(b.dataset.k, t ? anoOf(t) : 7)); }); }; }
 /* ---------- painel do período, grupos sugeridos, observar numa só janela, documentos dos alunos ---------- */
 
@@ -7033,13 +7034,14 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
   if (k === 'oc-al') OC.aid = el.value || null; else if (k === 'oc-ee') OC.ee = el.checked;
   else if (k === 'sg-saude') { const t = turma(), al = (t.alunos || []).find(x => x.id === el.dataset.id); if (al) { al.saude = el.value.trim(); Store.save('turmas', t); toast('Guardado.'); } } });
 // ficha do aluno: restrições de saúde e ocorrências
-{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) {
-  const h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h;
+// cartão de saúde e segurança no resumo da ficha do aluno (chamado em 31a-pagina-aluno.js)
+function saudeCard(t, al) {
   const xs = ocDe(t).filter(o => o.aid === al.id), emp = empAbertos(t).filter(x => x.aid === al.id);
   const card = `<div class="card form sg-card"><label for="sg-${esc(al.id)}" class="lbl">Saúde e segurança (aparece na aula)</label><textarea id="sg-${esc(al.id)}" data-in="sg-saude" data-id="${esc(al.id)}" rows="2" placeholder="Ex.: asma, traz inalador; não faz impactos até março">${esc(al.saude || '')}</textarea>
     ${xs.length ? `<p class="small" style="margin:6px 0 0"><b>Ocorrências:</b> ${xs.map(o => esc(fmtDate(o.d, {day:'numeric', month:'short'}) + ' ' + o.tipo.toLowerCase())).join(' · ')}</p>` : ''}${emp.length ? `<p class="small" style="margin:6px 0 0"><b>Material por devolver:</b> ${esc(emp.map(x => x.item).join(', '))}</p>` : ''}
     <button class="link" data-a="oc-open">Registar ocorrência</button></div>`;
-  const i = h.lastIndexOf('</div>'); return h.slice(0, i) + card + h.slice(i); }; }
+  return card;
+}
 // na aula: alerta de saúde, botão de ocorrências e marca nos alunos com restrições
 // (o alerta de saúde, o botão «Ocorrência» e a marca nos alunos estão no próprio modo aula, em 46-modo-aula.js)
 // Relatórios › Documentos: ocorrências da turma
@@ -7091,10 +7093,7 @@ function letraDoAparelho() { try { const p = document.createElement('div'); p.st
   b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches); }; }
 /* Ganchos partilhados (em vez de uma camada nova por módulo):
    aposRender(fn) corre depois de cada ecrã; APAR_OPC junta opções à Aparência. */
-const POS_RENDER = [];
-const aposRender = fn => POS_RENDER.push(fn);
-let RENDER_MS = 0;
-{ const _r = render; render = function () { const t0 = performance.now(); _r(); POS_RENDER.forEach(f => { try { f(); } catch (e) { console.error(e); } }); RENDER_MS = Math.round(performance.now() - t0); }; }
+// (ganchos aposRender e tempo do desenho: agora em 05-render.js)
 // cada opção: {k, n (título), ops:[[valor, nome]], pad (valor por omissão), dica, on/set (opcional, para valores fora do UI)}
 const APAR_OPC = [
   {k:'esp', n:'Espaço entre linhas', ops:[['', 'Normal'], ['amplo', 'Amplo (mais fácil de ler)']]},
@@ -7527,7 +7526,6 @@ function relAlunoTexto(t, p, al) { const d = document.createElement('div'); d.in
 A['tts-rel'] = el => { const t = turma(), al = t && (t.alunos || []).find(x => x.id === el.dataset.id); if (al) falar(relAlunoTexto(t, UI.p, al)); };
 A['tts-parar'] = () => { try { speechSynthesis.cancel(); } catch (e) {} };
 const ttsRelBtn = al => ttsOk() ? `<div class="btn-row tts-rel"><button class="btn" data-a="tts-rel" data-id="${esc(al.id)}">🔊 Ouvir o relatório do aluno</button><button class="btn ghost" data-a="tts-parar">Parar</button></div>` : '';
-{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { const h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo' || !ttsOk()) return h; const i = h.indexOf('<div class="card form sg-card"'); return i < 0 ? h : h.slice(0, i) + ttsRelBtn(al) + h.slice(i); }; }
 { const _kr = kiRender; kiRender = function () { _kr(); const el = typeof kiEl === 'function' ? kiEl() : null; if (!el || el.querySelector('[data-a="tts-rel"]') || !ttsOk() || typeof KI === 'undefined' || !KI.aid) return; const t = turma(), al = t && (t.alunos || []).find(x => x.id === KI.aid); const h = el.querySelector('.ki-t'); if (al && h) h.insertAdjacentHTML('afterend', ttsRelBtn(al)); }; }
 /* ---------- eficiência (2): aula automática, repetir a aula, atalhos, desfazer geral, fecho guiado ---------- */
 
@@ -8083,7 +8081,6 @@ document.addEventListener('change', e => {
 });
 A['pd-repor'] = el => { if (!armed(el, 'Repor? Toque outra vez')) return; delete CFG.pond; Store.save('cfg', CFG); pondAplicar(); toast('Percentagens oficiais repostas.'); render(); };
 // Aplica antes de cada desenho (também depois de sincronizar com outro aparelho).
-{ const _r = render; render = function () { pondAplicar(); return _r.apply(this, arguments); }; }
 // O texto das atitudes passa a mostrar as percentagens em uso.
 { const _va = vAvaliar; vAvaliar = function (t) {
   const h = _va.apply(this, arguments); if (UI.avTab !== 'av') return h;
@@ -8831,7 +8828,6 @@ const ferrOn = k => !simplesOn() || !!((CFG.ferr || {})[k]);
 (function ferrCss() { const st = document.createElement('style'); st.id = 'ferr-css';
   st.textContent = FERR.map(([k, , , ss]) => ss.map(s => `body.f-off-${k} ${s}`).join(',') + '{display:none!important}').join('\n'); document.head.appendChild(st); })();
 function ferrAplicar() { if (!CFG) return; FERR.forEach(([k]) => document.body.classList.toggle('f-off-' + k, !ferrOn(k))); document.body.classList.toggle('simples', simplesOn()); }
-{ const _r = render; render = function () { ferrAplicar(); return _r.apply(this, arguments); }; }
 { const _dc = defaultCfg; defaultCfg = function () { return Object.assign(_dc.apply(this, arguments), {simples:true}); }; }
 
 /* ⚙ › Mais › Mais ferramentas */
@@ -9193,12 +9189,11 @@ document.addEventListener('ef-pronto', () => {
 /* idades: a mesma data de nascimento e a mesma data de referência dão sempre a mesma idade */
 { const _a = ageAt, M = new Map(); ageAt = function (nasc, ref) { const k = nasc + '|' + ref; if (M.has(k)) return M.get(k); const r = _a(nasc, ref); if (M.size > 5000) M.clear(); M.set(k, r); return r; }; }
 /* notas: durante um desenho os dados não mudam, por isso cada aluno calcula-se uma só vez por desenho */
-let CALCM = null;
+// CALCM está declarado em 05-render.js
 { const _c = calc; calc = function (t, p, al) {
   if (!CALCM || !t || !al) return _c.apply(this, arguments);
   const k = t.id + '|' + p + '|' + al.id; let r = CALCM.get(k); if (!r) { r = _c.apply(this, arguments); CALCM.set(k, r); } return r;
 }; }
-{ const _r = render; render = function () { CALCM = new Map(); try { return _r.apply(this, arguments); } finally { CALCM = null; } }; }
 /* ---------- estabilidade: dados protegidos nas atualizações, ecrãs que não se apagam e avisos de versão nova ---------- */
 // Este módulo fica em último lugar de propósito: protege as versões finais das funções, já com todas as alterações.
 

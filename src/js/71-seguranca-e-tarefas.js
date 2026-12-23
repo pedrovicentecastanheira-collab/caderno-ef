@@ -61,13 +61,14 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
   if (k === 'oc-al') OC.aid = el.value || null; else if (k === 'oc-ee') OC.ee = el.checked;
   else if (k === 'sg-saude') { const t = turma(), al = (t.alunos || []).find(x => x.id === el.dataset.id); if (al) { al.saude = el.value.trim(); Store.save('turmas', t); toast('Guardado.'); } } });
 // ficha do aluno: restrições de saúde e ocorrências
-{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) {
-  const h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h;
+// cartão de saúde e segurança no resumo da ficha do aluno (chamado em 31a-pagina-aluno.js)
+function saudeCard(t, al) {
   const xs = ocDe(t).filter(o => o.aid === al.id), emp = empAbertos(t).filter(x => x.aid === al.id);
   const card = `<div class="card form sg-card"><label for="sg-${esc(al.id)}" class="lbl">Saúde e segurança (aparece na aula)</label><textarea id="sg-${esc(al.id)}" data-in="sg-saude" data-id="${esc(al.id)}" rows="2" placeholder="Ex.: asma, traz inalador; não faz impactos até março">${esc(al.saude || '')}</textarea>
     ${xs.length ? `<p class="small" style="margin:6px 0 0"><b>Ocorrências:</b> ${xs.map(o => esc(fmtDate(o.d, {day:'numeric', month:'short'}) + ' ' + o.tipo.toLowerCase())).join(' · ')}</p>` : ''}${emp.length ? `<p class="small" style="margin:6px 0 0"><b>Material por devolver:</b> ${esc(emp.map(x => x.item).join(', '))}</p>` : ''}
     <button class="link" data-a="oc-open">Registar ocorrência</button></div>`;
-  const i = h.lastIndexOf('</div>'); return h.slice(0, i) + card + h.slice(i); }; }
+  return card;
+}
 // na aula: alerta de saúde, botão de ocorrências e marca nos alunos com restrições
 // (o alerta de saúde, o botão «Ocorrência» e a marca nos alunos estão no próprio modo aula, em 46-modo-aula.js)
 // Relatórios › Documentos: ocorrências da turma

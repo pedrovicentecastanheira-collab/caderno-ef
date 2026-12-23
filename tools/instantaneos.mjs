@@ -30,6 +30,8 @@ const out = await p.evaluate(() => {
       als.forEach(al => { o[`rel|${t.id}|${p}|${al.id}`] = relHtml(t, p, al); o[`relal|${t.id}|${p}|${al.id}`] = relAlunoHtml(t, p, al); });
     });
     UI.p = 1; UI.tab = 'turma';
+    // ficha do aluno: todos os separadores, sozinha e ao lado da lista (computador)
+    if (als[0]) { const ttsAntes = window.speechSynthesis; [1, 2].forEach(p => { UI.p = p; als.slice(0, 3).forEach(al => ATABS.map(x => x[0]).forEach(k => { UI.atab = k; o[`ficha|${t.id}|${p}|${al.id}|${k}`] = vAlunoPage(t, al, false); if (al === als[0]) o[`ficha-pc|${t.id}|${p}|${al.id}|${k}`] = vAlunoPage(t, al, true); })); }); delete UI.atab; void ttsAntes; }
     aulasOf(t.id).slice(0, 8).forEach(a => { UI.maula = a.id; ['antes', 'durante', 'depois'].forEach(st => { UI.mstep = st; UI.tsub = 'aula'; o[`aula|${t.id}|${a.id}|${st}`] = vModoAula(t); }); });
     // uma aula nova sem plano, depois de aulas com plano (repetir a aula anterior)
     const a = Object.values(S.aulas).filter(x => x.turmaId === t.id).pop();

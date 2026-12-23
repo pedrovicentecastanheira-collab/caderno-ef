@@ -9,10 +9,7 @@ function letraDoAparelho() { try { const p = document.createElement('div'); p.st
   b.classList.toggle('semmov', UI.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches); }; }
 /* Ganchos partilhados (em vez de uma camada nova por módulo):
    aposRender(fn) corre depois de cada ecrã; APAR_OPC junta opções à Aparência. */
-const POS_RENDER = [];
-const aposRender = fn => POS_RENDER.push(fn);
-let RENDER_MS = 0;
-{ const _r = render; render = function () { const t0 = performance.now(); _r(); POS_RENDER.forEach(f => { try { f(); } catch (e) { console.error(e); } }); RENDER_MS = Math.round(performance.now() - t0); }; }
+// (ganchos aposRender e tempo do desenho: agora em 05-render.js)
 // cada opção: {k, n (título), ops:[[valor, nome]], pad (valor por omissão), dica, on/set (opcional, para valores fora do UI)}
 const APAR_OPC = [
   {k:'esp', n:'Espaço entre linhas', ops:[['', 'Normal'], ['amplo', 'Amplo (mais fácil de ler)']]},

@@ -7,5 +7,4 @@ function gcolIcone() {
   document.querySelectorAll('.gcnav').forEach(nav => { const s = nav.querySelector('select[data-in="gcol"]'); if (!s) return; nav.querySelector('.gc-ic') && nav.querySelector('.gc-ic').remove();
     const k = s.value || ''; if (!k.startsWith('m:')) return; const t = turma(); const i = document.createElement('span'); i.className = 'gc-ic'; i.setAttribute('aria-hidden', 'true'); i.innerHTML = subIcon(k.slice(2), t ? anoOf(t) : 7); s.before(i); });
 }
-{ const _r = render; render = function () { _r(); gcolIcone(); }; }
 { const _or = obsRapida; obsRapida = function () { _or(); const t = turma(); document.querySelectorAll('#sheet [data-a="or-m"]').forEach(b => { if (!b.querySelector('.si')) b.insertAdjacentHTML('afterbegin', subIcon(b.dataset.k, t ? anoOf(t) : 7)); }); }; }
