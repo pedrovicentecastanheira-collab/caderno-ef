@@ -11,7 +11,7 @@ function vInicio() {
   // Agora e a seguir
   h += '<!--S:agora-->';
   // na primeira aula do cartão: entrar no modo pavilhão e observar (se a turma escolhida já tiver alunos)
-  const extra = turma() && (turma().alunos || []).length ? '<button class="btn primary" data-a="pv-open">Pavilhão</button><button class="btn" data-a="obs-rapida">Observar</button>' : '';
+  const extra = turma() && (turma().alunos || []).length ? '<button class="btn" data-a="pv-open">Pavilhão</button><button class="btn" data-a="obs-rapida">Observar</button>' : '';
   const {cur, next, all} = slotsAgora(), slot = (x, lbl, prim) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row"><button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button>${prim ? extra : ''}<button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
   if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora', true) : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula', !cur) : ''}${vHojeLista(all)}</div>`;
   else h += vHojeLista(all) + `<p class="ini-nada">${all.length ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>'}</p>`;

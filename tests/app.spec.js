@@ -26,6 +26,8 @@ async function demo(page) {
   await page.evaluate(() => (makeDemo(), CFG.simples = false, render()));
   await expect(page.locator('#top .turma-sel select')).toBeVisible();
 }
+// a ajuda do ecrã: no topo (computador) ou dentro da pesquisa (telemóvel)
+async function abrirAjuda(page) { const b = page.locator('#top [data-a="ajuda"]'); if (await b.isVisible()) await b.click(); else { await page.click('#top [data-a="pesq"]'); await page.click('#sheet .pq-aj'); } }
 const go = (page, tab) => page.locator(`#nav [data-a="tab"][data-t="${tab}"]`).click();
 
 test('assistente inicial em três passos', async ({page}) => {
@@ -128,7 +130,7 @@ test('página do aluno: separadores, observação, dados e duas colunas no PC', 
   if (!isMobile(ti)) await expect(page.locator('.split .split-r .apage')).toBeVisible();
   await page.locator('.li[data-a="aluno-edit"]').nth(2).click();
   await expect(page.locator('.apage .ap-nm h1')).toHaveText(await page.evaluate(() => alunosOf(turma())[2].nome));
-  await expect(page.locator('.apage .retrato svg.viz')).toBeVisible();
+  await expect(page.locator('.apage .retrato .rb .rb-r').first()).toBeVisible();   // retrato em barras
   for (const k of ['comp', 'fit', 'ass', 'hist', 'resumo']) { await page.click(`[data-a="ap-tab"][data-k="${k}"]`); await expect(page.locator(`[data-a="ap-tab"][data-k="${k}"]`)).toHaveClass(/on/); }
   await page.click('[data-a="obs-sug"]');
   expect(await page.evaluate(() => Object.values(avalOf(turma().id, UI.p).obs || {}).length)).toBe(1);
@@ -1638,7 +1640,7 @@ test('mais simples: barra do Avaliar com Opções e siglas; início compacto', a
   await page.click(`#sheet .op-dom [data-a="g-grp"][data-g="${g}"]`);
   await expect.poll(() => page.evaluate(g => !!UI.hide[g], g)).toBe(true);
   await expect(page.locator(`#sheet .op-dom [data-g="${g}"]`)).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('.gtool [data-a="g-opcoes"]')).toContainText('Opções · 1');
+  await expect(page.locator('.gtool [data-a="g-opcoes"] .gt-n')).toHaveText('1');
   await page.click(`#sheet .op-dom [data-a="g-grp"][data-g="${g}"]`);
   await expect.poll(() => page.evaluate(g => !!UI.hide[g], g)).toBe(false);
   await page.click('#sheet .sh-f [data-a="sh-close"]');
@@ -1750,11 +1752,11 @@ test('hoje no Início, passo seguinte na aula, ajuda em cada ecrã e grelha sem 
   expect(await page.evaluate(() => [UI.tab, UI.tsub, UI.mstep, UI.maula])).toEqual(['turma', 'aula', 'depois', 'a-hoje']);
   await expect(page.locator('#main .ma-next [data-a="ma-sair"]')).toBeVisible();
   // ajuda do ecrã onde está
-  await page.click('#top [data-a="ajuda"]');
+  await abrirAjuda(page);
   await expect(page.locator('#sheet .sh-h h2')).toHaveText('Aula · Depois');
   await page.click('#sheet .sh-f [data-a="sh-close"]');
   await page.evaluate(() => { UI.tab = 'avaliar'; render(); });
-  await page.click('#top [data-a="ajuda"]');
+  await abrirAjuda(page);
   await expect(page.locator('#sheet .sh-h h2')).toHaveText('Avaliar');
   await expect(page.locator('#sheet .sh-f a.btn')).toHaveAttribute('href', /claude\.ai/);
   await page.click('#sheet .sh-f [data-a="sh-close"]');

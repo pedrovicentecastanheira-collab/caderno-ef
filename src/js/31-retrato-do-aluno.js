@@ -1,15 +1,11 @@
 /* ---------- retrato do aluno ---------- */
-// Radar dos quatro domínios: aluno (área) e média da turma (contorno tracejado).
+// Retrato por domínio (ou por matéria): uma barra por eixo (aluno, de 0 a 20) com a média da turma marcada por um traço.
+// Mais fácil de ler do que o radar, sobretudo com poucos valores; o nome ficou chRadar porque é usado noutros sítios.
 function chRadar(axes, o = {}) {
-  const W = Math.min(o.w || 340, chartW()), H = W * .8, cx = W / 2, cy = H / 2 + 2, R = Math.min(W / 2 - 84, H / 2 - 26), n = axes.length;
-  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = (v || 0) / 20 * R; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-  let b = [5, 10, 15, 20].map(v => `<polygon points="${axes.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" class="${v === 10 ? 'vref' : 'vgrid'}"/>`).join('');
-  axes.forEach((x, i) => { const [ex, ey] = pt(i, 20), [lx, ly] = pt(i, 22.5); b += `<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" class="vgrid"/><text x="${lx}" y="${ly + 4}" class="vlab" text-anchor="${Math.abs(lx - cx) < 4 ? 'middle' : lx > cx ? 'start' : 'end'}">${esc(x.label)}</text>`; });
-  b += `<text x="${cx + 4}" y="${pt(0, 10)[1] + 11}" class="vax">10</text>`;
-  b += `<polygon points="${axes.map((x, i) => pt(i, x.m).join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-  b += `<polygon points="${axes.map((x, i) => pt(i, x.v).join(',')).join(' ')}" fill="var(--v1)" fill-opacity=".22" stroke="var(--v1)" stroke-width="2" stroke-linejoin="round"/>`;
-  axes.forEach((x, i) => { const [px, py] = pt(i, x.v); b += `<circle cx="${px}" cy="${py}" r="4.5" fill="var(--v1)" stroke="var(--surface)" stroke-width="2"/><circle cx="${px}" cy="${py}" r="14" fill="transparent" data-tip="${esc(`${x.label}: aluno ${x.v == null ? 'sem dados' : nf(x.v)} · turma ${x.m == null ? '—' : nf(x.m)}`)}"/>`; });
-  return svg(W, H, o.label || 'Retrato do aluno por domínio', b) + `<div class="vleg"><span><i style="background:var(--v1)"></i>Aluno</span><span><i style="background:transparent;border:1.5px dashed var(--ink)"></i>Média da turma</span></div>`;
+  const f = x => x == null ? '—' : String(Math.round(x * 10) / 10).replace('.', ',');
+  return `<div class="rb" role="img" aria-label="${esc(o.label || 'Retrato do aluno por domínio')}">${axes.map(x => { const v = x.v == null ? 0 : Math.max(0, Math.min(20, x.v)), m = x.m == null ? null : Math.max(0, Math.min(20, x.m));
+    return `<div class="rb-r" data-tip="${esc(`${x.label}: aluno ${f(x.v)}, turma ${f(x.m)}`)}"><span class="rb-l">${esc(x.label)}</span><span class="rb-t"><i class="rb-v${x.v != null && x.v < 10 ? ' low' : ''}" style="width:${v / 20 * 100}%"></i>${m != null ? `<i class="rb-m" style="left:${m / 20 * 100}%"></i>` : ''}<i class="rb-10"></i></span><b class="rb-n num-t">${f(x.v)}</b></div>`; }).join('')}</div>
+    <div class="vleg"><span><i style="background:var(--accent)"></i>Aluno (0 a 20)</span><span><i class="rb-mk"></i>Média da turma</span><span><i class="rb-mk dz"></i>10</span></div>`;
 }
 // Barras de competências dominadas por matéria.
 function compBars(t, p, al) {

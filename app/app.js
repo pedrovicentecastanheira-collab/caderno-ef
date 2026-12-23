@@ -810,7 +810,7 @@ function gToolbar(doms) {
   return `<div class="gtool">
     <button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>
     <span class="sp"></span><button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e comentar"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
-    <button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span>Opções${n ? ' · ' + n : ''}</span></button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button></div>`;
+    <button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span class="gt-tx">Opções</span>${n ? `<b class="gt-n" aria-label="${n} ${n === 1 ? 'opção ativa' : 'opções ativas'}">${n}</b>` : ''}</button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button></div>`;
 }
 function sheetFiltros() {
   const t = turma(), cols = gCols(t, avalOf(t.id, UI.p)).filter(x => x.type !== 'reg');
@@ -839,7 +839,9 @@ function vColuna(c, cols, als) {
   const col = cols.find(x => x.k === UI.gcol) || cols.find(x => x.type !== 'calc') || cols[0]; UI.gcol = col.k;
   const grp = {}; cols.forEach(x => (grp[x.g] = grp[x.g] || []).push(x));
   let h = `<div class="gcnav"><button class="btn" data-a="g-colstep" data-d="-1" aria-label="Coluna anterior">‹</button><select data-in="gcol" aria-label="Coluna">${Object.entries(grp).map(([g, xs]) => `<optgroup label="${esc(GN[g] || 'Final')}">${xs.map(x => `<option value="${esc(x.k)}"${x.k === col.k ? ' selected' : ''}>${x.sub ? '↳ ' : ''}${esc(x.title)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" data-a="g-colstep" data-d="1" aria-label="Coluna seguinte">›</button></div>`;
-  h += `<div class="vt"><span class="hint">Deslize para o lado para mudar de coluna.</span><button class="link" data-a="col-menu" data-k="${esc(col.k)}">Preencher, ordenar…</button></div>`;
+  const irmas = grp[col.g] || [col];
+  h += `<div class="gc-chips" role="tablist" aria-label="Colunas de ${esc(GN[col.g] || 'Final')}">${irmas.map(x => `<button class="chip${x.k === col.k ? ' on' : ''}" role="tab" aria-selected="${x.k === col.k}" data-a="gcol-ir" data-k="${esc(x.k)}">${x.m ? subIcon(x.m, anoOf(c.t)) : ''}${esc(x.title || x.k)}</button>`).join('')}</div>`;
+  h += `<div class="vt"><span class="hint">Deslize na lista para mudar de coluna.</span><button class="link" data-a="col-menu" data-k="${esc(col.k)}">Preencher, ordenar…</button></div>`;
   h += `<div class="gcl" id="gcl">${als.map(al => {
     const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k, r = gCalc(c, al);
     return `<button class="gcr${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${avatar(al)}<span class="who"><span class="nm">${esc(al.num ?? '')} · ${esc(al.nome)}</span><span class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}</span></span><span class="c ${s.cls}${s.auto ? ' auto' : ''}">${esc(s.txt) || '·'}</span></button>`;
@@ -951,7 +953,7 @@ function vPauta(t) {
   if (!rows.length) return h + `<div class="card empty">${ART}<h3>Sem alunos</h3><p>A pauta aparece quando a turma tiver alunos.</p></div></div>`;
   h += vConsist(t);
   const cell = (x, cls) => `<td class="${x != null && x < 10 ? 'low' : ''} ${cls || ''}">${f1(x)}</td>`;
-  h += `<div class="tbl-wrap"><table><thead><tr><th>Nº</th><th class="l">Aluno</th><th>AF</th><th>Apt.</th><th>Con.</th><th>Atit.</th><th>Final</th>${t.ciclo !== 'S' ? '<th>' + nivelLbl(t) + '</th>' : ''}<th>Estado</th>${AE[anoOf(t)] ? '<th title="Aprendizagens Essenciais: atividades físicas / aptidão física / conhecimentos">AE</th>' : ''}<th>F</th></tr></thead><tbody>`;
+  h += `<div class="tbl-wrap pauta-w"><table class="pauta-t"><thead><tr><th>Nº</th><th class="l">Aluno</th><th>AF</th><th>Apt.</th><th>Con.</th><th>Atit.</th><th>Final</th>${t.ciclo !== 'S' ? '<th>' + nivelLbl(t) + '</th>' : ''}<th>Estado</th>${AE[anoOf(t)] ? '<th title="Aprendizagens Essenciais: atividades físicas / aptidão física / conhecimentos">AE</th>' : ''}<th>F</th></tr></thead><tbody>`;
   rows.forEach(({al, r}) => {
     h += `<tr class="click" data-a="aluno-edit" data-id="${esc(al.id)}"><td>${esc(al.num ?? '')}</td><td class="l nm">${esc(al.nome)}</td>${r.afOn ? cell(r.AF) : '<td class="muted">n/a</td>'}${r.apfOn ? cell(r.APF) : '<td class="muted">n/a</td>'}${cell(r.CON)}${cell(r.AV)}<td class="fin ${r.FIN != null && r.FIN < 10 ? 'low' : ''}">${r.FIN ?? '—'}</td>${t.ciclo !== 'S' ? `<td><b>${esc(nivel(t, r.FIN) ?? '—')}</b></td>` : ''}<td><span class="pill ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : 'inc'}">${r.EST}</span></td>${(ae => ae ? `<td class="aecell" title="${esc('Atividades físicas: ' + aeLbl(ae, ae.af) + ' · Aptidão física: ' + aeLbl(ae, ae.apf) + ' · Conhecimentos: ' + aeLbl(ae, ae.con))}">${[ae.af, ae.apf, ae.con].map(x => `<span class="${aeCls(x)} pill">${aeShort(ae, x)}</span>`).join(' ')}</td>` : '')(aeOf(t, al, UI.p))}<td>${r.c.F || ''}</td></tr>`;
   });
@@ -2478,7 +2480,7 @@ function vInicio() {
   // Agora e a seguir
   h += '<!--S:agora-->';
   // na primeira aula do cartão: entrar no modo pavilhão e observar (se a turma escolhida já tiver alunos)
-  const extra = turma() && (turma().alunos || []).length ? '<button class="btn primary" data-a="pv-open">Pavilhão</button><button class="btn" data-a="obs-rapida">Observar</button>' : '';
+  const extra = turma() && (turma().alunos || []).length ? '<button class="btn" data-a="pv-open">Pavilhão</button><button class="btn" data-a="obs-rapida">Observar</button>' : '';
   const {cur, next, all} = slotsAgora(), slot = (x, lbl, prim) => { const feita = aulasOf(x.t.id).find(a => a.data === today()); return `<div class="now"><span class="eyebrow">${lbl}</span><div class="now-h"><b>${esc(x.h)}</b><span>${esc(x.t.nome)}</span></div><div class="btn-row"><button class="btn primary" data-a="hoje-go" data-id="${esc(x.t.id)}">${feita ? 'Abrir a aula' : 'Registar a aula'}</button>${prim ? extra : ''}<button class="btn" data-a="ini-aval" data-id="${esc(x.t.id)}">Avaliar</button></div></div>`; };
   if (cur || next) h += `<div class="card nowc">${cur ? slot(cur, 'Agora', true) : ''}${next ? slot(next, cur ? 'A seguir' : 'Próxima aula', !cur) : ''}${vHojeLista(all)}</div>`;
   else h += vHojeLista(all) + `<p class="ini-nada">${all.length ? 'Já não há mais aulas hoje.' : 'Hoje não há aulas de Educação Física.'}${Object.values(S.turmas).some(x => (x.horario || []).length) ? '' : ' <button class="link" data-a="dsec-go" data-k="turmas">Definir o horário</button>'}</p>`;
@@ -2511,17 +2513,13 @@ function vInicio() {
 }
 
 /* ---------- retrato do aluno ---------- */
-// Radar dos quatro domínios: aluno (área) e média da turma (contorno tracejado).
+// Retrato por domínio (ou por matéria): uma barra por eixo (aluno, de 0 a 20) com a média da turma marcada por um traço.
+// Mais fácil de ler do que o radar, sobretudo com poucos valores; o nome ficou chRadar porque é usado noutros sítios.
 function chRadar(axes, o = {}) {
-  const W = Math.min(o.w || 340, chartW()), H = W * .8, cx = W / 2, cy = H / 2 + 2, R = Math.min(W / 2 - 84, H / 2 - 26), n = axes.length;
-  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = (v || 0) / 20 * R; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-  let b = [5, 10, 15, 20].map(v => `<polygon points="${axes.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" class="${v === 10 ? 'vref' : 'vgrid'}"/>`).join('');
-  axes.forEach((x, i) => { const [ex, ey] = pt(i, 20), [lx, ly] = pt(i, 22.5); b += `<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" class="vgrid"/><text x="${lx}" y="${ly + 4}" class="vlab" text-anchor="${Math.abs(lx - cx) < 4 ? 'middle' : lx > cx ? 'start' : 'end'}">${esc(x.label)}</text>`; });
-  b += `<text x="${cx + 4}" y="${pt(0, 10)[1] + 11}" class="vax">10</text>`;
-  b += `<polygon points="${axes.map((x, i) => pt(i, x.m).join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-  b += `<polygon points="${axes.map((x, i) => pt(i, x.v).join(',')).join(' ')}" fill="var(--v1)" fill-opacity=".22" stroke="var(--v1)" stroke-width="2" stroke-linejoin="round"/>`;
-  axes.forEach((x, i) => { const [px, py] = pt(i, x.v); b += `<circle cx="${px}" cy="${py}" r="4.5" fill="var(--v1)" stroke="var(--surface)" stroke-width="2"/><circle cx="${px}" cy="${py}" r="14" fill="transparent" data-tip="${esc(`${x.label}: aluno ${x.v == null ? 'sem dados' : nf(x.v)} · turma ${x.m == null ? '—' : nf(x.m)}`)}"/>`; });
-  return svg(W, H, o.label || 'Retrato do aluno por domínio', b) + `<div class="vleg"><span><i style="background:var(--v1)"></i>Aluno</span><span><i style="background:transparent;border:1.5px dashed var(--ink)"></i>Média da turma</span></div>`;
+  const f = x => x == null ? '—' : String(Math.round(x * 10) / 10).replace('.', ',');
+  return `<div class="rb" role="img" aria-label="${esc(o.label || 'Retrato do aluno por domínio')}">${axes.map(x => { const v = x.v == null ? 0 : Math.max(0, Math.min(20, x.v)), m = x.m == null ? null : Math.max(0, Math.min(20, x.m));
+    return `<div class="rb-r" data-tip="${esc(`${x.label}: aluno ${f(x.v)}, turma ${f(x.m)}`)}"><span class="rb-l">${esc(x.label)}</span><span class="rb-t"><i class="rb-v${x.v != null && x.v < 10 ? ' low' : ''}" style="width:${v / 20 * 100}%"></i>${m != null ? `<i class="rb-m" style="left:${m / 20 * 100}%"></i>` : ''}<i class="rb-10"></i></span><b class="rb-n num-t">${f(x.v)}</b></div>`; }).join('')}</div>
+    <div class="vleg"><span><i style="background:var(--accent)"></i>Aluno (0 a 20)</span><span><i class="rb-mk"></i>Média da turma</span><span><i class="rb-mk dz"></i>10</span></div>`;
 }
 // Barras de competências dominadas por matéria.
 function compBars(t, p, al) {
@@ -2546,7 +2544,7 @@ function vAlunoPage(t, al, split) {
     <div class="ap-id">${avatar(al, 'lg')}<div class="ap-nm"><h1>${esc(al.nome)}</h1>
       <div class="muted small">N.º ${esc(al.num ?? '—')} · ${esc(t.nome)}${age != null ? ' · ' + age + ' anos' : ''}${regAt(al, p) !== 'Normal' ? ' · ' + esc(regAt(al, p)) : ''}</div>
       <div class="ap-tags">${dp && dp.tipo !== 'Apenas registo' ? `<span class="tag reg">${esc(dp.tipo)}${dp.fim ? ' até ' + esc(fmtDate(dp.fim, {day:'numeric', month:'short'})) : ''}</span>` : ''}${r.c.F ? `<span class="tag F">${r.c.F} ${r.c.F === 1 ? 'falta' : 'faltas'}</span>` : ''}${(v.auto || {})[al.id] ? '<span class="tag P">Autoavaliação feita</span>' : ''}</div></div>
-      <div class="ap-fin ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : ''}"><b>${r.FIN ?? '—'}</b><span>${nv != null ? esc(nivelLbl(t) + ' ' + nv) : 'Final'}</span><span>${esc(r.EST)}</span></div></div>
+      <div class="ap-fin ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : ''}"><b>${r.FIN ?? '—'}</b>${r.FIN != null ? `<i class="ap-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(20, r.FIN)) / 20 * 100}%"></i></i>` : ''}<span>${nv != null ? esc(nivelLbl(t) + ' ' + nv) + (nivelLbl(t) === 'Nível' ? ' <span class="muted">(de 1 a 5)</span>' : '') : 'Final (0 a 20)'}</span><span>${esc(r.EST)}</span></div></div>
     <div class="btn-row ap-acts"><button class="btn" data-a="ap-edit">Editar dados</button><button class="btn" data-a="auto-open" data-id="${esc(al.id)}">Autoavaliação</button><button class="btn primary" data-a="rel-esc" data-id="${esc(al.id)}">Relatório</button></div>
     <div class="seg block ap-tabs" role="tablist">${ATABS.map(([k, n]) => `<button role="tab" data-a="ap-tab" data-k="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${n}</button>`).join('')}</div>`;
   if (tab === 'resumo') {
@@ -4815,7 +4813,7 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '6aba9a54';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '5ac9564a';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -5347,7 +5345,7 @@ function pesqLista(q) {
     : `<p class="muted small">${q.trim().length < 2 ? 'Escreva pelo menos duas letras: nome de um aluno, de uma turma, de um exercício ou uma palavra de um sumário.' : 'Nada encontrado.'}</p>`;
 }
 function pesqAbrir() {
-  UI.pq = ''; openSheet('Pesquisar', `<div class="form"><input type="search" id="pq" data-in="pq" placeholder="Aluno, turma, exercício, sumário…" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar"><div id="pq-out">${pesqLista('')}</div></div>`, '');
+  UI.pq = ''; openSheet('Pesquisar', `<div class="form"><button class="btn pq-aj" data-a="ajuda">? Ajuda sobre este ecrã</button><input type="search" id="pq" data-in="pq" placeholder="Aluno, turma, exercício, sumário…" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar"><div id="pq-out">${pesqLista('')}</div></div>`, '');
   setTimeout(() => { const i = $('#pq'); if (i) i.focus(); }, 30);
 }
 function pesqIr(r) {
@@ -6332,8 +6330,8 @@ function iniCopiaAv() {
   if (Store.mode === 'cloud' || !Object.keys(S.aulas).length) return '';
   const d = diasSemCopia(); if (d !== null && d <= 7) return '';
   const liga = typeof gdOn === 'function' && gdOn();
-  return `<div class="card copia-av"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b>
-    <div class="btn-row">${liga ? '<button class="btn primary" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn primary" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou guardar num ficheiro</button>'}</div></div>`;
+  return `<div class="copia-av" role="status"><span class="cp-t"><b>${d === null ? 'Ainda não há nenhuma cópia fora deste aparelho' : `Sem cópia há ${d} dias`}</b></span>
+    <span class="cp-b">${liga ? '<button class="btn sm" data-a="gd-agora">Guardar agora no Google Drive</button>' : '<button class="btn sm" data-a="dsec-go" data-k="sync">Ligar o Google Drive</button><button class="link" data-a="backup">ou num ficheiro</button>'}</span></div>`;
 }
 /* ---------- relatórios num toque: resumo para a ata, evolução inicial → atual, comentários da pauta ---------- */
 const listaPT = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : (xs[0] || '');
@@ -8973,6 +8971,8 @@ document.addEventListener('change', e => { const el = e.target, k = el.dataset &
   E.lista.filter(e => /^(exterior|judo)/i.test(e)).forEach(e => { const nova = /^judo/i.test(e) ? MAPA_JUDO : MAPA_EXT; if (mapaMatsPorOmissao(e, E.mats[e]) && !mesma(E.mats[e], nova)) { E.mats[e] = nova.slice(); mud = true; } });
   if (mud) Store.save('cfg', CFG);
 })();
+/* ---------- aspeto: colunas em botões na vista «Uma coluna» ---------- */
+A['gcol-ir'] = el => { UI.gcol = el.dataset.k; if (SEL) SEL.k = el.dataset.k; gRefresh(); requestAnimationFrame(() => { const b = $('.gc-chips .chip.on'); if (b && b.scrollIntoView) b.scrollIntoView({block:'nearest', inline:'center'}); }); };
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
 // Medido num telemóvel lento simulado: no Início, as idades e o cálculo das notas (o mesmo aluno calculado várias vezes
 // no mesmo desenho) estavam entre o que mais pesava. (As datas ficaram mais leves em 01-utils.js.)

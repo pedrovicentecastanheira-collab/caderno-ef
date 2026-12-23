@@ -1,0 +1,89 @@
+/* Aspeto II: topo, Início, Avaliar */
+/* 1. topo: o nome da turma ganha espaço e a cor da turma */
+.top-in .turma-sel{background:color-mix(in srgb,var(--tc) 12%,var(--surface));border-radius:12px;padding-left:10px}
+.top-in .turma-sel select{font-size:24px}
+@media (max-width:479px){
+  .top-in .tdot{display:none}
+  .top-in .aj-b{display:none}
+  .top-in .perchip{min-width:0;padding-left:10px;padding-right:22px;font-size:14px}
+  .top-in .turma-sel select{font-size:22px}
+  .top-in{gap:4px}
+}
+.pq-aj{width:100%;justify-content:flex-start;margin-bottom:10px}
+/* 2. Início: o aviso de cópia numa faixa fina; o cartão «Agora» com a cor da turma */
+.copia-av{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;border-radius:12px;font-size:14px}
+.copia-av .cp-t{flex:1 1 220px}
+.copia-av .cp-b{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.nowc{border-left:5px solid var(--tc)}
+/* 3. Avaliar: barra numa linha; colunas em botões deslizáveis */
+.gtool{flex-wrap:nowrap;gap:6px}
+.gtool .btn{padding-left:12px;padding-right:12px;white-space:nowrap}
+.gtool .gt-vista{min-width:0;overflow:hidden}
+.gtool .gt-vista span:not(.gt-v){overflow:hidden;text-overflow:ellipsis}
+.gtool .gt-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:12px;margin-left:4px}
+@media (max-width:479px){
+  .gtool .gt-op .gt-tx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .gtool .btn{padding-left:10px;padding-right:10px;font-size:15px}
+  .gtool .sp{display:none}
+  .gtool .gt-vista{flex:1 1 auto}
+}
+.gc-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.gc-chips::-webkit-scrollbar{display:none}
+.gc-chips .chip{flex:none;scroll-snap-align:center;display:inline-flex;align-items:center;gap:6px}
+.gc-chips .chip .si{width:18px;height:18px}
+.copia-av .cp-t b{font-weight:700}
+.copia-av .link{font-size:14px;min-height:36px}
+.copia-av .btn.sm{min-height:40px}
+.vt .hint{display:none}
+.vt{justify-content:flex-end}
+@media (max-width:479px){ .gtool .gt-vista > span:not(.gt-v){display:none} .gtool .gt-vista{flex:0 0 auto} .gtool .gt-f:not(.gt-op){flex:1 1 auto} }
+/* 4. níveis: Elementar e «parte do Avançado» em verde-azulado (deixam de parecer botões) */
+:root{--lve:#0F766E;--lve-soft:#D3F1EC;--lv3:var(--lve);--marca:#E0661B;--marca-soft:#FDEBDD}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--lve:#4FD1C5;--lve-soft:#12302E;--marca:#F59A5B;--marca-soft:#3A2414} }
+:root[data-theme="dark"]{--lve:#4FD1C5;--lve-soft:#12302E;--marca:#F59A5B;--marca-soft:#3A2414}
+.g2{--gc:var(--lve);--gs:var(--lve-soft)}
+/* 5. pauta: nome sempre à vista, sombra quando há mais colunas, números compactos */
+.pauta-t th:nth-child(2),.pauta-t td:nth-child(2){position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:6px 0 8px -6px rgba(0,0,0,.18)}
+.pauta-t thead th:nth-child(2){background:var(--surface-2)}
+.tbl-wrap{background:linear-gradient(to left,var(--surface) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.16),transparent) right/12px 100% no-repeat scroll;background-color:var(--surface)}
+.tiles{gap:0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.tiles .tile{border:0;border-radius:0;border-right:1px solid var(--line);padding:10px 8px;min-width:0}
+.tiles .tile:last-child{border-right:0}
+.tiles .tile span{display:block;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.ok b{color:var(--ok)} .tile.bad b{color:var(--bad)}
+details.cons:not([open]){padding-top:10px;padding-bottom:10px}
+body.simb .c.fin-bad::after,body.simb .c.low::after,body.simb td.low::after{font-size:.65em;vertical-align:super;opacity:.85}
+/* 6. ficha: nota com barra 0–20, separadores que mostram que há mais, retrato em barras */
+.ap-bar{display:block;height:6px;border-radius:3px;background:var(--line);margin:6px 0 4px;overflow:hidden}
+.ap-bar > i{display:block;height:100%;background:currentColor;border-radius:3px}
+.ap-fin.ok .ap-bar{color:var(--ok)} .ap-fin.bad .ap-bar{color:var(--bad)} .ap-fin .ap-bar{color:var(--accent)}
+.ap-tabs{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 88%,transparent);mask-image:linear-gradient(to right,#000 88%,transparent)}
+.ap-tabs::-webkit-scrollbar{display:none}
+.ap-tabs button{flex:none}
+.rb{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+.rb-r{display:grid;grid-template-columns:minmax(0,110px) 1fr 40px;align-items:center;gap:10px}
+.rb-l{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb-t{position:relative;height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line)}
+.rb-v{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--accent)}
+.rb-v.low{background:var(--bad)}
+.rb-m{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
+.rb-10{position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px dashed var(--muted)}
+.rb-n{text-align:right;font-family:var(--f-display);font-size:20px}
+.vleg .rb-mk{display:inline-block;width:3px;height:12px;background:var(--ink);border-radius:2px;vertical-align:middle}
+.vleg .rb-mk.dz{background:transparent;border-left:1px dashed var(--muted)}
+.ap-fin{flex-wrap:wrap}
+.ap-fin .ap-bar{flex:1 1 100%;min-width:64px;order:9}
+/* 7. menos maiúsculas espaçadas: rótulos em texto normal */
+.eyebrow{text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
+th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
+/* 8. identidade: o laranja da bola do ícone marca o que é «agora» */
+.now-h b{color:var(--marca)}
+.nowc .eyebrow:first-child{color:var(--marca)}
+.hello .eyebrow{color:var(--marca)}
+/* 9. iniciais com a cor da turma (as fotografias, quando há, já aparecem no lugar delas) */
+.av:not(img){background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--surface));color:color-mix(in srgb,var(--tc,var(--accent)) 60%,var(--ink))}
+:root{--marca-txt:#A8430B}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--marca-txt:#F59A5B} }
+:root[data-theme="dark"]{--marca-txt:#F59A5B}
+.nowc .eyebrow:first-child,.hello .eyebrow{color:var(--marca-txt)}
+.hello .eyebrow::first-letter{text-transform:uppercase}
