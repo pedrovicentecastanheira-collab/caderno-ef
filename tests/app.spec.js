@@ -1826,6 +1826,10 @@ test('mapa de ocupação das instalações: importar, instalação de cada tempo
   const pl = await page.evaluate(() => [S.turmas.ta.plano[1].map(u => u.m), udNoDia(S.turmas.ta, segunda(CFG.per[0].ini))]);
   expect(pl[0]).toEqual(expect.arrayContaining(['Voleibol', 'Ginástica de Solo']));
   expect(pl[1]).toBe('Voleibol');
+  // o mesmo plano em todas as turmas com mapa
+  await page.evaluate(() => { const t = JSON.parse(JSON.stringify(S.turmas.ta)); t.id = 'tb'; t.nome = '10.º B2'; delete t.espPlano; delete t.plano; S.turmas.tb = t; render(); });
+  await page.click('[data-a="mp-todas"]');
+  expect(await page.evaluate(() => [S.turmas.tb.espPlano[1].C2, S.turmas.tb.plano[1].map(u => u.m).includes('Voleibol'), espCfg().mats.Judo])).toEqual(['Voleibol', true, ['Ginástica de Solo', 'Ginástica Acrobática']]);
   // troca no 1.º período: em vez do Exterior 1, Ginásio
   await page.click('.mp-tr summary');
   await page.locator('[data-in="mp-troca"][data-e="Exterior 1"]').selectOption({label:'Vou para: Ginásio'});
