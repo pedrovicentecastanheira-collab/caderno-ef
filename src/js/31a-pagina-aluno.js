@@ -1,7 +1,7 @@
 /* ---------- página do aluno ---------- */
 // O que antes era uma janela longa passa a página com separadores. No PC, fica à direita da lista de alunos.
 const WIDE = () => window.innerWidth >= 1024;
-const ATABS = [['resumo', 'Resumo'], ['comp', 'Competências'], ['fit', 'FITescola'], ['ass', 'Assiduidade'], ['hist', 'Histórico']];
+const ATABS = [['resumo', 'Resumo'], ['comp', 'Competências'], ['evol', 'Evolução'], ['fit', 'FITescola'], ['ass', 'Assiduidade'], ['hist', 'Histórico']];
 function vAlunoPage(t, al, split) {
   const p = UI.p, r = calc(t, p, al), nv = nivel(t, r.FIN), tab = UI.atab || 'resumo', v = avalOf(t.id, p), age = idadeDe(al), dp = dispOn(al, today());
   const keep = CHW; if (split) CHW = 620;
@@ -38,8 +38,12 @@ function vAlunoPage(t, al, split) {
     const au = aulasOf(t.id).map((a, i) => ({a, n:i + 1})).filter(x => periodOf(x.a.data) === p).reverse();
     h += au.length ? `<div class="list">${au.map(({a, n}) => { const s = (a.presencas || {})[al.id] || 'P'; return `<button class="li" data-a="aula-edit" data-id="${esc(a.id)}"><span class="who"><div class="nm">Lição ${n} · ${esc(fmtDate(a.data))}</div><div class="meta">${esc((a.materias || []).join(', ') || 'Sem matérias')}</div></span><span class="end"><span class="tag ${s}">${esc(PSN[s])}</span></span></button>`; }).join('')}</div>` : emptyCard('Sem aulas neste período', '');
     if ((al.disp || []).length) h += `<div class="card"><b>Lesões e dispensas</b>${al.disp.map(d => `<p class="small" style="margin:6px 0 0">${esc(d.tipo)} · ${esc(d.ini ? fmtDate(d.ini, {day:'numeric', month:'short'}) : '?')} – ${esc(d.fim ? fmtDate(d.fim, {day:'numeric', month:'short'}) : 'sem fim')}${d.motivo ? ' · ' + esc(d.motivo) : ''}</p>`).join('')}</div>`;
-  } else h += `<div class="card">${histHtml(t, al.id, 150)}</div>`;
+  } else if (tab === 'evol') h += vEvolucao(t, al);
+  else h += `<div class="card">${histHtml(t, al.id, 150)}</div>`;
   CHW = keep;
+  // no fim: antecedentes (resumo e FITescola); no resumo, voz, rúbricas, evolução, ouvir e saúde
+  if (tab === 'resumo' || tab === 'fit') h += antHtml(al, tab);
+  if (tab === 'resumo') h += vozHtml(t, al) + (rubAlunoHtml(t, p, al) || '') + (vEvolAluno(t, al) || '') + (ttsOk() ? ttsRelBtn(al) : '') + saudeCard(t, al);
   return h + '</div>';
 }
 function pageAluno() { const t = turma(); return t && (t.alunos || []).find(x => x.id === UI.aluno); }

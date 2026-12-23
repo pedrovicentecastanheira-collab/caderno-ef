@@ -27,7 +27,6 @@ const ferrOn = k => !simplesOn() || !!((CFG.ferr || {})[k]);
 (function ferrCss() { const st = document.createElement('style'); st.id = 'ferr-css';
   st.textContent = FERR.map(([k, , , ss]) => ss.map(s => `body.f-off-${k} ${s}`).join(',') + '{display:none!important}').join('\n'); document.head.appendChild(st); })();
 function ferrAplicar() { if (!CFG) return; FERR.forEach(([k]) => document.body.classList.toggle('f-off-' + k, !ferrOn(k))); document.body.classList.toggle('simples', simplesOn()); }
-{ const _r = render; render = function () { ferrAplicar(); return _r.apply(this, arguments); }; }
 { const _dc = defaultCfg; defaultCfg = function () { return Object.assign(_dc.apply(this, arguments), {simples:true}); }; }
 
 /* ⚙ › Mais › Mais ferramentas */

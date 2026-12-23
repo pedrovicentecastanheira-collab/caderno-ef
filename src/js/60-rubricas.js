@@ -123,7 +123,6 @@ function rubAlunoHtml(t, p, al, rel) {
     return `<div class="rb-al"><b>${esc(R.nome)}</b> <span class="pill">${r.v == null ? '—' : f1(r.v)}${r.completo ? '' : ' (incompleta)'}</span><ul>${R.crit.filter(c => nivOk(R, s[c.id])).map(c => `<li><b>${esc(c.n)}:</b> ${esc(R.niv[s[c.id]].n)} — ${esc(c.d[s[c.id]] || '')}</li>`).join('')}</ul></div>`; }).join('');
   return rel ? `<h2>Rúbricas</h2>${blocos}` : `<div class="card"><b>Rúbricas · ${esc(perLabel(p, true))}</b>${blocos}</div>`;
 }
-{ const _ap = vAlunoPage; vAlunoPage = function (t, al, split) { let h = _ap(t, al, split); if ((UI.atab || 'resumo') !== 'resumo') return h; const x = rubAlunoHtml(t, UI.p, al); if (!x) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + x + h.slice(i); }; }
 // relatório individual: as rúbricas no fim (passo de relHtml, em 16)
 function relRubricas(h, t, p, al) { const x = rubAlunoHtml(t, p, al, true); if (!x) return h; const i = h.lastIndexOf('</section>'); return i < 0 ? h + x : h.slice(0, i) + x + h.slice(i); }
 

@@ -27,7 +27,6 @@ function gdNuvem() {
   const t = {ok:'Google Drive: tudo guardado ' + gdHa(GD.ultimo), busy:'Google Drive: a guardar…', exp:'Google Drive: toque para voltar a ligar', erro:'Google Drive: não foi possível guardar'}[e];
   b.className = 'icon-btn nuvem-b ' + e; b.title = t; b.setAttribute('aria-label', t); b.innerHTML = GD_IC[gdIcK(e)];
 }
-{ const _r = render; render = function () { _r(); gdNuvem(); }; }
 
 function vGoogleDrive() {
   if (Store.mode === 'cloud') return '';
@@ -68,7 +67,8 @@ function vGoogleDrive() {
 DEXTRA.sync = () => {
   if (Store.mode === 'cloud') return vConflitos() + vSync() + vCopias();
   const outras = (vSync() + vCopias()).replace('<div class="sec-h"><h2>Sincronizar</h2></div>', '');
-  return vConflitos() + vGoogleDrive() + `<details class="gd-outras"${UI.gdOutras || (Store.mode === 'idb' && !GD.t && OD.t) ? ' open' : ''}><summary>Outras formas de sincronizar e cópias</summary>${outras}</details>`;
+  const fich = `<div class="card copia-fich"><b>Sem Google Drive?</b><p class="small muted" style="margin:4px 0 8px">Guarde uma cópia num ficheiro (por exemplo, numa pen ou no e-mail). Faça-o pelo menos uma vez por semana.</p><button class="btn" data-a="backup">Guardar cópia num ficheiro agora</button></div>`;
+  return vConflitos() + vGoogleDrive() + (GD.t ? '' : fich) + `<details class="gd-outras"${UI.gdOutras || (Store.mode === 'idb' && !GD.t && OD.t) ? ' open' : ''}><summary>Avançado: OneDrive, passar entre aparelhos e cópias neste aparelho</summary>${outras}</details>`;
 };
 Object.assign(A, {
   'gd-outro': () => { try { navigator.share({title:'Caderno EF', text:'Abra o Caderno EF neste aparelho e toque em Definições › Sincronizar › Ligar ao Google Drive:', url:odRedirect()}).catch(() => {}); } catch (e) {} }

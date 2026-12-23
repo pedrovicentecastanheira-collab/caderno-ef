@@ -1,5 +1,20 @@
 /* ---------- render ---------- */
+/* Ganchos partilhados: aposRender(fn) corre depois de cada ecrã (em vez de uma camada nova por módulo). */
+const POS_RENDER = [];
+const aposRender = fn => POS_RENDER.push(fn);
+let RENDER_MS = 0, CALCM = null;   // CALCM: contas de cada aluno guardadas durante um desenho (98-eficiencia.js)
+// Desenha o ecrã. Antes: ferramentas escolhidas e ponderações; depois: barra de consulta, Google Drive, ícones e ganchos.
 function render() {
+  CALCM = new Map();
+  try {
+    ferrAplicar(); pondAplicar();
+    const t0 = performance.now();
+    renderEcra(); depoisRender57(); gdNuvem(); gcolIcone();
+    POS_RENDER.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+    RENDER_MS = Math.round(performance.now() - t0);
+  } finally { CALCM = null; }
+}
+function renderEcra() {
   normTab(); saveUI(); applyLook();
   document.body.classList.toggle('wide', WIDE() && UI.tab !== 'defs');
   const t = turma(), ts = Object.values(S.turmas).sort(byNome), c = tcor(t);

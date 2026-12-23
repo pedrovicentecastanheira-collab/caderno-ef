@@ -110,7 +110,6 @@ cartoesHtml = function (t, p) {
 };
 
 /* 3. linha do tempo do aluno */
-ATABS.splice(2, 0, ['evol', 'Evolução']);
 function vEvolucao(t, al) {
   const H = ((S.hist[t.id] || {}).ev || []).filter(e => e.aid === al.id && e.f === 'af' && e.para && e.para in LVP), ini = (CFG.per[0] || {}).ini || today(), fim = fimPer(t, CFG.nper) || today();
   const ms = [...new Set([...H.map(e => e.k), ...[1, 2, 3].flatMap(p => Object.keys(((avalOf(t.id, p).af || {})[al.id]) || {}))])];
@@ -135,13 +134,6 @@ function vEvolucao(t, al) {
   return `<div class="card">${svg}<p class="hint" style="margin:6px 0 0">Linha: nível. Pontos: observações (verde conseguiu).</p></div>
     ${marcos.length || pp.length ? `<div class="card"><b>Marcos</b><ul class="marcos">${marcos.map(x => `<li><span class="num-t">${esc(fmtDate(x.d, {day:'numeric', month:'short'}))}</span> ${esc(x.txt.charAt(0).toUpperCase() + x.txt.slice(1))}</li>`).join('')}${pp.map(a => `<li><span class="num-t">${esc(fmtDate(a.data, {day:'numeric', month:'short'}))}</span> ${esc(a.papeis.filter(([x]) => x === al.id).map(([, p]) => p).join(', '))}</li>`).join('')}</ul></div>` : ''}`;
 }
-const _vAlunoPage = vAlunoPage;
-vAlunoPage = function (t, al, split) {
-  if (UI.atab !== 'evol') return _vAlunoPage(t, al, split);
-  UI.atab = 'hist'; let h = _vAlunoPage(t, al, split); UI.atab = 'evol';
-  h = h.replace(/(<button role="tab" data-a="ap-tab" data-k=")(\w+)(" class=")on(")/g, '$1$2$3$4').replace('data-k="evol" class="', 'data-k="evol" class="on');
-  const i = h.lastIndexOf('<div class="card">'); return h.slice(0, i) + vEvolucao(t, al) + '</div>';
-};
 
 /* 9. Início personalizável */
 const INI_SEC = [['agora', 'Aula de agora e a seguir'], ['turmas', 'Turmas'], ['alertas', 'Atenção'], ['dispensas', 'Dispensas em curso'], ['ultimas', 'Últimas aulas']];
