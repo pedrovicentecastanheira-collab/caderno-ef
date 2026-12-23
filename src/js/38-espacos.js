@@ -17,7 +17,8 @@ function espOf(t, d) {
   const w = Math.floor((new Date(mon + 'T12:00:00') - new Date(segunda(e.ini || CFG.per[0].ini || today()) + 'T12:00:00')) / (7 * 864e5));
   const i = Math.floor(w / Math.max(1, e.sem || 1)); return seq[((i % seq.length) + seq.length) % seq.length];
 }
-const espPode = (esp, m) => !esp || ((espCfg().mats[esp] || []).includes(m));
+// Um dia pode ter mais do que uma instalação («Exterior 3 → Ginásio»): a matéria serve se couber numa delas.
+function espPode(esp, m) { return !esp || String(esp).split(/ → | · /).some(x => (espCfg().mats[x] || []).includes(m)); }
 // Semanas de um período, com o espaço e a unidade didática prevista em cada uma (pelas aulas por semana do horário).
 function semanasDe(t, p) {
   const P = CFG.per[p - 1] || {}; if (!P.ini || !P.fim) return [];
