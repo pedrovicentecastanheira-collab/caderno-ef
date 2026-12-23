@@ -1,0 +1,71 @@
+# Caderno EF — mapa das funcionalidades
+
+O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módulos em `src/js/` onde cada coisa vive.
+**Antes de propor ou construir algo novo, procurar aqui e no código.** Cada funcionalidade nova acrescenta uma linha a este mapa.
+
+## Início
+- Saudação, data e período; **Hoje**: as aulas do dia, o que falta em cada uma e botão para continuar (87).
+- Aula de agora e a seguir, aula automática pelo horário ao abrir a app (30, 76).
+- **Atenção**: alertas da turma (faltas, avaliação incompleta, matérias sem níveis, avaliação inicial, equidade, vaivém a descer, Não apto, aulas por registar, FITescola por fazer no 1.º e 2.º período, tempo em atividade baixo, dados em falta) (19, 93).
+- Horário da semana (58); agenda e tarefas (59); dispensas em curso; últimas aulas.
+- Início personalizável: secções e ordem (56, 64); modo simples com «Mais ferramentas» (86).
+- **Primeiros passos** (6 passos) até o caderno estar a funcionar (92); aviso de cópia e de instalação no iPhone (65, 91).
+
+## Turma › Aulas
+- Lista de aulas, **próximas aulas** do calendário com plano preparado antes de a aula existir (78).
+- **Aulas por registar** do horário, todas de uma vez (51); repetir a aula anterior (76); o mesmo plano para as turmas do mesmo ano (51).
+- Calendário do ano, arrastar aulas de data (32, 58); painel do período (68).
+- **Modo aula** — Antes / Durante / Depois (46):
+  - Antes: reflexão da aula anterior, plano, material, sugestão de plano, **aula para um substituto** (46, 93).
+  - Durante: presenças com gestos (58), observar (68), saúde e segurança visíveis (71), **aula no pavilhão** em ecrã inteiro (70), **cronómetro com nomes** para 2500 m e velocidade (92), papéis na aula (45), observação por grupos ou estações (59).
+  - Depois: sumário automático (73), reflexão, **tempo em atividade motora** com média (46, 93), avaliar nesta aula.
+- **Plano da aula** (37): aquecimento, parte fundamental do banco de exercícios, retorno à calma, material (93), estações por nível (43), **cartões de estação** para imprimir (92), sugestão automática de sumário e plano pela unidade didática (78).
+
+## Turma › Alunos
+- Lista, ficha do aluno com separadores Resumo / Competências / Evolução / FITescola / Assiduidade / Histórico (31a).
+- Resumo: retrato face à turma, AE, notas por período, comparação e evolução, observação do período, autoavaliação, apoios e papéis (DL 54/2018), antecedentes, notas de voz, rúbricas, evolução inicial → atual, ouvir, saúde e segurança (31, 45, 57, 60, 66, 71, 75).
+- FITescola: resultados e zonas, plano individual fora da Zona Saudável, evolução no ano, **comparação com a turma sem nomes** (94), **evolução das marcas do atletismo** (93).
+- Importar alunos de Excel e dos programas da escola (11, 88); fotografias, sessão com a câmara e «Quem é quem?» (12, 58, 67).
+- Lesões e dispensas por período (29); ocorrências e material emprestado (71).
+
+## Turma › Planear
+- Plano do período por unidades didáticas, com aulas dadas e previstas, balanço da unidade (20, 45, 56).
+- **Progressão** das unidades: documento com a sugestão de cada aula (94); subida de nível no último terço (78).
+- Avaliação inicial guiada (37); planificação anual (28); espaços e rotação (38); mapa de ocupação das instalações (89).
+- Modalidades do professor e de cada período (50); trampolins e atletismo em três matérias (82).
+
+## Avaliar
+- Grelha da turma (toque na célula, valores em baixo) (06), grelha em cartões (arrastar para o nível) (33), vista de uma coluna (90), mapa de calor (56), rúbricas (60).
+- Competências por nível em linguagem curta (07), evidências e próximo desafio (42), níveis propostos automaticamente (51).
+- Observar numa só janela com quatro modos (68); observação rápida por fotografia em 3 toques (65); avaliar por voz (70); aplicar a vários (73).
+- FITescola com zona e nota ao escrever, referências oficiais (69, 77); marcas do atletismo 2500 m, 40 m e salto em altura (83); **fases do salto** (85).
+- Notas de matéria ajustadas à mão com comentário, ponderações editáveis (81); verificação de consistência (41); desfazer geral (09a, 76).
+
+## Relatórios
+- Pauta, Gráficos (15, 25, dispersão 59, comparar turmas 58), Documentos, **Fecho** do período guiado com atalhos, exportação e cópia (49, 76, 92).
+- Documentos (28, 68): relatórios individuais para os pais (com «Como ler») (16, 75), **relatório do aluno** em cartões por matéria com escada, treino, QR e Ouvir (47), passaportes, cartões de desafio, critérios de avaliação, conselho de turma e resumo para a ata (66), comentários da pauta (66), relatório anual (57), diplomas (58), **teste de conhecimentos** com soluções (94), planificação anual.
+- Exportar para o programa da escola (57); classificação para a escola (14); Excel com pauta, sumários e presenças.
+
+## Ferramentas da aula (17) e projeção (56, 69, 93)
+- **Vaivém** com sinais sonoros, **cronómetro** de velocidade e agilidade um a um, **cadência** para abdominais e flexões, **equipas** (aleatórias ou equilibradas, pares separados, capitão, árbitros) (17, 18, 92), sorteio.
+- Projetar: cronómetro decrescente, estações, **rotação automática** com apito (93), equipas, vídeos de demonstração (69, 79, 80), fases do salto.
+- Modo aluno: autoavaliação, coavaliação e questionários no aparelho do professor; banco de perguntas próprio e partilhado (44, 59).
+- Autoavaliação aluno a aluno em escada, com objetivo do período no relatório (26, 47).
+
+## Definições
+- A minha escola: turmas, ano letivo e calendário oficial, horário, **calendário das aulas (.ics)** (93), escola e regras de cálculo.
+- Avaliação: tabelas FITescola, grupo de EF (partilha de critérios, caderno de um colega só leitura) (40, 57).
+- Cópias e dados: **Google Drive** em janela (62, 63), OneDrive e cópias diárias no aparelho (52, 74), enviar/receber entre aparelhos (48, 53), cópia num ficheiro **verificada** (54, 92), **apagados recentemente** 30 dias (92), privacidade: código de acesso, cópias cifradas, arquivar turma, exportação sem nomes (54).
+- Mais: lembretes (39), aparência e acessibilidade (31a, 75), diagnóstico e saúde da app (55, 74).
+- Novo ano letivo (57).
+
+## Em toda a app
+- Ajuda «?» em cada ecrã (87); pesquisa que faz ações (57, 73); atalhos de teclado (76); atalhos no ícone: aula, presenças, observar, cronómetro, equipas (65, 93).
+- Funciona sem internet (57); dados protegidos e versão nova com aviso (99); erros com botão da solução (88).
+- Acessibilidade: janelas com foco, Ouvir, leitura fácil, gráficos em tabela e com padrões, grelha por teclado, vibração (73, 75).
+
+## Sobreposições a ter em conta
+- Cronómetro com nomes (92, partida conjunta, 2500 m) e cronómetro das ferramentas (17, um a um, 40 m e agilidade FITescola).
+- Capitão nas equipas (92) e papéis na aula (45).
+- Cópia num ficheiro verificada (92) e cópias automáticas verificadas (74).
+- Fecho do período (49) e fecho guiado (76): o segundo ordena os passos do primeiro.
