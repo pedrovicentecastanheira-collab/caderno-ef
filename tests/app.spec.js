@@ -2074,3 +2074,18 @@ test('contagem decrescente comum e arranque por evento', async ({page}) => {
     return {a, b, resta, pausa, rep:c.rest, mmss:[mmss(0), mmss(61), mmss(59.2)], corre, pronto:EF_PRONTO}; });
   expect(r).toEqual({a:[90, false], b:true, resta:60, pausa:[false, 60], rep:90, mmss:['0:00', '1:01', '1:00'], corre:1, pronto:true});
 });
+
+test('filtro «só em falta»: o aluno avaliado não desaparece e o filtro está à vista', async ({page}) => {
+  await demo(page);
+  const r = await page.evaluate(() => { const t = turma(); UI.tab = 'avaliar'; UI.avMode = 'grelha'; UI.todo = true; FOCUS = null;
+    const c = gCtx(t), cols = gCols(t, c.v), antes = gOrder(c, cols, alunosOf(t)), al = antes[0];
+    // completa tudo o que já foi começado para este aluno
+    const started = cols.filter(col => col.type !== 'calc' && col.type !== 'reg' && alunosOf(t).some(x => gGet(c, col, x) != null || (col.m && !col.ind && lvOf(c.v, x.id, col.m))));
+    const falta = () => started.some(col => !gOff(col, al) && !gFilled(c, col, al));
+    SEL = {aid:al.id, k:started[0].k}; const naTabelaComSel = gOrder(c, cols, alunosOf(t)).includes(al);
+    SEL = null; const semSel = gOrder(c, cols, alunosOf(t)).includes(al);
+    render(); return {naTabelaComSel, semSelEsperado:falta() ? true : false, semSel, aviso:!!document.querySelector('.g-todo-av [data-a="g-todo"]')}; });
+  expect(r.naTabelaComSel).toBe(true); expect(r.semSel).toBe(r.semSelEsperado); expect(r.aviso).toBe(true);
+  await page.click('.g-todo-av [data-a="g-todo"]');
+  expect(await page.evaluate(() => UI.todo)).toBe(false); await expect(page.locator('.g-todo-av')).toHaveCount(0);
+});

@@ -815,7 +815,8 @@ function gSet(c, col, al, val) {
 
 function gOrder(c, cols, als) {
   if (UI.todo) { const started = cols.filter(col => col.type !== 'calc' && col.type !== 'reg' && als.some(al => gGet(c, col, al) != null || (col.m && !col.ind && lvOf(c.v, al.id, col.m))));
-    als = als.filter(al => started.some(col => !gOff(col, al) && !gFilled(c, col, al))); }
+    // o aluno que está a ser avaliado fica na tabela até se escolher outro (não desaparece ao ficar completo)
+    als = als.filter(al => (SEL && SEL.aid === al.id) || started.some(col => !gOff(col, al) && !gFilled(c, col, al))); }
   const so = UI.sort && cols.find(x => x.k === UI.sort.k);
   if (so) {
     const key = al => { const s = gShow(c, so, al); if (s.txt === '' || s.cls === 'off' || s.txt === '—') return null; return s.txt in LVP ? LVP[s.txt] : parseNum(String(s.txt).replace(/[^\d,.-]/g, '')); };
@@ -835,6 +836,8 @@ function vGrelha(t) {
   if (als.length && !matsOf(t, c.p).length) h += `<div class="card vazio-ac"><b>Ainda não há matérias neste período.</b><p class="small">Escolha as matérias que vai avaliar: aparecem como colunas na grelha.</p><button class="btn primary" data-a="mats-per">Escolher as matérias</button></div>`;
   if (!UI.hintSeen) h += `<p class="hint">Toque numa célula para lançar. O título da coluna tem mais opções.</p>`;
   const lay = gLayout();
+  if (UI.todo) { const tot = alunosOf(t).length, esc = tot - als.length;
+    h += `<div class="note g-todo-av" role="status"><span>A mostrar só os alunos com avaliações em falta${esc > 0 ? ` (${esc} ${esc === 1 ? 'aluno completo escondido' : 'alunos completos escondidos'})` : ''}.</span><button class="btn sm" data-a="g-todo">Mostrar todos</button></div>`; }
   if (!als.length) return h + `<div class="card empty">${UI.todo ? ILU.feito : ILU.alunos}<h3>${UI.todo ? 'Tudo avaliado' : 'Sem alunos'}</h3><p>${UI.todo ? 'Não há alunos com avaliações em falta nas colunas já começadas.' : 'Adicione alunos à turma.'}</p></div>`;
   return h + (lay === 'coluna' ? vColuna(c, cols, als) : lay === 'cartoes' ? vCartoes(c, cols, als) : vTabela(c, cols, als));
 }
@@ -5071,7 +5074,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'b94d64bd';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '9a0b562d';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
