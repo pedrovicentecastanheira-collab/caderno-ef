@@ -189,3 +189,6 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 .comp-t .ct-b i { display:block; height:100%; background:var(--lve); }
 .comp-t .ct-t { color:var(--mut); white-space:nowrap; }
 .cr-modo { margin-bottom:10px; }
+
+/* aviso do filtro «só alunos com avaliações em falta» */
+.g-todo-av { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:8px 0; }

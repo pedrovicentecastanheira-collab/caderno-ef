@@ -35,6 +35,7 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Modalidades do professor e de cada período (50); trampolins e atletismo em três matérias (82).
 
 ## Avaliar
+- Filtro «Só alunos com avaliações em falta» com aviso à vista e «Mostrar todos»; o aluno que está a ser avaliado não sai da tabela (07).
 - Grelha da turma (toque na célula, valores em baixo) (06), grelha em cartões (arrastar para o nível) (33), vista de uma coluna (90), mapa de calor (56), rúbricas (60).
 - Competências por nível em linguagem curta (07), evidências e próximo desafio (42), níveis propostos automaticamente (51).
 - Observar numa só janela com quatro modos (68); observação rápida por fotografia em 3 toques (65); avaliar por voz (70); aplicar a vários (73).
