@@ -10,7 +10,7 @@ function stopTool() { if (!TOOL) return; clearInterval(TOOL.iv); wake(false); tr
 function sheetTools() {
   openSheet('Ferramentas da aula', `<div class="list">${[
     ['tool-vai', 'Vaivém (FITescola)', 'Sinais sonoros por percurso e por nível; toque no aluno quando para e o resultado entra na avaliação.'],
-    ['cr-open', 'Cronómetro', 'Todos juntos (2500 m e velocidade do atletismo) ou um a um (FITescola: 40 m e agilidade). Os tempos entram na avaliação.'],
+    ['cr-open', 'Cronómetro', 'Todos juntos (2500 m, velocidade e 100 m estilos) ou um a um (FITescola: 40 m e agilidade). Os tempos entram na avaliação.'],
     ['tool-cad', 'Cadência', 'Ritmo de 1 repetição a cada 3 segundos para abdominais e flexões, com contagem.'],
     ['tool-eq', 'Equipas', 'Aleatórias ou equilibradas pelo nível, misturando rapazes e raparigas.']
   ].map(([a, n, d]) => `<button class="li" data-a="${a}"><span class="who"><div class="nm">${n}</div><div class="meta" style="white-space:normal">${d}</div></span><span class="end muted">›</span></button>`).join('')}</div>`);
