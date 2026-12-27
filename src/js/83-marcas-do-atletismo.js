@@ -1,13 +1,16 @@
-/* ---------- Marcas do atletismo: 2500 m, velocidade (40 m) e salto em altura ---------- */
+/* ---------- Marcas: 2500 m, velocidade (40 m), salto em altura e 100 m estilos (natação) ---------- */
 // Cada aluno pode ter várias tentativas por período (v.mk[aid][k] = [valores]); conta a melhor ou a média (escolha do
 // professor). A nota sai de uma tabela por sexo e idade a 31 de dezembro: a marca que vale 20 e a que vale 10, com os
 // outros valores numa reta entre elas (limitada a 0–20). Na Corrida de Resistência e na de Velocidade a marca dá também
 // o nível na grelha (se não houver nível escolhido à mão). No Salto em Altura a nota é metade técnica (o nível das
-// competências) e metade altura. Uma nota escrita à mão em Avaliar › Notas manda sempre.
+// competências) e metade altura; na Natação, metade técnica e metade o tempo dos 100 m estilos. Uma nota escrita à mão
+// em Avaliar › Notas manda sempre.
 const MK = {
   [ATL_RES]:{k:'res', nome:'2500 m', tipo:'t', menor:true, dec:0, base:{M:[570, 840], F:[660, 990]}},
   [ATL_VEL]:{k:'vel', nome:'40 m', tipo:'s', menor:true, dec:2, base:{M:[5.6, 7.4], F:[6.2, 8.2]}},
-  [ATL_ALT]:{k:'alt', nome:'Altura', tipo:'cm', menor:false, dec:0, base:{M:[145, 100], F:[130, 90]}, tec:.5}
+  [ATL_ALT]:{k:'alt', nome:'Altura', tipo:'cm', menor:false, dec:0, base:{M:[145, 100], F:[130, 90]}, tec:.5},
+  // valores de partida até chegarem as tabelas do professor (editáveis em Avaliar, na folha da marca)
+  'Natação':{k:'nat', nome:'100 m estilos', tipo:'t', menor:true, dec:0, base:{M:[95, 150], F:[105, 165]}, tec:.5}
 };
 const MKM = Object.keys(MK);
 const MKG = [['11', 'Até 11'], ['12', '12'], ['13', '13'], ['14', '14'], ['15', '15'], ['16', '16'], ['17', '17 ou +']];
@@ -103,12 +106,12 @@ function mkTentHtml(m, v, aid, al) {
   _s.apply(this, arguments); const m = MN.m; if (!MK[m]) return;
   const t = turma(), v = avalOf(t.id, UI.p), b = $('#sheet .sh-b'); if (!b) return; const d = MK[m];
   const hint = b.querySelector('.hint');
-  if (hint) { hint.textContent = (d.tec ? 'A nota é metade técnica (o nível das competências) e metade altura. ' : 'A nota sai da marca; o nível também, se não o escolher à mão. ') + `Junte ${d.tipo === 'cm' ? 'as alturas' : 'os tempos'} de cada aluno (pode ter várias tentativas). Uma nota escrita à mão manda sobre a da marca.`;
+  if (hint) { hint.textContent = (d.tec ? `A nota é metade técnica (o nível das competências) e metade ${d.tipo === 'cm' ? 'altura' : 'tempo'}. ` : 'A nota sai da marca; o nível também, se não o escolher à mão. ') + `Junte ${d.tipo === 'cm' ? 'as alturas' : 'os tempos'} de cada aluno (pode ter várias tentativas). Uma nota escrita à mão manda sobre a da marca.`;
     hint.insertAdjacentHTML('afterend', (d.tipo !== 'cm' ? `<button class="btn" data-a="pista" data-m="${esc(m)}">⏱ Cronómetro de pista</button>` : '') + mkCfgHtml(m)); }
   b.querySelectorAll('.mn-r').forEach(row => { const inp = row.querySelector('[data-in="mn-n"]'); if (!inp) return;
     const aid = inp.dataset.aid, al = (t.alunos || []).find(a => a.id === aid), r = calc(t, UI.p, al), x = r.mk && r.mk[m];
     if (x) { inp.placeholder = String(x.n).replace('.', ','); const lv = row.querySelector('.mn-lv');
-      if (lv) lv.innerHTML = `<span class="tag">${esc(mkFmt(m, x.val))}</span> ${d.tec ? (x.tec != null ? `técn. ${x.tec} + altura ${String(x.nm).replace('.', ',')} = ` : 'só altura: ') : ''}${String(x.n).replace('.', ',')} val.`; }
+      if (lv) lv.innerHTML = `<span class="tag">${esc(mkFmt(m, x.val))}</span> ${d.tec ? (x.tec != null ? `técn. ${x.tec} + ${d.tipo === 'cm' ? 'altura' : 'tempo'} ${String(x.nm).replace('.', ',')} = ` : `só ${d.tipo === 'cm' ? 'altura' : 'tempo'}: `) : ''}${String(x.n).replace('.', ',')} val.`; }
     const a = al && mkAntes(t, UI.p, al, m), df = a && x && mkDif(m, a.val, x.val);
     row.querySelector('.mn-f').insertAdjacentHTML('beforebegin', mkTentHtml(m, v, aid, al) + (a ? `<p class="small mk-ev ${df && df.melhor ? 'ok' : ''}">${perLabel(a.p, true)}: ${esc(mkFmt(m, a.val))}${df ? ` · ${esc(df.txt)}` : ''}</p>` : '')); });
 }; }

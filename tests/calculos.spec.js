@@ -162,3 +162,10 @@ test('frases para o aluno: 2.ª pessoa, sem cortes, sem termos de programa', asy
   });
   expect(maus).toEqual([]);
 });
+
+test('natação: 100 m estilos com nota metade técnica e metade tempo, e dados do Avançado sem jogos tradicionais', async ({page}) => {
+  const r = await page.evaluate(() => { const [p20, p10] = mkRef('Natação', AL);
+    return {lido:mkLer('Natação', '1:35'), n20:mkNota('Natação', p20, AL), n10:mkNota('Natação', p10, AL), tec:MK['Natação'].tec,
+      jt:compsOf('3', 'Natação').some(c => /jogos tradicionais/i.test(c.txt)), crol:compsOf('3', 'Natação').filter(c => /^A1\./.test(c.id)).every(c => /técnica de Crol/i.test(c.ctx))}; });
+  expect(r).toEqual({lido:95, n20:20, n10:10, tec:.5, jt:false, crol:true});
+});
