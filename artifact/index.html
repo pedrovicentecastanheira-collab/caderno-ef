@@ -6832,7 +6832,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'b51f7439';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'e9974a33';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -10033,28 +10033,42 @@ VB[ATL_RES] = [
 // planos antigos com Atletismo (ou outra matéria que saiu das listas) mantêm a escolha no seletor
 { const _mo = matOpts; matOpts = function(t, cur) { const h = _mo(t, cur);
   return cur && !h.includes(' selected>') ? `<option selected>${esc(cur)}</option>` + h : h; }; }
+/* ---------- Tabelas das marcas do professor ---------- */
+// Por sexo e ano de escolaridade: em cada nota, a pior marca que ainda a dá (o tempo mais alto ou a altura mais baixa).
+// Vêm da folha do professor (velocidade, salto em altura, 100 m estilos, 4 voltas e as duas tabelas do vaivém).
+// Na natação, a última linha é aberta (3600 s = qualquer tempo acima). "todos" vale para todos os anos.
+const MKT0 = {
+  res:{"M":{"todos":[[20,562],[19,580],[18,600],[17,620],[16,644],[15,692],[14,719],[13,749],[12,818],[11,870],[10,900]]},"F":{"todos":[[20,666],[19,692],[18,719],[17,749],[16,795],[15,840],[14,890],[13,930],[12,975],[11,1020],[10,1070]]}},
+  vel:{"M":{"5":[[20,6.55],[19,6.7],[18,6.85],[17,7],[16,7.2],[15,7.35],[14,7.5],[13,7.65],[12,7.8],[11,7.95],[10,8.1]],"6":[[20,6.2],[19,6.35],[18,6.5],[17,6.65],[16,6.8],[15,6.95],[14,7.1],[13,7.3],[12,7.45],[11,7.6],[10,7.75]],"7":[[20,6.2],[19,6.35],[18,6.5],[17,6.65],[16,6.8],[15,6.95],[14,7.1],[13,7.3],[12,7.45],[11,7.6],[10,7.75]],"8":[[20,5.8],[19,5.95],[18,6.1],[17,6.25],[16,6.4],[15,6.55],[14,6.7],[13,6.85],[12,7],[11,7.2],[10,7.35]],"9":[[20,5.8],[19,5.95],[18,6.1],[17,6.25],[16,6.4],[15,6.55],[14,6.7],[13,6.85],[12,7],[11,7.2],[10,7.35]],"10":[[20,5.4],[19,5.55],[18,5.7],[17,5.85],[16,6],[15,6.15],[14,6.3],[13,6.45],[12,6.6],[11,6.75],[10,6.9]],"11":[[20,5.4],[19,5.55],[18,5.7],[17,5.85],[16,6],[15,6.15],[14,6.3],[13,6.45],[12,6.6],[11,6.75],[10,6.9]],"12":[[20,5.2],[19,5.35],[18,5.5],[17,5.65],[16,5.8],[15,5.95],[14,6.1],[13,6.25],[12,6.4],[11,6.55],[10,6.7]]},"F":{"5":[[20,6.85],[19,7],[18,7.2],[17,7.35],[16,7.5],[15,7.65],[14,7.8],[13,7.95],[12,8.1],[11,8.3],[10,8.45]],"6":[[20,6.55],[19,6.7],[18,6.85],[17,7],[16,7.2],[15,7.35],[14,7.5],[13,7.65],[12,7.8],[11,7.95],[10,8.1]],"7":[[20,6.55],[19,6.7],[18,6.85],[17,7],[16,7.2],[15,7.35],[14,7.5],[13,7.65],[12,7.8],[11,7.95],[10,8.1]],"8":[[20,6.35],[19,6.5],[18,6.65],[17,6.8],[16,6.95],[15,7.1],[14,7.3],[13,7.45],[12,7.6],[11,7.75],[10,7.9]],"9":[[20,6.35],[19,6.5],[18,6.65],[17,6.8],[16,6.95],[15,7.1],[14,7.3],[13,7.45],[12,7.6],[11,7.75],[10,7.9]],"10":[[20,5.95],[19,6.1],[18,6.25],[17,6.4],[16,6.55],[15,6.7],[14,6.85],[13,7],[12,7.2],[11,7.35],[10,7.5]],"11":[[20,5.95],[19,6.1],[18,6.25],[17,6.4],[16,6.55],[15,6.7],[14,6.85],[13,7],[12,7.2],[11,7.35],[10,7.5]],"12":[[20,5.75],[19,5.9],[18,6.05],[17,6.2],[16,6.35],[15,6.5],[14,6.65],[13,6.8],[12,6.95],[11,7.1],[10,7.3]]}},
+  alt:{"M":{"5":[[20,115],[19,110],[18,110],[17,105],[16,105],[15,100],[14,100],[13,95],[12,95],[11,90],[10,90],[9,85],[8,80]],"6":[[20,125],[19,120],[18,120],[17,115],[16,110],[15,105],[14,105],[13,100],[12,100],[11,95],[10,95],[9,90],[8,85]],"7":[[20,125],[19,120],[18,120],[17,115],[16,115],[15,110],[14,105],[13,100],[12,100],[11,95],[10,90],[9,85],[8,80]],"8":[[20,130],[19,125],[18,125],[17,120],[16,115],[15,115],[14,110],[13,105],[12,100],[11,95],[10,90],[9,85],[8,80]],"9":[[20,135],[19,130],[18,130],[17,125],[16,120],[15,115],[14,115],[13,110],[12,105],[11,95],[10,90],[9,85],[8,80]],"10":[[20,155],[19,150],[18,145],[17,140],[16,135],[15,130],[14,125],[13,120],[12,115],[11,110],[10,105],[9,100],[8,95]],"11":[[20,160],[19,155],[18,150],[17,145],[16,140],[15,135],[14,130],[13,125],[12,120],[11,115],[10,110],[9,105],[8,100]],"12":[[20,165],[19,160],[18,155],[17,150],[16,145],[15,140],[14,135],[13,130],[12,125],[11,120],[10,115],[9,110],[8,105]]},"F":{"5":[[20,110],[19,105],[18,105],[17,100],[16,100],[15,95],[14,95],[13,90],[12,85],[11,80],[10,80],[9,75],[8,65]],"6":[[20,115],[19,110],[18,110],[17,105],[16,105],[15,100],[14,100],[13,95],[12,90],[11,85],[10,85],[9,75],[8,70]],"7":[[20,125],[19,120],[18,115],[17,115],[16,110],[15,105],[14,100],[13,100],[12,95],[11,90],[10,85],[9,80],[8,75]],"8":[[20,125],[19,120],[18,115],[17,115],[16,110],[15,105],[14,100],[13,100],[12,95],[11,90],[10,85],[9,80],[8,75]],"9":[[20,125],[19,120],[18,115],[17,115],[16,110],[15,105],[14,100],[13,100],[12,95],[11,90],[10,85],[9,80],[8,75]],"10":[[20,135],[19,130],[18,125],[17,120],[16,115],[15,110],[14,105],[13,100],[12,95],[11,90],[10,85],[9,80],[8,75]],"11":[[20,135],[19,130],[18,125],[17,120],[16,115],[15,110],[14,105],[13,100],[12,95],[11,90],[10,85],[9,80],[8,75]],"12":[[20,135],[19,130],[18,125],[17,120],[16,115],[15,110],[14,105],[13,100],[12,95],[11,90],[10,85],[9,80],[8,75]]}},
+  nat:{"M":{"10":[[20,85],[19,90],[18,95],[17,100],[16,105],[15,110],[14,115],[13,120],[12,125],[11,135],[10,140],[9,3600]],"11":[[20,85],[19,90],[18,95],[17,100],[16,105],[15,110],[14,115],[13,120],[12,125],[11,135],[10,140],[9,3600]],"12":[[20,85],[19,90],[18,95],[17,100],[16,105],[15,110],[14,115],[13,120],[12,125],[11,135],[10,140],[9,3600]]},"F":{"10":[[20,99],[19,110],[18,115],[17,120],[16,125],[15,130],[14,135],[13,140],[12,145],[11,150],[10,155],[9,3600]],"11":[[20,99],[19,110],[18,115],[17,120],[16,125],[15,130],[14,135],[13,140],[12,145],[11,150],[10,155],[9,3600]],"12":[[20,99],[19,110],[18,115],[17,120],[16,125],[15,130],[14,135],[13,140],[12,145],[11,150],[10,155],[9,3600]]}}
+};
+// Vaivém: tabela para a nota do FITescola e tabela para avaliar a resistência (percursos; a pior marca é o início da faixa).
+const VVT0 = {fit:{"M":{"5":[[18,81],[17,80],[14,52],[13,51],[10,23]],"6":[[18,86],[17,85],[14,58],[13,57],[10,28]],"7":[[18,91],[17,90],[14,66],[13,65],[10,32]],"8":[[18,96],[17,95],[14,71],[13,70],[10,37]],"9":[[18,101],[17,100],[14,76],[13,75],[10,41]],"10":[[20,121],[19,115],[18,106],[17,100],[16,93],[15,86],[14,79],[13,72],[12,65],[11,58],[10,51],[9,46],[8,40]],"11":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]],"12":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]]},"F":{"5":[[18,61],[17,60],[14,36],[13,35],[10,15]],"6":[[18,61],[17,60],[14,42],[13,41],[10,17]],"7":[[18,61],[17,60],[14,42],[13,41],[10,23]],"8":[[18,71],[17,70],[14,46],[13,45],[10,25]],"9":[[18,71],[17,70],[14,52],[13,51],[10,28]],"10":[[20,79],[19,74],[18,69],[17,64],[16,59],[15,54],[14,49],[13,44],[12,39],[11,34],[10,28]],"11":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]],"12":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]]}}, res:{"M":{"5":[[20,87],[19,84],[18,81],[17,75],[16,69],[15,61],[14,52],[13,46],[12,39],[11,31],[10,23]],"6":[[20,95],[19,91],[18,86],[17,79],[16,72],[15,66],[14,58],[13,51],[12,43],[11,36],[10,28]],"7":[[20,97],[19,94],[18,91],[17,86],[16,80],[15,74],[14,66],[13,59],[12,51],[11,40],[10,32]],"8":[[20,102],[19,99],[18,96],[17,91],[16,86],[15,80],[14,71],[13,64],[12,55],[11,46],[10,37]],"9":[[20,107],[19,104],[18,101],[17,96],[16,91],[15,85],[14,76],[13,69],[12,61],[11,51],[10,41]],"10":[[20,121],[19,115],[18,106],[17,100],[16,93],[15,86],[14,79],[13,72],[12,65],[11,58],[10,51],[9,46],[8,40]],"11":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]],"12":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]]},"F":{"5":[[20,67],[19,64],[18,61],[17,54],[16,48],[15,42],[14,36],[13,32],[12,27],[11,22],[10,15]],"6":[[20,68],[19,65],[18,61],[17,56],[16,52],[15,47],[14,42],[13,37],[12,31],[11,24],[10,17]],"7":[[20,68],[19,65],[18,61],[17,56],[16,52],[15,47],[14,42],[13,37],[12,33],[11,28],[10,23]],"8":[[20,78],[19,75],[18,71],[17,66],[16,60],[15,53],[14,46],[13,40],[12,35],[11,30],[10,25]],"9":[[20,79],[19,74],[18,69],[17,64],[16,59],[15,54],[14,49],[13,44],[12,39],[11,34],[10,28]],"10":[[20,79],[19,74],[18,69],[17,64],[16,59],[15,54],[14,49],[13,44],[12,39],[11,34],[10,28]],"11":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]],"12":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]]}}};
 /* ---------- Marcas: 2500 m, velocidade (40 m), salto em altura e 100 m estilos (natação) ---------- */
 // Cada aluno pode ter várias tentativas por período (v.mk[aid][k] = [valores]); conta a melhor ou a média (escolha do
-// professor). A nota sai de uma tabela por sexo e idade a 31 de dezembro: a marca que vale 20 e a que vale 10, com os
-// outros valores numa reta entre elas (limitada a 0–20). Na Corrida de Resistência e na de Velocidade a marca dá também
-// o nível na grelha (se não houver nível escolhido à mão). No Salto em Altura a nota é metade técnica (o nível das
-// competências) e metade altura; na Natação, metade técnica e metade o tempo dos 100 m estilos. Uma nota escrita à mão
-// em Avaliar › Notas manda sempre.
+// professor). A nota sai das tabelas do professor (82a), por sexo e ano de escolaridade da turma: fica com a nota mais
+// alta cuja marca o aluno atingiu; abaixo da última linha, a nota mais baixa da tabela menos 1. Na Corrida de
+// Resistência e na de Velocidade a marca dá também o nível na grelha (se não houver nível escolhido à mão). No Salto em
+// Altura e na Natação a nota é metade técnica (o nível das competências) e metade marca. Uma nota escrita à mão em
+// Avaliar › Notas manda sempre.
 const MK = {
-  [ATL_RES]:{k:'res', nome:'2500 m', tipo:'t', menor:true, dec:0, base:{M:[570, 840], F:[660, 990]}},
-  [ATL_VEL]:{k:'vel', nome:'40 m', tipo:'s', menor:true, dec:2, base:{M:[5.6, 7.4], F:[6.2, 8.2]}},
-  [ATL_ALT]:{k:'alt', nome:'Altura', tipo:'cm', menor:false, dec:0, base:{M:[145, 100], F:[130, 90]}, tec:.5},
-  // valores de partida até chegarem as tabelas do professor (editáveis em Avaliar, na folha da marca)
-  'Natação':{k:'nat', nome:'100 m estilos', tipo:'t', menor:true, dec:0, base:{M:[95, 150], F:[105, 165]}, tec:.5}
+  [ATL_RES]:{k:'res', nome:'2500 m', tipo:'t', menor:true, dec:0},
+  [ATL_VEL]:{k:'vel', nome:'40 m', tipo:'s', menor:true, dec:2},
+  [ATL_ALT]:{k:'alt', nome:'Altura', tipo:'cm', menor:false, dec:0, tec:.5},
+  'Natação':{k:'nat', nome:'100 m estilos', tipo:'t', menor:true, dec:0, tec:.5}
 };
 const MKM = Object.keys(MK);
-const MKG = [['11', 'Até 11'], ['12', '12'], ['13', '13'], ['14', '14'], ['15', '15'], ['16', '16'], ['17', '17 ou +']];
-const MKF = {t:{11:1.12, 12:1.08, 13:1.04, 14:1, 15:.97, 16:.95, 17:.93}, h:{11:.84, 12:.89, 13:.94, 14:1, 15:1.04, 16:1.07, 17:1.1}};
-const mkGrupo = idade => idade == null || isNaN(idade) ? '14' : String(Math.max(11, Math.min(17, Math.floor(idade))));
-function mkTab0(m) { const d = MK[m], f = d.menor ? MKF.t : MKF.h, out = {};
-  ['M', 'F'].forEach(s => { out[s] = {}; MKG.forEach(([g]) => { out[s][g] = d.base[s].map(x => +(x * f[g]).toFixed(d.dec)); }); }); return out; }
+const MK_ABERTO = 3600;   // última linha aberta (qualquer tempo acima)
 const mkCfg = m => ((CFG && CFG.mk) || {})[MK[m].k] || {};
-const mkTab = m => mkCfg(m).tab || mkTab0(m);
+const mkTab = m => mkCfg(m).deg || MKT0[MK[m].k];
+// ano de escolaridade do aluno (o da sua turma)
+function mkAno(al) { if (!al) return null; const t = Object.values(S.turmas || {}).find(x => (x.alunos || []).some(a => a.id === al.id));
+  const a = t && (t.ano || guessAno(t.nome)); return a ? +a : null; }
+// grupo da tabela para o aluno: o seu ano; sem ano, ou fora da tabela, o ano mais próximo que a tabela tiver
+function mkGrupo(m, al) { const sx = mkTab(m)[al && al.sexo === 'F' ? 'F' : 'M'] || {}, ks = Object.keys(sx); if (!ks.length) return null;
+  if (sx.todos) return 'todos'; const a = mkAno(al); if (a == null) return ks.includes('10') ? '10' : ks[ks.length - 1];
+  return ks.reduce((b, k) => Math.abs(+k - a) < Math.abs(+b - a) ? k : b, ks[0]); }
 const mkConta = m => mkCfg(m).conta || 'melhor';
 function mkFmt(m, x) { if (x == null || isNaN(x)) return ''; const t = MK[m].tipo;
   if (t === 't') { const s = Math.round(x); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
@@ -10081,11 +10095,12 @@ function mkGuardar(v, aid, m, l) {
 function mkValor(m, l) { if (!l.length) return null;
   if (mkConta(m) === 'media') { const a = l.reduce((s, x) => s + x, 0) / l.length; return +a.toFixed(MK[m].dec); }
   return MK[m].menor ? Math.min(...l) : Math.max(...l); }
-function mkRef(m, al) { const r = mkTab(m)[al && al.sexo === 'F' ? 'F' : 'M'] || {}; return r[mkGrupo(idadeDe(al))] || null; }
+// linhas [nota, pior marca que a dá] do aluno, da nota mais alta para a mais baixa
+function mkRef(m, al) { const g = mkGrupo(m, al), r = g && (mkTab(m)[al && al.sexo === 'F' ? 'F' : 'M'] || {})[g]; return r && r.length ? r.slice().sort((a, b) => b[0] - a[0]) : null; }
 function mkNota(m, x, al) {
-  const r = mkRef(m, al); if (x == null || !r) return null; const [p20, p10] = r;
-  if (p20 === p10 || (MK[m].menor ? p20 > p10 : p20 < p10)) return null;
-  return Math.round(Math.max(0, Math.min(20, 10 + 10 * (x - p10) / (p20 - p10))) * 10) / 10;
+  const r = mkRef(m, al); if (x == null || !r) return null;
+  const h = r.find(([, lim]) => lim >= MK_ABERTO || (MK[m].menor ? x <= lim : x >= lim));
+  return h ? h[0] : Math.max(0, r[r.length - 1][0] - 1);
 }
 const mkNivel = n => n == null ? null : n < 6 ? 'NI' : n < 9.5 ? 'PI' : n < 12 ? 'I' : n < 14 ? 'PE' : n < 16 ? 'E' : n < 18 ? 'PA' : 'A';
 const mkAluno = (v, aid) => { const t = v && S.turmas[v.turmaId]; return t && (t.alunos || []).find(a => a.id === aid); };
@@ -10122,15 +10137,20 @@ function mkResumo(t, p, al, m) {
 /* tabela e tentativas na folha das notas */
 let MKOPEN = false;
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('mk-cfg')) MKOPEN = e.target.open; }, true);
+let MKSX = 'M';
 function mkCfgHtml(m) {
-  const d = MK[m], tb = mkTab(m), cn = mkConta(m), un = d.tipo === 't' ? 'mm:ss' : d.tipo === 's' ? 's' : 'cm';
-  const inp = (s, g, i) => `<input type="text" inputmode="decimal" class="mk-ti" data-in="mk-tab" data-m="${esc(m)}" data-s="${s}" data-g="${g}" data-i="${i}" value="${esc(mkFmt(m, tb[s][g][i]).replace(/ (s|cm)$/, ''))}" aria-label="${s === 'M' ? 'Rapazes' : 'Raparigas'}, ${g} anos: marca que vale ${i ? 10 : 20} (${un})">`;
+  const d = MK[m], tb = mkTab(m), cn = mkConta(m), un = d.tipo === 't' ? 'mm:ss' : d.tipo === 's' ? 's' : 'cm', sx = tb[MKSX] ? MKSX : 'M';
+  const gs = Object.keys(tb[sx] || {}).sort((a, b) => (+a || 0) - (+b || 0)), ns = [...new Set(gs.flatMap(g => tb[sx][g].map(x => x[0])))].sort((a, b) => b - a);
+  const cel = (g, n) => { const x = (tb[sx][g] || []).find(y => y[0] === n), lab = `${sx === 'M' ? 'Rapazes' : 'Raparigas'}, ${g === 'todos' ? 'todos os anos' : g + '.º ano'}: pior marca que dá ${n} (${un})`;
+    if (x && x[1] >= MK_ABERTO) return `<td class="muted small">acima</td>`;
+    return `<td><input type="text" inputmode="decimal" class="mk-ti" data-in="mk-tab" data-m="${esc(m)}" data-s="${sx}" data-g="${esc(g)}" data-n="${n}" value="${x ? esc(mkFmt(m, x[1]).replace(/ (s|cm)$/, '')) : ''}" aria-label="${esc(lab)}"></td>`; };
   return `<details class="mk-cfg card"${MKOPEN ? ' open' : ''}><summary>Tabela da marca (${esc(d.nome)}) e o que conta</summary>
-    <p class="hint" style="margin:4px 0">Por sexo e idade a 31 de dezembro: a marca que vale 20 e a que vale 10 (${un}). As outras ficam numa reta entre elas, de 0 a 20. Os valores sugeridos são um ponto de partida: ajuste-os à sua escola.</p>
-    <div class="pd-wrap"><table class="pd-t mk-t"><thead><tr><th scope="col">Idade</th><th scope="col">Rapazes 20</th><th scope="col">Rapazes 10</th><th scope="col">Raparigas 20</th><th scope="col">Raparigas 10</th></tr></thead><tbody>
-    ${MKG.map(([g, n]) => `<tr><th scope="row">${n}</th><td>${inp('M', g, 0)}</td><td>${inp('M', g, 1)}</td><td>${inp('F', g, 0)}</td><td>${inp('F', g, 1)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint" style="margin:4px 0">Por sexo e ano de escolaridade: em cada nota, a pior marca que ainda a dá (${un}). O aluno fica com a nota mais alta que atingiu; abaixo da última linha, com a nota mais baixa menos 1. Apague uma célula para tirar essa nota.</p>
+    <div class="seg mk-sx" role="group" aria-label="Tabela de">${[['M', 'Rapazes'], ['F', 'Raparigas']].map(([k, n]) => `<button data-a="mk-sx" data-m="${esc(m)}" data-v="${k}" class="${sx === k ? 'on' : ''}" aria-pressed="${sx === k}">${n}</button>`).join('')}</div>
+    <div class="pd-wrap"><table class="pd-t mk-t"><thead><tr><th scope="col">Nota</th>${gs.map(g => `<th scope="col">${g === 'todos' ? 'Todos os anos' : esc(g) + '.º'}</th>`).join('')}</tr></thead><tbody>
+    ${ns.map(n => `<tr><th scope="row">${n}</th>${gs.map(g => cel(g, n)).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="chips mk-cn" role="group" aria-label="Com várias tentativas, conta"><span class="small">Com várias tentativas conta:</span><button class="chip ${cn === 'melhor' ? 'on' : ''}" data-a="mk-conta" data-m="${esc(m)}" data-v="melhor" aria-pressed="${cn === 'melhor'}">a melhor</button><button class="chip ${cn === 'media' ? 'on' : ''}" data-a="mk-conta" data-m="${esc(m)}" data-v="media" aria-pressed="${cn === 'media'}">a média</button></div>
-    ${mkCfg(m).tab ? `<button class="link" data-a="mk-repor" data-m="${esc(m)}">Repor a tabela sugerida</button>` : ''}</details>`;
+    ${mkCfg(m).deg ? `<button class="link" data-a="mk-repor" data-m="${esc(m)}">Repor a tabela da folha do professor</button>` : ''}</details>`;
 }
 function mkTentHtml(m, v, aid, al) {
   const l = mkLista(v, aid, m), d = MK[m];
@@ -10157,9 +10177,11 @@ function mkEntrada(el) {
   const m = el.dataset.m || (k === 'mk-g' && SEL && (gCols(turma(), avalOf(turma().id, UI.p)).find(c => c.k === SEL.k) || {}).m); if (!MK[m]) return;
   const val = mkLer(m, el.value);
   if (Number.isNaN(val)) { toast(MK[m].tipo === 't' ? 'Escreva o tempo em minutos e segundos, por exemplo 12:35.' : MK[m].tipo === 's' ? 'Escreva o tempo em segundos, por exemplo 6,85.' : 'Escreva a altura em centímetros, por exemplo 135.', 'bad'); return; }
-  if (k === 'mk-tab') { if (val == null) return; const tb = clone(mkTab(m)), s = el.dataset.s, g = el.dataset.g; tb[s][g][+el.dataset.i] = val;
-    const [p20, p10] = tb[s][g]; if (p20 === p10 || (MK[m].menor ? p20 > p10 : p20 < p10)) { toast(MK[m].menor ? 'O tempo que vale 20 tem de ser menor do que o que vale 10.' : 'A altura que vale 20 tem de ser maior do que a que vale 10.', 'bad'); return; }
-    CFG.mk = CFG.mk || {}; CFG.mk[MK[m].k] = Object.assign({}, CFG.mk[MK[m].k], {tab:tb}); Store.save('cfg', CFG); setTimeout(() => { mkRefazFolha(); render(); }); toast('Tabela guardada.'); return; }
+  if (k === 'mk-tab') { const tb = clone(mkTab(m)), s = el.dataset.s, g = el.dataset.g, n = +el.dataset.n;
+    const l = (tb[s][g] || []).filter(x => x[0] !== n); if (val != null) l.push([n, val]); l.sort((a, b) => b[0] - a[0]);
+    if (!l.length) { toast('Cada ano precisa de pelo menos uma nota.', 'bad'); return; }
+    if (l.some((x, i) => i && (MK[m].menor ? x[1] < l[i - 1][1] : x[1] > l[i - 1][1]))) { toast(MK[m].menor ? 'Uma nota mais alta não pode pedir um tempo maior do que uma nota mais baixa.' : 'Uma nota mais alta não pode pedir uma altura menor do que uma nota mais baixa.', 'bad'); return; }
+    tb[s][g] = l; CFG.mk = CFG.mk || {}; CFG.mk[MK[m].k] = Object.assign({}, CFG.mk[MK[m].k], {deg:tb}); delete CFG.mk[MK[m].k].tab; Store.save('cfg', CFG); setTimeout(() => { mkRefazFolha(); render(); }); toast('Tabela guardada.'); return; }
   if (val == null) return; const t = turma(), aid = k === 'mk-g' ? SEL.aid : el.dataset.aid; mkJuntar(t, aid, m, val);
   const al = (t.alunos || []).find(a => a.id === aid), r = calc(t, UI.p, al), x = r.mk && r.mk[m];
   toast(`${mkFmt(m, val)} registado${x ? ` · conta ${mkFmt(m, x.val)}: ${String(x.n).replace('.', ',')} valores` : ''}.`);
@@ -10175,12 +10197,12 @@ Object.assign(A, {
   'mk-del': el => { const t = turma(), v = avalOf(t.id, UI.p), m = el.dataset.m, aid = el.dataset.aid, l = mkLista(v, aid, m).slice(); l.splice(+el.dataset.i, 1); mkGuardar(v, aid, m, l);
     if (el.closest('#ged')) gRefresh(); else { mkRefazFolha(); render(); } toast('Marca apagada.'); },
   'mk-conta': el => { const m = el.dataset.m; CFG.mk = CFG.mk || {}; CFG.mk[MK[m].k] = Object.assign({}, CFG.mk[MK[m].k], {conta:el.dataset.v}); Store.save('cfg', CFG); mkRefazFolha(); render(); toast(el.dataset.v === 'media' ? 'Conta a média das tentativas.' : 'Conta a melhor tentativa.'); },
-  'mk-repor': el => { const m = el.dataset.m; if (CFG.mk && CFG.mk[MK[m].k]) delete CFG.mk[MK[m].k].tab; Store.save('cfg', CFG); mkRefazFolha(); render(); toast('Tabela sugerida reposta.'); }
+  'mk-sx': el => { MKSX = el.dataset.v; mkRefazFolha(); },
+  'mk-repor': el => { const m = el.dataset.m; if (CFG.mk && CFG.mk[MK[m].k]) { delete CFG.mk[MK[m].k].tab; delete CFG.mk[MK[m].k].deg; } Store.save('cfg', CFG); mkRefazFolha(); render(); toast('Tabela sugerida reposta.'); }
 });
-// Tabela do 2500 m da versão anterior (um só par de tempos para todas as idades).
-(function mkMigrar() { if (!CFG) { setTimeout(mkMigrar, 200); return; }
-  if (!CFG.t25) return; const tb = {}; ['M', 'F'].forEach(s => { tb[s] = {}; MKG.forEach(([g]) => { tb[s][g] = CFG.t25[s].slice(); }); });
-  CFG.mk = CFG.mk || {}; if (!(CFG.mk.res && CFG.mk.res.tab)) CFG.mk.res = Object.assign({}, CFG.mk.res, {tab:tb}); delete CFG.t25; Store.save('cfg', CFG); })();
+// Tabelas antigas (marca dos 20 e dos 10 por idade) deixam de contar: passam a valer as tabelas do professor.
+(function mkMigrar() { if (!CFG) { setTimeout(mkMigrar, 200); return; } let ch = !!CFG.t25; delete CFG.t25;
+  Object.values(CFG.mk || {}).forEach(o => { if (o && o.tab) { delete o.tab; ch = true; } }); if (ch) Store.save('cfg', CFG); })();
 
 /* coluna da marca na grelha de Avaliar, logo a seguir à matéria */
 { const _gc = gCols; gCols = function (t, v) {
@@ -10206,7 +10228,7 @@ Object.assign(A, {
   box.outerHTML = `<div class="mk-g">${l.map((y, i) => `<button class="chip mk-x" data-a="mk-del" data-m="${esc(col.m)}" data-aid="${esc(al.id)}" data-i="${i}" aria-label="Apagar ${esc(mkFmt(col.m, y))}">${esc(mkFmt(col.m, y))} <span aria-hidden="true">×</span></button>`).join('')}
     <input id="ged-num" type="text" inputmode="decimal" enterkeyhint="done" class="mk-in" data-in="mk-g" placeholder="${d.tipo === 't' ? '+ tempo (12:35)' : d.tipo === 's' ? '+ tempo (6,85)' : '+ altura (135)'}" aria-label="Juntar ${d.tipo === 'cm' ? 'uma altura' : 'um tempo'} de ${esc(al.nome)}">
     <button class="btn primary" data-a="g-move" data-d="1">Seguinte ↓</button>${d.tipo !== 'cm' ? `<button class="btn" data-a="pista" data-m="${esc(col.m)}">⏱ Pista</button>` : ''}</div>
-    <p class="hint">${x ? `Conta ${esc(mkFmt(col.m, x.val))}: ${String(x.n).replace('.', ',')} valores. ` : ''}${ref ? `${al.sexo === 'F' ? 'Raparigas' : 'Rapazes'}, ${esc(mkGrupo(idadeDe(al)))} anos: 20 = ${esc(mkFmt(col.m, ref[0]))}, 10 = ${esc(mkFmt(col.m, ref[1]))}.` : ''}${!al.sexo || !temIdade(al) ? ' Sem sexo ou idade: usa a tabela dos rapazes de 14 anos.' : ''}</p>`;
+    <p class="hint">${x ? `Conta ${esc(mkFmt(col.m, x.val))}: ${String(x.n).replace('.', ',')} valores. ` : ''}${ref ? (g => `${al.sexo === 'F' ? 'Raparigas' : 'Rapazes'}${g === 'todos' ? '' : `, ${esc(g)}.º ano`}: ${ref[0][0]} = ${esc(mkFmt(col.m, ref[0][1]))}, ${ref[ref.length - 1][0]} = ${ref[ref.length - 1][1] >= MK_ABERTO ? 'mais lento' : esc(mkFmt(col.m, ref[ref.length - 1][1]))}.`)(mkGrupo(col.m, al)) : ''}${!al.sexo ? ' Sem sexo: usa a tabela dos rapazes.' : ''}${mkAno(al) == null && mkGrupo(col.m, al) !== 'todos' ? ' A turma não tem ano: confirme-o em Turma.' : ''}</p>`;
   document.documentElement.style.setProperty('--ged-h', $('#ged').offsetHeight + 'px');
 }; }
 

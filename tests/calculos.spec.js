@@ -101,13 +101,15 @@ test('nota ajustada de uma matéria entra na média das matérias', async ({page
   expect(r[1]).toBe(20); expect(r[0]).toBeCloseTo((20 + 11) / 2, 10);
 });
 
-test('marcas do atletismo: nota entre a marca dos 10 e a dos 20, limitada de 0 a 20, e nível pela nota', async ({page}) => {
-  const r = await page.evaluate(() => MKM.map(m => { const [p20, p10] = mkRef(m, AL), meio = (p20 + p10) / 2, alem = p20 + (p20 - p10), aquem = p10 - 3 * (p20 - p10);
-    return [m, mkNota(m, p20, AL), mkNota(m, p10, AL), mkNota(m, meio, AL), mkNota(m, alem, AL), mkNota(m, aquem, AL)]; }));
-  r.forEach(([m, ...ns]) => expect(ns, m).toEqual([20, 10, 15, 20, 0]));
+test('marcas: tabela do professor por sexo e ano, nota mais alta atingida, e nível pela nota', async ({page}) => {
+  const r = await page.evaluate(() => { T.ano = 10; return MKM.map(m => { const l = mkRef(m, AL), [nt, lt] = l[0], [nb, lb] = l[l.length - 1], pior = MK[m].menor ? lb * 1.5 : lb / 2;
+    return [m, mkNota(m, lt, AL) === nt, mkNota(m, lb >= MK_ABERTO ? 3000 : lb, AL) === nb, mkNota(m, MK[m].menor ? lt - 1 : lt + 1, AL) === nt, mkNota(m, pior, AL) === (lb >= MK_ABERTO ? nb : nb - 1)]; }); });
+  r.forEach(([m, ...ok]) => expect(ok, m).toEqual([true, true, true, true]));
   expect(await page.evaluate(() => [0, 5.9, 6, 9.5, 12, 14, 16, 18, 20].map(mkNivel))).toEqual(['NI', 'NI', 'PI', 'I', 'PE', 'E', 'PA', 'A', 'A']);
-  // a idade e o sexo mudam a tabela
-  expect(await page.evaluate(() => JSON.stringify(mkRef(MKM[0], {sexo:'F', i31:12})) !== JSON.stringify(mkRef(MKM[0], {sexo:'M', i31:12})))).toBe(true);
+  // valores da folha: velocidade 5.º ano rapazes 6,55 s = 20 e 6,57 s = 19; salto 10.º raparigas 135 cm = 20; 4 voltas 9:22 = 20 (rapazes)
+  const v = await page.evaluate(() => { const M = Object.assign({}, AL, {sexo:'M'}), F = Object.assign({}, AL, {sexo:'F'}); T.ano = 5; const a = [mkNota(ATL_VEL, 6.55, M), mkNota(ATL_VEL, 6.57, M)];
+    T.ano = 10; return [...a, mkNota(ATL_ALT, 135, F), mkNota(ATL_RES, 562, M), mkNota(ATL_RES, 563, M), JSON.stringify(mkRef(ATL_VEL, M)) !== JSON.stringify(mkRef(ATL_VEL, F))]; });
+  expect(v).toEqual([20, 19, 20, 20, 19, true]);
 });
 
 test('dados protegidos: registos estragados de parte; atualização que falha deixa os dados como estavam', async ({page}) => {
@@ -164,8 +166,8 @@ test('frases para o aluno: 2.ª pessoa, sem cortes, sem termos de programa', asy
 });
 
 test('natação: 100 m estilos com nota metade técnica e metade tempo, e dados do Avançado sem jogos tradicionais', async ({page}) => {
-  const r = await page.evaluate(() => { const [p20, p10] = mkRef('Natação', AL);
-    return {lido:mkLer('Natação', '1:35'), n20:mkNota('Natação', p20, AL), n10:mkNota('Natação', p10, AL), tec:MK['Natação'].tec,
+  const r = await page.evaluate(() => { T.ano = 11; const M = Object.assign({}, AL, {sexo:'M'}), F = Object.assign({}, AL, {sexo:'F'});
+    return {lido:mkLer('Natação', '1:35'), n20:mkNota('Natação', 85, M), n10:mkNota('Natação', 155, F), n9:mkNota('Natação', 200, F), tec:MK['Natação'].tec,
       jt:compsOf('3', 'Natação').some(c => /jogos tradicionais/i.test(c.txt)), crol:compsOf('3', 'Natação').filter(c => /^A1\./.test(c.id)).every(c => /técnica de Crol/i.test(c.ctx))}; });
-  expect(r).toEqual({lido:95, n20:20, n10:10, tec:.5, jt:false, crol:true});
+  expect(r).toEqual({lido:95, n20:20, n10:10, n9:9, tec:.5, jt:false, crol:true});
 });
