@@ -39,7 +39,7 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Grelha da turma (toque na célula, valores em baixo) (06), grelha em cartões (arrastar para o nível) (33), vista de uma coluna (90), mapa de calor (56), rúbricas (60).
 - Competências por nível em linguagem curta (07), evidências e próximo desafio (42), níveis propostos automaticamente (51).
 - Observar numa só janela com quatro modos (68); observação rápida por fotografia em 3 toques (65); avaliar por voz (70); aplicar a vários (73).
-- FITescola com zona e nota ao escrever, referências oficiais (69, 77); marcas 2500 m, 40 m, salto em altura e natação 100 m estilos, com nota metade técnica e metade marca no salto e na natação (83); cronómetro «Todos juntos» também para os 100 m estilos (92); **fases do salto** (85).
+- FITescola com zona e nota ao escrever, referências oficiais (69, 77); marcas 2500 m (4 voltas), 40 m, salto em altura e natação 100 m estilos, com nota pelas tabelas do professor por sexo e ano (82a, editáveis na folha da marca) e metade técnica no salto e na natação (83); cronómetro «Todos juntos» também para os 100 m estilos (92); **fases do salto** (85).
 - Notas de matéria ajustadas à mão com comentário, ponderações editáveis (81); verificação de consistência (41); desfazer geral (09a, 76).
 
 ## Relatórios

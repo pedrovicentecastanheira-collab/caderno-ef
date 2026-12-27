@@ -1,25 +1,27 @@
 /* ---------- Marcas: 2500 m, velocidade (40 m), salto em altura e 100 m estilos (natação) ---------- */
 // Cada aluno pode ter várias tentativas por período (v.mk[aid][k] = [valores]); conta a melhor ou a média (escolha do
-// professor). A nota sai de uma tabela por sexo e idade a 31 de dezembro: a marca que vale 20 e a que vale 10, com os
-// outros valores numa reta entre elas (limitada a 0–20). Na Corrida de Resistência e na de Velocidade a marca dá também
-// o nível na grelha (se não houver nível escolhido à mão). No Salto em Altura a nota é metade técnica (o nível das
-// competências) e metade altura; na Natação, metade técnica e metade o tempo dos 100 m estilos. Uma nota escrita à mão
-// em Avaliar › Notas manda sempre.
+// professor). A nota sai das tabelas do professor (82a), por sexo e ano de escolaridade da turma: fica com a nota mais
+// alta cuja marca o aluno atingiu; abaixo da última linha, a nota mais baixa da tabela menos 1. Na Corrida de
+// Resistência e na de Velocidade a marca dá também o nível na grelha (se não houver nível escolhido à mão). No Salto em
+// Altura e na Natação a nota é metade técnica (o nível das competências) e metade marca. Uma nota escrita à mão em
+// Avaliar › Notas manda sempre.
 const MK = {
-  [ATL_RES]:{k:'res', nome:'2500 m', tipo:'t', menor:true, dec:0, base:{M:[570, 840], F:[660, 990]}},
-  [ATL_VEL]:{k:'vel', nome:'40 m', tipo:'s', menor:true, dec:2, base:{M:[5.6, 7.4], F:[6.2, 8.2]}},
-  [ATL_ALT]:{k:'alt', nome:'Altura', tipo:'cm', menor:false, dec:0, base:{M:[145, 100], F:[130, 90]}, tec:.5},
-  // valores de partida até chegarem as tabelas do professor (editáveis em Avaliar, na folha da marca)
-  'Natação':{k:'nat', nome:'100 m estilos', tipo:'t', menor:true, dec:0, base:{M:[95, 150], F:[105, 165]}, tec:.5}
+  [ATL_RES]:{k:'res', nome:'2500 m', tipo:'t', menor:true, dec:0},
+  [ATL_VEL]:{k:'vel', nome:'40 m', tipo:'s', menor:true, dec:2},
+  [ATL_ALT]:{k:'alt', nome:'Altura', tipo:'cm', menor:false, dec:0, tec:.5},
+  'Natação':{k:'nat', nome:'100 m estilos', tipo:'t', menor:true, dec:0, tec:.5}
 };
 const MKM = Object.keys(MK);
-const MKG = [['11', 'Até 11'], ['12', '12'], ['13', '13'], ['14', '14'], ['15', '15'], ['16', '16'], ['17', '17 ou +']];
-const MKF = {t:{11:1.12, 12:1.08, 13:1.04, 14:1, 15:.97, 16:.95, 17:.93}, h:{11:.84, 12:.89, 13:.94, 14:1, 15:1.04, 16:1.07, 17:1.1}};
-const mkGrupo = idade => idade == null || isNaN(idade) ? '14' : String(Math.max(11, Math.min(17, Math.floor(idade))));
-function mkTab0(m) { const d = MK[m], f = d.menor ? MKF.t : MKF.h, out = {};
-  ['M', 'F'].forEach(s => { out[s] = {}; MKG.forEach(([g]) => { out[s][g] = d.base[s].map(x => +(x * f[g]).toFixed(d.dec)); }); }); return out; }
+const MK_ABERTO = 3600;   // última linha aberta (qualquer tempo acima)
 const mkCfg = m => ((CFG && CFG.mk) || {})[MK[m].k] || {};
-const mkTab = m => mkCfg(m).tab || mkTab0(m);
+const mkTab = m => mkCfg(m).deg || MKT0[MK[m].k];
+// ano de escolaridade do aluno (o da sua turma)
+function mkAno(al) { if (!al) return null; const t = Object.values(S.turmas || {}).find(x => (x.alunos || []).some(a => a.id === al.id));
+  const a = t && (t.ano || guessAno(t.nome)); return a ? +a : null; }
+// grupo da tabela para o aluno: o seu ano; sem ano, ou fora da tabela, o ano mais próximo que a tabela tiver
+function mkGrupo(m, al) { const sx = mkTab(m)[al && al.sexo === 'F' ? 'F' : 'M'] || {}, ks = Object.keys(sx); if (!ks.length) return null;
+  if (sx.todos) return 'todos'; const a = mkAno(al); if (a == null) return ks.includes('10') ? '10' : ks[ks.length - 1];
+  return ks.reduce((b, k) => Math.abs(+k - a) < Math.abs(+b - a) ? k : b, ks[0]); }
 const mkConta = m => mkCfg(m).conta || 'melhor';
 function mkFmt(m, x) { if (x == null || isNaN(x)) return ''; const t = MK[m].tipo;
   if (t === 't') { const s = Math.round(x); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
@@ -46,11 +48,12 @@ function mkGuardar(v, aid, m, l) {
 function mkValor(m, l) { if (!l.length) return null;
   if (mkConta(m) === 'media') { const a = l.reduce((s, x) => s + x, 0) / l.length; return +a.toFixed(MK[m].dec); }
   return MK[m].menor ? Math.min(...l) : Math.max(...l); }
-function mkRef(m, al) { const r = mkTab(m)[al && al.sexo === 'F' ? 'F' : 'M'] || {}; return r[mkGrupo(idadeDe(al))] || null; }
+// linhas [nota, pior marca que a dá] do aluno, da nota mais alta para a mais baixa
+function mkRef(m, al) { const g = mkGrupo(m, al), r = g && (mkTab(m)[al && al.sexo === 'F' ? 'F' : 'M'] || {})[g]; return r && r.length ? r.slice().sort((a, b) => b[0] - a[0]) : null; }
 function mkNota(m, x, al) {
-  const r = mkRef(m, al); if (x == null || !r) return null; const [p20, p10] = r;
-  if (p20 === p10 || (MK[m].menor ? p20 > p10 : p20 < p10)) return null;
-  return Math.round(Math.max(0, Math.min(20, 10 + 10 * (x - p10) / (p20 - p10))) * 10) / 10;
+  const r = mkRef(m, al); if (x == null || !r) return null;
+  const h = r.find(([, lim]) => lim >= MK_ABERTO || (MK[m].menor ? x <= lim : x >= lim));
+  return h ? h[0] : Math.max(0, r[r.length - 1][0] - 1);
 }
 const mkNivel = n => n == null ? null : n < 6 ? 'NI' : n < 9.5 ? 'PI' : n < 12 ? 'I' : n < 14 ? 'PE' : n < 16 ? 'E' : n < 18 ? 'PA' : 'A';
 const mkAluno = (v, aid) => { const t = v && S.turmas[v.turmaId]; return t && (t.alunos || []).find(a => a.id === aid); };
@@ -87,15 +90,20 @@ function mkResumo(t, p, al, m) {
 /* tabela e tentativas na folha das notas */
 let MKOPEN = false;
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('mk-cfg')) MKOPEN = e.target.open; }, true);
+let MKSX = 'M';
 function mkCfgHtml(m) {
-  const d = MK[m], tb = mkTab(m), cn = mkConta(m), un = d.tipo === 't' ? 'mm:ss' : d.tipo === 's' ? 's' : 'cm';
-  const inp = (s, g, i) => `<input type="text" inputmode="decimal" class="mk-ti" data-in="mk-tab" data-m="${esc(m)}" data-s="${s}" data-g="${g}" data-i="${i}" value="${esc(mkFmt(m, tb[s][g][i]).replace(/ (s|cm)$/, ''))}" aria-label="${s === 'M' ? 'Rapazes' : 'Raparigas'}, ${g} anos: marca que vale ${i ? 10 : 20} (${un})">`;
+  const d = MK[m], tb = mkTab(m), cn = mkConta(m), un = d.tipo === 't' ? 'mm:ss' : d.tipo === 's' ? 's' : 'cm', sx = tb[MKSX] ? MKSX : 'M';
+  const gs = Object.keys(tb[sx] || {}).sort((a, b) => (+a || 0) - (+b || 0)), ns = [...new Set(gs.flatMap(g => tb[sx][g].map(x => x[0])))].sort((a, b) => b - a);
+  const cel = (g, n) => { const x = (tb[sx][g] || []).find(y => y[0] === n), lab = `${sx === 'M' ? 'Rapazes' : 'Raparigas'}, ${g === 'todos' ? 'todos os anos' : g + '.º ano'}: pior marca que dá ${n} (${un})`;
+    if (x && x[1] >= MK_ABERTO) return `<td class="muted small">acima</td>`;
+    return `<td><input type="text" inputmode="decimal" class="mk-ti" data-in="mk-tab" data-m="${esc(m)}" data-s="${sx}" data-g="${esc(g)}" data-n="${n}" value="${x ? esc(mkFmt(m, x[1]).replace(/ (s|cm)$/, '')) : ''}" aria-label="${esc(lab)}"></td>`; };
   return `<details class="mk-cfg card"${MKOPEN ? ' open' : ''}><summary>Tabela da marca (${esc(d.nome)}) e o que conta</summary>
-    <p class="hint" style="margin:4px 0">Por sexo e idade a 31 de dezembro: a marca que vale 20 e a que vale 10 (${un}). As outras ficam numa reta entre elas, de 0 a 20. Os valores sugeridos são um ponto de partida: ajuste-os à sua escola.</p>
-    <div class="pd-wrap"><table class="pd-t mk-t"><thead><tr><th scope="col">Idade</th><th scope="col">Rapazes 20</th><th scope="col">Rapazes 10</th><th scope="col">Raparigas 20</th><th scope="col">Raparigas 10</th></tr></thead><tbody>
-    ${MKG.map(([g, n]) => `<tr><th scope="row">${n}</th><td>${inp('M', g, 0)}</td><td>${inp('M', g, 1)}</td><td>${inp('F', g, 0)}</td><td>${inp('F', g, 1)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint" style="margin:4px 0">Por sexo e ano de escolaridade: em cada nota, a pior marca que ainda a dá (${un}). O aluno fica com a nota mais alta que atingiu; abaixo da última linha, com a nota mais baixa menos 1. Apague uma célula para tirar essa nota.</p>
+    <div class="seg mk-sx" role="group" aria-label="Tabela de">${[['M', 'Rapazes'], ['F', 'Raparigas']].map(([k, n]) => `<button data-a="mk-sx" data-m="${esc(m)}" data-v="${k}" class="${sx === k ? 'on' : ''}" aria-pressed="${sx === k}">${n}</button>`).join('')}</div>
+    <div class="pd-wrap"><table class="pd-t mk-t"><thead><tr><th scope="col">Nota</th>${gs.map(g => `<th scope="col">${g === 'todos' ? 'Todos os anos' : esc(g) + '.º'}</th>`).join('')}</tr></thead><tbody>
+    ${ns.map(n => `<tr><th scope="row">${n}</th>${gs.map(g => cel(g, n)).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="chips mk-cn" role="group" aria-label="Com várias tentativas, conta"><span class="small">Com várias tentativas conta:</span><button class="chip ${cn === 'melhor' ? 'on' : ''}" data-a="mk-conta" data-m="${esc(m)}" data-v="melhor" aria-pressed="${cn === 'melhor'}">a melhor</button><button class="chip ${cn === 'media' ? 'on' : ''}" data-a="mk-conta" data-m="${esc(m)}" data-v="media" aria-pressed="${cn === 'media'}">a média</button></div>
-    ${mkCfg(m).tab ? `<button class="link" data-a="mk-repor" data-m="${esc(m)}">Repor a tabela sugerida</button>` : ''}</details>`;
+    ${mkCfg(m).deg ? `<button class="link" data-a="mk-repor" data-m="${esc(m)}">Repor a tabela da folha do professor</button>` : ''}</details>`;
 }
 function mkTentHtml(m, v, aid, al) {
   const l = mkLista(v, aid, m), d = MK[m];
@@ -122,9 +130,11 @@ function mkEntrada(el) {
   const m = el.dataset.m || (k === 'mk-g' && SEL && (gCols(turma(), avalOf(turma().id, UI.p)).find(c => c.k === SEL.k) || {}).m); if (!MK[m]) return;
   const val = mkLer(m, el.value);
   if (Number.isNaN(val)) { toast(MK[m].tipo === 't' ? 'Escreva o tempo em minutos e segundos, por exemplo 12:35.' : MK[m].tipo === 's' ? 'Escreva o tempo em segundos, por exemplo 6,85.' : 'Escreva a altura em centímetros, por exemplo 135.', 'bad'); return; }
-  if (k === 'mk-tab') { if (val == null) return; const tb = clone(mkTab(m)), s = el.dataset.s, g = el.dataset.g; tb[s][g][+el.dataset.i] = val;
-    const [p20, p10] = tb[s][g]; if (p20 === p10 || (MK[m].menor ? p20 > p10 : p20 < p10)) { toast(MK[m].menor ? 'O tempo que vale 20 tem de ser menor do que o que vale 10.' : 'A altura que vale 20 tem de ser maior do que a que vale 10.', 'bad'); return; }
-    CFG.mk = CFG.mk || {}; CFG.mk[MK[m].k] = Object.assign({}, CFG.mk[MK[m].k], {tab:tb}); Store.save('cfg', CFG); setTimeout(() => { mkRefazFolha(); render(); }); toast('Tabela guardada.'); return; }
+  if (k === 'mk-tab') { const tb = clone(mkTab(m)), s = el.dataset.s, g = el.dataset.g, n = +el.dataset.n;
+    const l = (tb[s][g] || []).filter(x => x[0] !== n); if (val != null) l.push([n, val]); l.sort((a, b) => b[0] - a[0]);
+    if (!l.length) { toast('Cada ano precisa de pelo menos uma nota.', 'bad'); return; }
+    if (l.some((x, i) => i && (MK[m].menor ? x[1] < l[i - 1][1] : x[1] > l[i - 1][1]))) { toast(MK[m].menor ? 'Uma nota mais alta não pode pedir um tempo maior do que uma nota mais baixa.' : 'Uma nota mais alta não pode pedir uma altura menor do que uma nota mais baixa.', 'bad'); return; }
+    tb[s][g] = l; CFG.mk = CFG.mk || {}; CFG.mk[MK[m].k] = Object.assign({}, CFG.mk[MK[m].k], {deg:tb}); delete CFG.mk[MK[m].k].tab; Store.save('cfg', CFG); setTimeout(() => { mkRefazFolha(); render(); }); toast('Tabela guardada.'); return; }
   if (val == null) return; const t = turma(), aid = k === 'mk-g' ? SEL.aid : el.dataset.aid; mkJuntar(t, aid, m, val);
   const al = (t.alunos || []).find(a => a.id === aid), r = calc(t, UI.p, al), x = r.mk && r.mk[m];
   toast(`${mkFmt(m, val)} registado${x ? ` · conta ${mkFmt(m, x.val)}: ${String(x.n).replace('.', ',')} valores` : ''}.`);
@@ -140,12 +150,12 @@ Object.assign(A, {
   'mk-del': el => { const t = turma(), v = avalOf(t.id, UI.p), m = el.dataset.m, aid = el.dataset.aid, l = mkLista(v, aid, m).slice(); l.splice(+el.dataset.i, 1); mkGuardar(v, aid, m, l);
     if (el.closest('#ged')) gRefresh(); else { mkRefazFolha(); render(); } toast('Marca apagada.'); },
   'mk-conta': el => { const m = el.dataset.m; CFG.mk = CFG.mk || {}; CFG.mk[MK[m].k] = Object.assign({}, CFG.mk[MK[m].k], {conta:el.dataset.v}); Store.save('cfg', CFG); mkRefazFolha(); render(); toast(el.dataset.v === 'media' ? 'Conta a média das tentativas.' : 'Conta a melhor tentativa.'); },
-  'mk-repor': el => { const m = el.dataset.m; if (CFG.mk && CFG.mk[MK[m].k]) delete CFG.mk[MK[m].k].tab; Store.save('cfg', CFG); mkRefazFolha(); render(); toast('Tabela sugerida reposta.'); }
+  'mk-sx': el => { MKSX = el.dataset.v; mkRefazFolha(); },
+  'mk-repor': el => { const m = el.dataset.m; if (CFG.mk && CFG.mk[MK[m].k]) { delete CFG.mk[MK[m].k].tab; delete CFG.mk[MK[m].k].deg; } Store.save('cfg', CFG); mkRefazFolha(); render(); toast('Tabela sugerida reposta.'); }
 });
-// Tabela do 2500 m da versão anterior (um só par de tempos para todas as idades).
-(function mkMigrar() { if (!CFG) { setTimeout(mkMigrar, 200); return; }
-  if (!CFG.t25) return; const tb = {}; ['M', 'F'].forEach(s => { tb[s] = {}; MKG.forEach(([g]) => { tb[s][g] = CFG.t25[s].slice(); }); });
-  CFG.mk = CFG.mk || {}; if (!(CFG.mk.res && CFG.mk.res.tab)) CFG.mk.res = Object.assign({}, CFG.mk.res, {tab:tb}); delete CFG.t25; Store.save('cfg', CFG); })();
+// Tabelas antigas (marca dos 20 e dos 10 por idade) deixam de contar: passam a valer as tabelas do professor.
+(function mkMigrar() { if (!CFG) { setTimeout(mkMigrar, 200); return; } let ch = !!CFG.t25; delete CFG.t25;
+  Object.values(CFG.mk || {}).forEach(o => { if (o && o.tab) { delete o.tab; ch = true; } }); if (ch) Store.save('cfg', CFG); })();
 
 /* coluna da marca na grelha de Avaliar, logo a seguir à matéria */
 { const _gc = gCols; gCols = function (t, v) {
@@ -171,7 +181,7 @@ Object.assign(A, {
   box.outerHTML = `<div class="mk-g">${l.map((y, i) => `<button class="chip mk-x" data-a="mk-del" data-m="${esc(col.m)}" data-aid="${esc(al.id)}" data-i="${i}" aria-label="Apagar ${esc(mkFmt(col.m, y))}">${esc(mkFmt(col.m, y))} <span aria-hidden="true">×</span></button>`).join('')}
     <input id="ged-num" type="text" inputmode="decimal" enterkeyhint="done" class="mk-in" data-in="mk-g" placeholder="${d.tipo === 't' ? '+ tempo (12:35)' : d.tipo === 's' ? '+ tempo (6,85)' : '+ altura (135)'}" aria-label="Juntar ${d.tipo === 'cm' ? 'uma altura' : 'um tempo'} de ${esc(al.nome)}">
     <button class="btn primary" data-a="g-move" data-d="1">Seguinte ↓</button>${d.tipo !== 'cm' ? `<button class="btn" data-a="pista" data-m="${esc(col.m)}">⏱ Pista</button>` : ''}</div>
-    <p class="hint">${x ? `Conta ${esc(mkFmt(col.m, x.val))}: ${String(x.n).replace('.', ',')} valores. ` : ''}${ref ? `${al.sexo === 'F' ? 'Raparigas' : 'Rapazes'}, ${esc(mkGrupo(idadeDe(al)))} anos: 20 = ${esc(mkFmt(col.m, ref[0]))}, 10 = ${esc(mkFmt(col.m, ref[1]))}.` : ''}${!al.sexo || !temIdade(al) ? ' Sem sexo ou idade: usa a tabela dos rapazes de 14 anos.' : ''}</p>`;
+    <p class="hint">${x ? `Conta ${esc(mkFmt(col.m, x.val))}: ${String(x.n).replace('.', ',')} valores. ` : ''}${ref ? (g => `${al.sexo === 'F' ? 'Raparigas' : 'Rapazes'}${g === 'todos' ? '' : `, ${esc(g)}.º ano`}: ${ref[0][0]} = ${esc(mkFmt(col.m, ref[0][1]))}, ${ref[ref.length - 1][0]} = ${ref[ref.length - 1][1] >= MK_ABERTO ? 'mais lento' : esc(mkFmt(col.m, ref[ref.length - 1][1]))}.`)(mkGrupo(col.m, al)) : ''}${!al.sexo ? ' Sem sexo: usa a tabela dos rapazes.' : ''}${mkAno(al) == null && mkGrupo(col.m, al) !== 'todos' ? ' A turma não tem ano: confirme-o em Turma.' : ''}</p>`;
   document.documentElement.style.setProperty('--ged-h', $('#ged').offsetHeight + 'px');
 }; }
 

@@ -1576,31 +1576,34 @@ test('trampolins só com minitrampolim e reuther; atletismo em três matérias',
   expect(r.desc).toBe(true); expect(r.opt).toBe(true);
 });
 
-test('marcas do atletismo: tentativas, tabela por idade, nível, salto em altura, grelha, pista e evolução', async ({ page }) => {
+test('marcas do atletismo: tentativas, tabela do professor por ano, nível, salto em altura, grelha, pista e evolução', async ({ page }) => {
   await demo(page);
   const al = await page.evaluate(() => { const t = turma(), v = avalOf(t.id, UI.p); v.materias = [...new Set([...(v.materias || []), 'Corrida de Resistência', 'Corrida de Velocidade', 'Salto em Altura'])]; touchAval(v);
-    const a = alunosOf(t).find(x => x.sexo === 'M' && (REG[regAt(x)] || REG.Normal).af > 0); a.i31 = 14; Store.save('turmas', t); return {id:a.id, nome:a.nome}; });
-  // leitura, tabela por idade e nota
+    const a = alunosOf(t).find(x => x.sexo === 'M' && (REG[regAt(x)] || REG.Normal).af > 0); a.i31 = 15; t.ano = 10; Store.save('turmas', t); return {id:a.id, nome:a.nome}; });
+  // leitura e tabela do professor
   expect(await page.evaluate(() => [mkLer(ATL_RES, '12:35'), mkLer(ATL_RES, '13'), mkLer(ATL_VEL, '6,85'), mkLer(ATL_ALT, '1,35'), mkLer(ATL_ALT, '135'), Number.isNaN(mkLer(ATL_ALT, 'x')),
-    mkTab(ATL_RES).M['14'], mkTab(ATL_RES).M['11'][0] > 570, mkTab(ATL_ALT).F['17'][0] > mkTab(ATL_ALT).F['14'][0]])).toEqual([755, 780, 6.85, 135, 135, true, [570, 840], true, true]);
+    mkTab(ATL_RES).M.todos[0], mkTab(ATL_ALT).M['10'][0]])).toEqual([755, 780, 6.85, 135, 135, true, [20, 562], [20, 155]]);
   // várias tentativas: conta a melhor; a média quando se escolhe
   await page.evaluate(() => { MN.m = 'Corrida de Resistência'; sheetNotasMat(); });
   await expect(page.locator('#sheet .mk-cfg')).toHaveCount(1);
   for (const x of ['12:30', '11:45']) { const i = page.locator(`#sheet [data-in="mk-add"][data-aid="${al.id}"]`); await i.fill(x); await i.press('Enter'); }
   await expect(page.locator(`#sheet [data-a="mk-del"][data-aid="${al.id}"]`)).toHaveCount(2);
   let r = await page.evaluate(id => { const t = turma(), a = alunosOf(t).find(x => x.id === id), r = calc(t, UI.p, a); return [r.mk[ATL_RES].val, r.notaM[ATL_RES], lvOf(avalOf(t.id, UI.p), id, ATL_RES)]; }, al.id);
-  expect(r).toEqual([705, 15, {l:'E', auto:true, mk:true}]);
+  expect(r).toEqual([705, 14, {l:'E', auto:true, mk:true}]);
   await page.locator('#sheet .mk-cfg summary').click(); await page.click('#sheet [data-a="mk-conta"][data-v="media"]');
   expect(await page.evaluate(id => calc(turma(), UI.p, alunosOf(turma()).find(x => x.id === id)).mk[ATL_RES].val, al.id)).toBe(728);
   await page.click('#sheet [data-a="mk-conta"][data-v="melhor"]');
-  // a tabela por idade muda a nota
-  const c10 = page.locator('#sheet [data-in="mk-tab"][data-s="M"][data-g="14"][data-i="1"]'); await c10.fill('11:45'); await c10.press('Tab');
-  expect(await page.evaluate(id => calc(turma(), UI.p, alunosOf(turma()).find(x => x.id === id)).notaM[ATL_RES], al.id)).toBe(10);
+  // mudar a tabela muda a nota; uma tabela desordenada é recusada
+  const c14 = page.locator('#sheet [data-in="mk-tab"][data-s="M"][data-g="todos"][data-n="14"]');
+  await c14.fill('11:00'); await c14.press('Tab');
+  expect(await page.evaluate(() => mkTab(ATL_RES).M.todos.find(x => x[0] === 14)[1])).toBe(719);
+  await c14.fill('11:40'); await c14.press('Tab');
+  expect(await page.evaluate(id => calc(turma(), UI.p, alunosOf(turma()).find(x => x.id === id)).notaM[ATL_RES], al.id)).toBe(13);
   await expect(page.locator('#sheet [data-a="mk-repor"]')).toBeVisible(); await page.click('#sheet [data-a="mk-repor"]');
   // salto em altura: metade técnica, metade altura
   r = await page.evaluate(id => { const t = turma(), v = avalOf(t.id, UI.p); v.af = v.af || {}; v.af[id] = Object.assign({}, v.af[id], {'Salto em Altura':'E'}); mkGuardar(v, id, ATL_ALT, [100, 145]);
     const x = calc(t, UI.p, alunosOf(t).find(a => a.id === id)); return [x.mk[ATL_ALT].nm, x.mk[ATL_ALT].tec, x.notaM[ATL_ALT]]; }, al.id);
-  expect(r).toEqual([20, 15, 17.5]);
+  expect(r).toEqual([18, 15, 16.5]);
   // nota à mão manda
   r = await page.evaluate(id => { const t = turma(), v = avalOf(t.id, UI.p); v.mn = {[id]:{'Salto em Altura':{n:12}}}; const x = calc(t, UI.p, alunosOf(t).find(a => a.id === id)).notaM[ATL_ALT]; delete v.mn; return x; }, al.id);
   expect(r).toBe(12);
