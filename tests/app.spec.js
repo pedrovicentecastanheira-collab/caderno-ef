@@ -430,7 +430,12 @@ test('sincronizar: os testes de aptidão física de um aparelho não se perdem q
     if (v.fit && v.fit[a1.id]) delete v.fit[a1.id].flex;
     v.fit = v.fit || {}; v.fit[a2.id] = Object.assign({}, v.fit[a2.id], {flex:5}); touchAval(v); delete v.fit[a2.id].flex; touchAval(v);   // apagado aqui
     syncMerge(d); const w = S.aval[v.id]; return [w.fit[a1.id].flex, w.fit[a2.id].flex]; });
-  expect(r2).toEqual([33, undefined]);
+  expect(r2).toEqual([33, undefined]);  // o outro aparelho tem a ficha do aluno vazia, gravada mais tarde: não apaga os testes que este tem
+  const r3 = await page.evaluate(() => { const t = turma(), al = alunosOf(t)[2], v = avalOf(t.id, UI.p); v.fit = v.fit || {}; v.fit[al.id] = {vaivem:64, abd:40}; touchAval(v);
+    const d = JSON.parse(JSON.stringify(syncData())); d.dev = 'outro'; d.at = Date.now() + 2000; d.aval[v.id].fit[al.id] = {};
+    d.meta = {['aval' + FS_SEP + v.id + FS_SEP + 'fit' + FS_SEP + al.id]:Date.now() + 1000}; d.tomb = {};
+    syncMerge(d); return S.aval[v.id].fit[al.id]; });
+  expect(r3).toEqual({vaivem:64, abd:40});
 });
 
 test('sincronizar: receber junta a versão mais recente de cada registo', async ({page}) => {
