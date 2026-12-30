@@ -70,7 +70,8 @@ function empMedia(t, n) { const xs = aulasOf(t.id).filter(a => a.refl && a.refl.
 function empHtml(t) { const e = empMedia(t); if (!e) return ''; return `<p class="small muted emp-m" style="margin:6px 0 0">Média ${e.n < 10 ? 'das ' + e.n : 'das últimas 10'} ${e.n === 1 ? 'aula' : 'aulas'}: ≈${e.m}% do tempo em atividade${e.m < 50 ? ' — menos de metade: menos filas e explicações mais curtas ajudam.' : '.'}</p>`; }
 
 /* 8. Marcas do atletismo ao longo do ano: nota de cada marca por período (0–20), com a linha do 10. */
-function mkEvolHtml(t, al) {
+function mkEvolHtml(t, al) { return mkCom(t, () => mkEvolHtml0(t, al)); }
+function mkEvolHtml0(t, al) {
   return MKM.map(m => { const ps = CFG.per.slice(0, CFG.nper).map((_, i) => { const l = mkLista(avalOf(t.id, i + 1), al.id, m); return l.length ? mkValor(m, l) : null; });
     if (ps.filter(x => x != null).length < 1) return '';
     const ser = [{name:MK[m].nome, color:'var(--v1)', vals:ps.map(x => x == null ? null : Math.max(0, Math.min(20, mkNota(m, x, al))))}];
