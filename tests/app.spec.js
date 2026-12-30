@@ -412,6 +412,27 @@ test('linguagem do aluno, desafio com treino, passaporte e relatório de uma pá
   await page.evaluate(() => A['cons-open']());
 });
 
+test('sincronizar: os testes de aptidão física de um aparelho não se perdem quando o outro mexeu na turma depois', async ({page}) => {
+  await demo(page);
+  // cópia sem o registo campo a campo (cópia de segurança ou versão antiga): o outro aparelho tem o FITescola, este mexeu depois noutra coisa
+  const r = await page.evaluate(() => { const t = turma(), al = alunosOf(t)[0], v = avalOf(t.id, UI.p);
+    const d = JSON.parse(JSON.stringify(syncData())); delete d.sync2; delete d.meta; delete d.tomb; delete d.dev;
+    const ov = d.aval[v.id]; ov.fit = ov.fit || {}; ov.fit[al.id] = Object.assign({}, ov.fit[al.id], {vaivem:77, abd:61}); ov._u = 5;
+    if (v.fit && v.fit[al.id]) { delete v.fit[al.id].vaivem; delete v.fit[al.id].abd; }
+    v.con = Object.assign({}, v.con, {[al.id]:14}); v._u = Date.now(); S.aval[v.id] = v;
+    const n = syncMerge(d), w = S.aval[v.id]; return [n > 0, w.fit[al.id].vaivem, w.fit[al.id].abd, w.con[al.id]]; });
+  expect(r).toEqual([true, 77, 61, 14]);
+  // cópia com o registo campo a campo, mas com valores gravados sem hora: entram também; um valor apagado aqui (com hora) fica apagado
+  await page.waitForFunction(() => typeof FS !== 'undefined' && FS.on);
+  const r2 = await page.evaluate(() => { const t = turma(), [a1, a2] = alunosOf(t), v = avalOf(t.id, UI.p);
+    const d = JSON.parse(JSON.stringify(syncData())); d.sync2 = true; d.dev = 'outro'; d.meta = {}; d.tomb = {};
+    const ov = d.aval[v.id]; ov.fit = ov.fit || {}; ov.fit[a1.id] = Object.assign({}, ov.fit[a1.id], {flex:33}); ov.fit[a2.id] = Object.assign({}, ov.fit[a2.id], {flex:21});
+    if (v.fit && v.fit[a1.id]) delete v.fit[a1.id].flex;
+    v.fit = v.fit || {}; v.fit[a2.id] = Object.assign({}, v.fit[a2.id], {flex:5}); touchAval(v); delete v.fit[a2.id].flex; touchAval(v);   // apagado aqui
+    syncMerge(d); const w = S.aval[v.id]; return [w.fit[a1.id].flex, w.fit[a2.id].flex]; });
+  expect(r2).toEqual([33, undefined]);
+});
+
 test('sincronizar: receber junta a versão mais recente de cada registo', async ({page}) => {
   await demo(page);
   const res = await page.evaluate(() => {
