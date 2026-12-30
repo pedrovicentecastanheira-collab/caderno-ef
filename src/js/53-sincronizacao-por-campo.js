@@ -71,6 +71,9 @@ function fsMerge(d) {
           const rt = rmeta[p], lt = FS.meta[p] || 0; if (rt <= lt) return;
           const parts = p.split(FS_SEP).slice(2), rv = getPath(R, parts), lv = getPath(L, parts);
           if (JSON.stringify(rv) === JSON.stringify(lv)) { FS.meta[p] = rt; return; }
+          // um objeto vazio do outro lado (ex.: a ficha de aptidão física de um aluno que lá ficou sem testes) não apaga
+          // o que este aparelho tem lá dentro: cada valor de dentro tem a sua própria hora
+          if (isObj(rv) && isObj(lv)) { FS.meta[p] = rt; return; }
           if (lt > seen && rt > seen && lt) FS.conf.push({p, ficou:rv, outro:lv, de:rdev, t:now});   // mudou nos dois: fica o mais recente
           setPath(L, parts, rv === undefined ? undefined : clone(rv)); FS.meta[p] = rt; mudou.add(k + '\u0000' + R.id);
         });
