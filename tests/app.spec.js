@@ -438,6 +438,24 @@ test('sincronizar: os testes de aptidão física de um aparelho não se perdem q
   expect(r3).toEqual({vaivem:64, abd:40});
 });
 
+test('sincronizar: depois de receber mostra o que veio, avisa das turmas em duplicado e junta-as numa só', async ({page}) => {
+  await demo(page);
+  // o outro aparelho importou a mesma turma à parte (outros ids) e tem lá os testes de aptidão física
+  const ids = await page.evaluate(async () => { const t = turma(), v = avalOf(t.id, UI.p), al = alunosOf(t)[0];
+    const d = JSON.parse(JSON.stringify(syncData())); d.turmas = {}; d.aval = {}; d.aulas = {}; d.fotos = {}; d.docs = {}; d.hist = {}; delete d.sync2; delete d.meta; delete d.tomb;
+    const nt = 'outraturma01', na = 'outroaluno01', ov = {id:nt + '_' + UI.p, turmaId:nt, p:UI.p, materias:[], af:{}, fit:{[na]:{vaivem:88, abd:55}}, con:{}, av:{}, _u:Date.now()};
+    d.turmas[nt] = {id:nt, nome:t.nome, ciclo:t.ciclo, ano:t.ano, alunos:[{id:na, nome:al.nome, sexo:al.sexo}], _u:Date.now()}; d.aval[ov.id] = ov;
+    if (v.fit && v.fit[al.id]) { delete v.fit[al.id].vaivem; delete v.fit[al.id].abd; S.aval[v.id] = v; }
+    await syncReceber({text:async () => JSON.stringify(d)}); return {t:t.id, al:al.id, nt}; });
+  await expect(page.locator('#sheet')).toContainText('Recebido de outro aparelho');
+  await expect(page.locator('#sheet')).toContainText('Ficou com duas turmas');
+  await expect(page.locator('#sheet tbody tr')).toHaveCount(1);
+  await page.click('#sheet [data-a="sync-juntar"]');
+  const r = await page.evaluate(({t, al, nt}) => { const v = avalOf(t, UI.p); return [!!S.turmas[nt], Object.values(S.turmas).filter(x => x.nome === S.turmas[t].nome).length, v.fit[al].vaivem, v.fit[al].abd, Object.values(S.aval).some(x => x.turmaId === nt)]; }, ids);
+  expect(r).toEqual([false, 1, 88, 55, false]);
+  expect(await page.evaluate(() => /caderno-ef-sincronizar-\d{4}-\d{2}-\d{2}-\d{2}h\d{2}\.json/.test(syncNome()))).toBe(true);
+});
+
 test('sincronizar: receber junta a versão mais recente de cada registo', async ({page}) => {
   await demo(page);
   const res = await page.evaluate(() => {

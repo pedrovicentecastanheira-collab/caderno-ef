@@ -34,7 +34,44 @@ function syncMerge(d) {
 const syncAgora = () => { SYNC.quando = new Date().toISOString(); lsSet('ef:lastSync', SYNC.quando); lsSet('ef:lastBackup', today()); };
 async function syncReceber(file) {
   const d = await lerCopia(file); if (!d) return;
-  const n = syncMerge(d); syncAgora(); render(); toast(n ? `Sincronizado: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Já estava tudo igual.');
+  const antes = new Set(Object.keys(S.turmas));
+  const n = syncMerge(d); syncAgora(); render(); syncResumo(d, n, antes);
+}
+// Nome do ficheiro a enviar: com a hora, para se saber qual é o mais recente quando há vários no mesmo dia.
+const syncNome = () => { const x = new Date(), h = String(x.getHours()).padStart(2, '0') + 'h' + String(x.getMinutes()).padStart(2, '0'); return `caderno-ef-sincronizar-${today()}-${h}.json`; };
+// Alunos com testes de aptidão física numa avaliação (v.fit), contando só os que têm algum valor.
+const syncFitAlunos = v => Object.values((v && v.fit) || {}).filter(o => o && typeof o === 'object' && Object.values(o).some(x => x !== '' && x != null)).length;
+// Depois de receber: de quando é o ficheiro, o que trouxe por turma (testes de aptidão física incluídos) e as turmas
+// com o mesmo nome que ficaram em duplicado (criadas ou importadas à parte em cada aparelho), com a opção de as juntar.
+function syncResumo(d, n, antes) {
+  const quando = d.exportado ? new Date(d.exportado) : null, horas = quando ? (Date.now() - quando) / 36e5 : null;
+  const linhas = Object.values(d.turmas || {}).filter(t => t && t.id && S.turmas[t.id]).map(t => {
+    const vs = Object.values(d.aval || {}).filter(v => v && v.turmaId === t.id), fitF = vs.reduce((s, v) => s + syncFitAlunos(v), 0);
+    const fitA = Object.values(S.aval).filter(v => v.turmaId === t.id).reduce((s, v) => s + syncFitAlunos(v), 0);
+    return `<tr><th scope="row" class="l">${esc(t.nome || '')}</th><td>${fitF}</td><td>${fitA}</td></tr>`; });
+  const dups = Object.values(S.turmas).filter(t => !antes.has(t.id)).map(t => [t, Object.values(S.turmas).find(o => o.id !== t.id && antes.has(o.id) && norm(o.nome) === norm(t.nome))]).filter(([, o]) => o);
+  const body = `<p>${n ? `<b>${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.</b>` : '<b>Já estava tudo igual.</b>'} ${quando ? `Ficheiro enviado a ${esc(fmtDate(d.exportado.slice(0, 10), {day:'numeric', month:'long'}))} às ${esc(String(quando.getHours()).padStart(2, '0') + ':' + String(quando.getMinutes()).padStart(2, '0'))}.` : ''}</p>
+    ${horas != null && horas > 12 ? `<div class="note warn">Este ficheiro tem mais de ${horas >= 48 ? Math.floor(horas / 24) + ' dias' : Math.floor(horas) + ' horas'}. Se enviou outro mais recente, escolha esse (o nome tem a data e a hora).</div>` : ''}
+    ${dups.map(([t, o]) => `<div class="note warn"><b>Ficou com duas turmas «${esc(o.nome)}».</b> Foram criadas ou importadas à parte em cada aparelho, por isso o caderno trata-as como turmas diferentes e os dados de uma não aparecem na outra.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-juntar" data-de="${esc(t.id)}" data-para="${esc(o.id)}">Juntar numa só</button></div></div>`).join('')}
+    ${linhas.length ? `<div class="tbl-wrap"><table class="pd-t"><thead><tr><th scope="col" class="l">Turma</th><th scope="col">Alunos com testes de aptidão física no ficheiro</th><th scope="col">Neste aparelho agora</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>` : ''}
+    <p class="hint">Se um número estiver a 0 no ficheiro, os testes não vinham nele: no outro aparelho, envie de novo e escolha aqui esse ficheiro.</p>`;
+  openSheet('Recebido de outro aparelho', body, '<button class="btn primary" data-a="sh-close">Concluído</button>');
+}
+// Junta a turma «de» (vinda do outro aparelho) à turma «para» (deste): os alunos com o mesmo nome passam a ser o mesmo
+// aluno; avaliações, aulas, fotografias e documentos mudam de turma. Em valores diferentes no mesmo campo, fica o daqui.
+function syncJuntarTurmas(de, para) {
+  const A1 = S.turmas[de], B = S.turmas[para]; if (!A1 || !B) return 0; const map = {[de]:para};
+  (A1.alunos || []).forEach(a => { const b = (B.alunos || []).find(x => norm(x.nome) === norm(a.nome)); if (b) map[a.id] = b.id; else (B.alunos = B.alunos || []).push(clone(a)); });
+  const troca = x => Array.isArray(x) ? x.map(troca) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [map[k] || k, troca(v)])) : typeof x === 'string' && map[x] ? map[x] : x;
+  let n = 0;
+  Object.values(S.aval).filter(v => v.turmaId === de).forEach(v => { const w = troca(v); w.id = para + '_' + v.p; w.turmaId = para;
+    const cur = S.aval[w.id], j = cur ? juntarFundo(cur, w) : w; j.id = w.id; j.turmaId = para; j._u = Date.now(); S.aval[j.id] = j; SHADOW[j.id] = clone(j); Store.save('aval', j, true);
+    delete S.aval[v.id]; Store.del('aval', v.id); n++; });
+  Object.values(S.aulas).filter(a => a.turmaId === de).forEach(a => { const w = troca(a); w.turmaId = para; S.aulas[w.id] = w; Store.save('aulas', w); n++; });
+  Object.values(S.docs || {}).filter(o => o && o.turmaId === de).forEach(o => { o.turmaId = para; Store.save('docs', o); });
+  Object.keys(S.fotos || {}).forEach(id => { if (map[id] && map[id] !== id) { const f = clone(S.fotos[id]); f.id = map[id]; if (!S.fotos[f.id]) { S.fotos[f.id] = f; Store.save('fotos', f); } delete S.fotos[id]; Store.del('fotos', id); } });
+  Store.save('turmas', B); delete S.turmas[de]; Store.del('turmas', de); if (UI.turma === de) UI.turma = para;
+  return n;
 }
 /* ficheiro ligado (File System Access API) */
 const fsOk = () => typeof window.showSaveFilePicker === 'function' && Store.mode === 'idb';
@@ -72,7 +109,9 @@ function vSync() {
   return h;
 }
 Object.assign(A, {
-  'sync-env': () => { saveFile('caderno-ef-sincronizar-' + today() + '.json', new Blob([JSON.stringify(syncData())], {type:'application/json'})); syncAgora(); render(); },
+  'sync-juntar': el => { const t = S.turmas[el.dataset.para]; if (!t || !S.turmas[el.dataset.de]) return; syncJuntarTurmas(el.dataset.de, el.dataset.para); closeSheet(); render();
+    toast(`Turma «${t.nome}» junta numa só. Envie agora deste aparelho para o outro, para ficarem iguais.`); },
+  'sync-env': () => { saveFile(syncNome(), new Blob([JSON.stringify(syncData())], {type:'application/json'})); syncAgora(); render(); },
   'sync-rec': () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => { if (i.files[0]) syncReceber(i.files[0]); }; i.click(); },
   'sync-fs': async () => { try { const h = await window.showSaveFilePicker({suggestedName:'caderno-ef-sincronizar.json', types:[{description:'Caderno EF', accept:{'application/json':['.json']}}]}); SYNC.h = h; await syncHandleSet(h); await syncLigado(true); toast('Ficheiro ligado: o caderno passa a gravá-lo sozinho.'); } catch (e) { if (e && e.name !== 'AbortError') toast('Não foi possível ligar o ficheiro.', 'bad'); } },
   'sync-fs-auth': () => syncLigado(true),
