@@ -3955,7 +3955,7 @@ function vModoAula(t) {
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
     const sg = pvSaude(t), sgIds = new Set(sg.map(al => al.id));
-    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${(a.materias || []).some(m => m === ATL_RES || m === ATL_VEL || m === 'Natação') ? '<button class="btn big" data-a="cr-open" data-m="' + esc((a.materias || []).find(m => m === ATL_RES || m === ATL_VEL || m === 'Natação')) + '">⏱ Cronometrar (com os nomes)</button>' : ''}${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar</button><button class="btn" data-a="vd-open">Demonstração</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Ecrã normal' : 'Ecrã para o sol'}</button></div>
+    h += `<button class="btn primary big pv-entrar" data-a="pv-open">Aula no pavilhão (ecrã inteiro)</button>${(a.materias || []).some(m => mkProvasCrono().includes(m)) ? '<button class="btn big" data-a="cr-open" data-m="' + esc((a.materias || []).find(m => mkProvasCrono().includes(m))) + '">⏱ Cronometrar (com os nomes)</button>' : ''}${sg.length ? `<div class="note warn sg-al"><b>Atenção à saúde:</b> ${sg.map(al => `${esc(nome2(al.nome))} (${esc(encurta(al.saude, 60))})`).join(' · ')}</div>` : ''}<div class="btn-row ma-ac"><button class="btn" data-a="av-open">Aplicar a vários</button><button class="btn" data-a="oc-open">Ocorrência</button><button class="btn primary" data-a="ma-obs">Observar</button><button class="btn" data-a="tools">Cronómetro, equipas e sorteio</button><button class="btn" data-a="proj">Projetar</button><button class="btn" data-a="vd-open">Demonstração</button><button class="btn${UI.pav ? ' on' : ''}" data-a="pav-t">${UI.pav ? 'Ecrã normal' : 'Ecrã para o sol'}</button></div>
       <div class="sec-h"><h2>Presenças</h2><span class="small muted">${PSCY.filter(k => c[k]).map(k => `${c[k]} ${(c[k] === 1 ? PSL1 : PSLN)[k]}`).join(' · ')} · <button class="link" data-a="ma-allp">Todos presentes</button></span></div>
       <p class="hint" style="margin:-4px 0 0">Toque no aluno para mudar: presente → falta → atraso → sem material → dispensado.</p>
       <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${sgIds.has(al.id) ? '<i class="pv-sg" aria-label="Atenção à saúde">!</i>' : ''}${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
@@ -5095,7 +5095,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'af9acf87';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'b851d8fb';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -8308,6 +8308,10 @@ const MKT0 = {
 };
 // Vaivém: tabela para a nota do FITescola e tabela para avaliar a resistência (percursos; a pior marca é o início da faixa).
 const VVT0 = {fit:{"M":{"5":[[18,81],[17,80],[14,52],[13,51],[10,23]],"6":[[18,86],[17,85],[14,58],[13,57],[10,28]],"7":[[18,91],[17,90],[14,66],[13,65],[10,32]],"8":[[18,96],[17,95],[14,71],[13,70],[10,37]],"9":[[18,101],[17,100],[14,76],[13,75],[10,41]],"10":[[20,121],[19,115],[18,106],[17,100],[16,93],[15,86],[14,79],[13,72],[12,65],[11,58],[10,51],[9,46],[8,40]],"11":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]],"12":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]]},"F":{"5":[[18,61],[17,60],[14,36],[13,35],[10,15]],"6":[[18,61],[17,60],[14,42],[13,41],[10,17]],"7":[[18,61],[17,60],[14,42],[13,41],[10,23]],"8":[[18,71],[17,70],[14,46],[13,45],[10,25]],"9":[[18,71],[17,70],[14,52],[13,51],[10,28]],"10":[[20,79],[19,74],[18,69],[17,64],[16,59],[15,54],[14,49],[13,44],[12,39],[11,34],[10,28]],"11":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]],"12":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]]}}, res:{"M":{"5":[[20,87],[19,84],[18,81],[17,75],[16,69],[15,61],[14,52],[13,46],[12,39],[11,31],[10,23]],"6":[[20,95],[19,91],[18,86],[17,79],[16,72],[15,66],[14,58],[13,51],[12,43],[11,36],[10,28]],"7":[[20,97],[19,94],[18,91],[17,86],[16,80],[15,74],[14,66],[13,59],[12,51],[11,40],[10,32]],"8":[[20,102],[19,99],[18,96],[17,91],[16,86],[15,80],[14,71],[13,64],[12,55],[11,46],[10,37]],"9":[[20,107],[19,104],[18,101],[17,96],[16,91],[15,85],[14,76],[13,69],[12,61],[11,51],[10,41]],"10":[[20,121],[19,115],[18,106],[17,100],[16,93],[15,86],[14,79],[13,72],[12,65],[11,58],[10,51],[9,46],[8,40]],"11":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]],"12":[[20,121],[19,114],[18,107],[17,100],[16,93],[15,87],[14,82],[13,77],[12,72],[11,67],[10,61],[9,51],[8,40]]},"F":{"5":[[20,67],[19,64],[18,61],[17,54],[16,48],[15,42],[14,36],[13,32],[12,27],[11,22],[10,15]],"6":[[20,68],[19,65],[18,61],[17,56],[16,52],[15,47],[14,42],[13,37],[12,31],[11,24],[10,17]],"7":[[20,68],[19,65],[18,61],[17,56],[16,52],[15,47],[14,42],[13,37],[12,33],[11,28],[10,23]],"8":[[20,78],[19,75],[18,71],[17,66],[16,60],[15,53],[14,46],[13,40],[12,35],[11,30],[10,25]],"9":[[20,79],[19,74],[18,69],[17,64],[16,59],[15,54],[14,49],[13,44],[12,39],[11,34],[10,28]],"10":[[20,79],[19,74],[18,69],[17,64],[16,59],[15,54],[14,49],[13,44],[12,39],[11,34],[10,28]],"11":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]],"12":[[20,81],[19,76],[18,71],[17,66],[16,61],[15,56],[14,51],[13,47],[12,41],[11,37],[10,32]]}}};
+
+// 12' nado contínuo (3.º ciclo, folha do professor): <15 piscinas nível 2, 16–18 nível 3, 19–21 nível 4, 22 ou mais nível 5.
+// Guardado em nota 0–20 (19, 16, 12 e 7 dão os níveis 5, 4, 3 e 2); a última linha (0) apanha qualquer marca.
+MKT0.n12 = {M:{"9":[[19,22],[16,19],[12,16],[7,0]]}, F:{"9":[[19,22],[16,19],[12,16],[7,0]]}};
 /* ---------- Marcas: 2500 m, velocidade (40 m), salto em altura e 100 m estilos (natação) ---------- */
 // Cada aluno pode ter várias tentativas por período (v.mk[aid][k] = [valores]); conta a melhor ou a média (escolha do
 // professor). A nota sai das tabelas do professor (82a), por sexo e ano de escolaridade da turma: fica com a nota mais
@@ -8319,9 +8323,25 @@ const MK = {
   [ATL_RES]:{k:'res', nome:'2500 m', tipo:'t', menor:true, dec:0},
   [ATL_VEL]:{k:'vel', nome:'40 m', tipo:'s', menor:true, dec:2},
   [ATL_ALT]:{k:'alt', nome:'Altura', tipo:'cm', menor:false, dec:0, tec:.5},
-  'Natação':{k:'nat', nome:'100 m estilos', tipo:'t', menor:true, dec:0, tec:.5}
 };
+// Natação: no secundário, 100 m estilos (tempo); no 3.º ciclo, 12' de nado contínuo (n.º de piscinas). Escolhe pela
+// turma em cálculo (MK_T) ou, no ecrã, pela turma aberta.
+const MK_NAT = {k:'nat', nome:'100 m estilos', tipo:'t', menor:true, dec:0, tec:.5};
+const MK_N12 = {k:'n12', nome:"12' nado contínuo", tipo:'n', menor:false, dec:0, tec:.5};
+let MK_T = null;
+function mkCom(t, f) { const a = MK_T; MK_T = t; try { return f(); } finally { MK_T = a; } }
+function mkNat12(t) { t = t || MK_T || (typeof turma === 'function' ? turma() : null); const a = t && +(t.ano || guessAno(t.nome)); return a >= 7 && a <= 9; }
+Object.defineProperty(MK, 'Natação', {enumerable:true, get:() => mkNat12() ? MK_N12 : MK_NAT});
 const MKM = Object.keys(MK);
+// palavras da marca: «altura», «tempo» ou «piscinas»
+const mkPal = d => d.tipo === 'cm' ? 'altura' : d.tipo === 'n' ? 'piscinas' : 'tempo';
+const mkPals = d => d.tipo === 'cm' ? 'as alturas' : d.tipo === 'n' ? 'as piscinas' : 'os tempos';
+const mkUma = d => d.tipo === 'cm' ? 'uma altura' : d.tipo === 'n' ? 'as piscinas' : 'um tempo';
+const mkPh = d => d.tipo === 't' ? '+ tempo (12:35)' : d.tipo === 's' ? '+ tempo (6,85)' : d.tipo === 'n' ? '+ piscinas (18)' : '+ altura (135)';
+const mkCrono = d => d.tipo === 't' || d.tipo === 's';
+// provas que se cronometram (a natação do 3.º ciclo conta piscinas: não entra)
+const mkProvasCrono = () => [ATL_RES, ATL_VEL, 'Natação'].filter(m => mkCrono(MK[m]));
+const mkSemUn = s => s.replace(/ (s|cm|piscinas)$/, '');
 const MK_ABERTO = 3600;   // última linha aberta (qualquer tempo acima)
 const mkCfg = m => ((CFG && CFG.mk) || {})[MK[m].k] || {};
 const mkTab = m => mkCfg(m).deg || MKT0[MK[m].k];
@@ -8336,10 +8356,12 @@ const mkConta = m => mkCfg(m).conta || 'melhor';
 function mkFmt(m, x) { if (x == null || isNaN(x)) return ''; const t = MK[m].tipo;
   if (t === 't') { const s = Math.round(x); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   if (t === 's') return x.toFixed(2).replace('.', ',') + ' s';
+  if (t === 'n') return Math.round(x) + ' piscinas';
   return Math.round(x) + ' cm'; }
 // Lê o que o professor escreve: 12:35, 12.35 ou 13 (minutos) no 2500 m; 6,85 na velocidade; 135 ou 1,35 na altura.
 function mkLer(m, s) {
-  s = String(s ?? '').trim().toLowerCase().replace(/\s*(s|cm|m)$/, ''); if (!s) return null; const t = MK[m].tipo;
+  s = String(s ?? '').trim().toLowerCase().replace(/\s*(s|cm|m|piscinas?)$/, ''); if (!s) return null; const t = MK[m].tipo;
+  if (t === 'n') return /^\d{1,3}$/.test(s) && +s <= 200 ? +s : NaN;
   if (t === 't') { const x = s.replace(/[.,'’h ]+/g, ':').replace(/:+$/, ''), a = x.match(/^(\d{1,2}):(\d{1,2})$/);
     const v = a ? (+a[2] < 60 ? +a[1] * 60 + +a[2] : NaN) : /^\d{1,2}$/.test(x) ? +x * 60 : NaN; return v >= 60 && v <= 3600 ? v : NaN; }
   const n = parseNum(s); if (n == null) return NaN;
@@ -8371,27 +8393,40 @@ const mkAluno = (v, aid) => { const t = v && S.turmas[v.turmaId]; return t && (t
 // Na Corrida de Resistência e na de Velocidade, sem nível escolhido, a marca dá o nível.
 { const _lv = lvOf; lvOf = function (v, aid, m) {
   const r = _lv.apply(this, arguments); if (r || !MK[m] || MK[m].tec) return r;
-  const l = mkLista(v, aid, m); if (!l.length) return r;
-  const n = mkNota(m, mkValor(m, l), mkAluno(v, aid)); return n == null ? r : {l:mkNivel(n), auto:true, mk:true};
+  const t = v && S.turmas[v.turmaId], x = mkCom(t, () => mkMarcaNota(m, v, aid, mkAluno(v, aid), t));
+  return x ? {l:mkNivel(x.nm), auto:true, mk:true} : r;
 }; }
+// Vaivém do FITescola (percursos, no mesmo período) na Corrida de Resistência, pela tabela de resistência do professor.
+function vvNota(x, al) { if (x == null || x === '' || isNaN(+x)) return null; const sx = VVT0.res[al && al.sexo === 'F' ? 'F' : 'M'], ks = Object.keys(sx), a = mkAno(al);
+  const g = a == null ? '10' : ks.reduce((b, k) => Math.abs(+k - a) < Math.abs(+b - a) ? k : b, ks[0]), r = sx[g].slice().sort((p, q) => q[0] - p[0]);
+  const h = r.find(([, lim]) => +x >= lim); return h ? h[0] : Math.max(0, r[r.length - 1][0] - 1); }
+// Nota da marca de um aluno numa matéria: a das tentativas; na Corrida de Resistência, a média com a do vaivém (só
+// quando a matéria é dada no período). {l, val, n4 (das tentativas), vv, nvv (do vaivém), nm (a que conta)}
+function mkMarcaNota(m, v, aid, al, t) {
+  const l = mkLista(v, aid, m), val = l.length ? mkValor(m, l) : null, n4 = val == null ? null : mkNota(m, val, al);
+  let vv = null, nvv = null;
+  if (m === ATL_RES && (l.length || (t && matsOf(t, v.p).includes(m)))) { vv = (((v && v.fit) || {})[aid] || {}).vaivem; nvv = vvNota(vv, al); if (nvv == null) vv = null; }
+  const nm = n4 != null && nvv != null ? Math.round((n4 + nvv) / 2 * 10) / 10 : n4 != null ? n4 : nvv;
+  return nm == null ? null : {l, val, n4, vv, nvv, nm};
+}
 { const _c = calc; calc = function (t, p, al) {
   const r = _c.apply(this, arguments); if (!r.afOn) return r; const v = avalOf(t.id, p); let mud = false; r.mk = {};
-  MKM.forEach(m => { const l = mkLista(v, al.id, m); if (!l.length) return;
-    const val = mkValor(m, l), nm = mkNota(m, val, al); if (nm == null) return;
+  mkCom(t, () => MKM.forEach(m => { const x = mkMarcaNota(m, v, al.id, al, t); if (!x) return;
     const lv = r.lv[m], tec = MK[m].tec && lv in LVP ? LVP[lv] : null;
-    const n = tec != null ? Math.round((tec * MK[m].tec + nm * (1 - MK[m].tec)) * 10) / 10 : nm;
-    r.mk[m] = {val, nm, n, l, tec};
+    const n = tec != null ? Math.round((tec * MK[m].tec + x.nm * (1 - MK[m].tec)) * 10) / 10 : x.nm;
+    r.mk[m] = Object.assign(x, {n, tec});
     if (mnNota(mnOf(v, al.id, m)) != null) return;
-    r.notaM[m] = n; mud = true; });
+    r.notaM[m] = n; mud = true; }));
   return mud ? mnRefaz(r, al, p) : r;
 }; }
 // Marca do mesmo aluno no período anterior com marcas (para mostrar a evolução).
 function mkAntes(t, p, al, m) { for (let q = p - 1; q >= 1; q--) { const l = mkLista(avalOf(t.id, q), al.id, m); if (l.length) return {p:q, val:mkValor(m, l)}; } return null; }
 function mkDif(m, a, b) { const d = b - a, t = MK[m].tipo, melhor = MK[m].menor ? d < 0 : d > 0;
   if (!d) return {txt:'igual', melhor:null};
-  const abs = Math.abs(d), txt = t === 't' ? (abs >= 60 ? `${Math.floor(abs / 60)} min ${Math.round(abs % 60)} s` : `${Math.round(abs)} s`) : t === 's' ? abs.toFixed(2).replace('.', ',') + ' s' : Math.round(abs) + ' cm';
+  const abs = Math.abs(d), txt = t === 't' ? (abs >= 60 ? `${Math.floor(abs / 60)} min ${Math.round(abs % 60)} s` : `${Math.round(abs)} s`) : t === 's' ? abs.toFixed(2).replace('.', ',') + ' s' : t === 'n' ? Math.round(abs) + (Math.round(abs) === 1 ? ' piscina' : ' piscinas') : Math.round(abs) + ' cm';
   return {txt:(MK[m].menor ? (d < 0 ? 'menos ' : 'mais ') : (d > 0 ? 'mais ' : 'menos ')) + txt, melhor}; }
-function mkResumo(t, p, al, m) {
+function mkResumo(t, p, al, m) { return mkCom(t, () => mkResumo0(t, p, al, m)); }
+function mkResumo0(t, p, al, m) {
   const l = mkLista(avalOf(t.id, p), al.id, m); if (!l.length) return '';
   const val = mkValor(m, l), n = mkNota(m, val, al), a = mkAntes(t, p, al, m), d = a && mkDif(m, a.val, val);
   return `${MK[m].nome}: ${mkFmt(m, val)}${l.length > 1 ? ` (${mkConta(m) === 'media' ? 'média' : 'melhor'} de ${l.length})` : ''}${n != null ? ` · ${String(n).replace('.', ',')} valores` : ''}${d ? ` · ${d.txt} do que no ${perLabel(a.p, true)}` : ''}`;
@@ -8402,11 +8437,11 @@ let MKOPEN = false;
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('mk-cfg')) MKOPEN = e.target.open; }, true);
 let MKSX = 'M';
 function mkCfgHtml(m) {
-  const d = MK[m], tb = mkTab(m), cn = mkConta(m), un = d.tipo === 't' ? 'mm:ss' : d.tipo === 's' ? 's' : 'cm', sx = tb[MKSX] ? MKSX : 'M';
+  const d = MK[m], tb = mkTab(m), cn = mkConta(m), un = d.tipo === 't' ? 'mm:ss' : d.tipo === 's' ? 's' : d.tipo === 'n' ? 'piscinas' : 'cm', sx = tb[MKSX] ? MKSX : 'M';
   const gs = Object.keys(tb[sx] || {}).sort((a, b) => (+a || 0) - (+b || 0)), ns = [...new Set(gs.flatMap(g => tb[sx][g].map(x => x[0])))].sort((a, b) => b - a);
   const cel = (g, n) => { const x = (tb[sx][g] || []).find(y => y[0] === n), lab = `${sx === 'M' ? 'Rapazes' : 'Raparigas'}, ${g === 'todos' ? 'todos os anos' : g + '.º ano'}: pior marca que dá ${n} (${un})`;
     if (x && x[1] >= MK_ABERTO) return `<td class="muted small">acima</td>`;
-    return `<td><input type="text" inputmode="decimal" class="mk-ti" data-in="mk-tab" data-m="${esc(m)}" data-s="${sx}" data-g="${esc(g)}" data-n="${n}" value="${x ? esc(mkFmt(m, x[1]).replace(/ (s|cm)$/, '')) : ''}" aria-label="${esc(lab)}"></td>`; };
+    return `<td><input type="text" inputmode="decimal" class="mk-ti" data-in="mk-tab" data-m="${esc(m)}" data-s="${sx}" data-g="${esc(g)}" data-n="${n}" value="${x ? esc(mkSemUn(mkFmt(m, x[1]))) : ''}" aria-label="${esc(lab)}"></td>`; };
   return `<details class="mk-cfg card"${MKOPEN ? ' open' : ''}><summary>Tabela da marca (${esc(d.nome)}) e o que conta</summary>
     <p class="hint" style="margin:4px 0">Por sexo e ano de escolaridade: em cada nota, a pior marca que ainda a dá (${un}). O aluno fica com a nota mais alta que atingiu; abaixo da última linha, com a nota mais baixa menos 1. Apague uma célula para tirar essa nota.</p>
     <div class="seg mk-sx" role="group" aria-label="Tabela de">${[['M', 'Rapazes'], ['F', 'Raparigas']].map(([k, n]) => `<button data-a="mk-sx" data-m="${esc(m)}" data-v="${k}" class="${sx === k ? 'on' : ''}" aria-pressed="${sx === k}">${n}</button>`).join('')}</div>
@@ -8418,18 +8453,18 @@ function mkCfgHtml(m) {
 function mkTentHtml(m, v, aid, al) {
   const l = mkLista(v, aid, m), d = MK[m];
   return `<div class="mk-at">${l.map((x, i) => `<button class="chip mk-x" data-a="mk-del" data-m="${esc(m)}" data-aid="${esc(aid)}" data-i="${i}" aria-label="Apagar ${esc(mkFmt(m, x))}">${esc(mkFmt(m, x))} <span aria-hidden="true">×</span></button>`).join('')}
-    <input type="text" inputmode="decimal" class="mk-in" data-in="mk-add" data-m="${esc(m)}" data-aid="${esc(aid)}" placeholder="${d.tipo === 't' ? '+ tempo (12:35)' : d.tipo === 's' ? '+ tempo (6,85)' : '+ altura (135)'}" aria-label="Juntar ${d.tipo === 'cm' ? 'uma altura' : 'um tempo'} de ${esc(al ? al.nome : '')}"></div>`;
+    <input type="text" inputmode="decimal" class="mk-in" data-in="mk-add" data-m="${esc(m)}" data-aid="${esc(aid)}" placeholder="${mkPh(d)}" aria-label="Juntar ${mkUma(d)} de ${esc(al ? al.nome : '')}"></div>`;
 }
 { const _s = sheetNotasMat; sheetNotasMat = function () {
   _s.apply(this, arguments); const m = MN.m; if (!MK[m]) return;
   const t = turma(), v = avalOf(t.id, UI.p), b = $('#sheet .sh-b'); if (!b) return; const d = MK[m];
   const hint = b.querySelector('.hint');
-  if (hint) { hint.textContent = (d.tec ? `A nota é metade técnica (o nível das competências) e metade ${d.tipo === 'cm' ? 'altura' : 'tempo'}. ` : 'A nota sai da marca; o nível também, se não o escolher à mão. ') + `Junte ${d.tipo === 'cm' ? 'as alturas' : 'os tempos'} de cada aluno (pode ter várias tentativas). Uma nota escrita à mão manda sobre a da marca.`;
-    hint.insertAdjacentHTML('afterend', (d.tipo !== 'cm' ? `<button class="btn" data-a="pista" data-m="${esc(m)}">⏱ Cronómetro de pista</button>` : '') + mkCfgHtml(m)); }
+  if (hint) { hint.textContent = (d.tec ? `A nota é metade técnica (o nível das competências) e metade ${d.tipo === 'n' ? `marca (${d.nome}: n.º de piscinas)` : mkPal(d)}. ` : 'A nota sai da marca; o nível também, se não o escolher à mão. ') + (m === ATL_RES ? 'O vaivém do FITescola do mesmo período também conta: a marca é a média da nota das voltas com a do vaivém. ' : '') + `Junte ${mkPals(d)} de cada aluno (pode ter várias tentativas). Uma nota escrita à mão manda sobre a da marca.`;
+    hint.insertAdjacentHTML('afterend', (mkCrono(d) ? `<button class="btn" data-a="pista" data-m="${esc(m)}">⏱ Cronómetro de pista</button>` : '') + mkCfgHtml(m)); }
   b.querySelectorAll('.mn-r').forEach(row => { const inp = row.querySelector('[data-in="mn-n"]'); if (!inp) return;
     const aid = inp.dataset.aid, al = (t.alunos || []).find(a => a.id === aid), r = calc(t, UI.p, al), x = r.mk && r.mk[m];
     if (x) { inp.placeholder = String(x.n).replace('.', ','); const lv = row.querySelector('.mn-lv');
-      if (lv) lv.innerHTML = `<span class="tag">${esc(mkFmt(m, x.val))}</span> ${d.tec ? (x.tec != null ? `técn. ${x.tec} + ${d.tipo === 'cm' ? 'altura' : 'tempo'} ${String(x.nm).replace('.', ',')} = ` : `só ${d.tipo === 'cm' ? 'altura' : 'tempo'}: `) : ''}${String(x.n).replace('.', ',')} val.`; }
+      if (lv) lv.innerHTML = `${x.val != null ? `<span class="tag">${esc(mkFmt(m, x.val))}</span> ` : ''}${x.nvv != null ? `<span class="tag">vaivém ${esc(String(x.vv))}</span> ${x.n4 != null ? `(${String(x.n4).replace('.', ',')} + ${String(x.nvv).replace('.', ',')}) ÷ 2 = ` : ''}` : ''}${d.tec ? (x.tec != null ? `técn. ${x.tec} + ${mkPal(d)} ${String(x.nm).replace('.', ',')} = ` : `só ${mkPal(d)}: `) : ''}${String(x.n).replace('.', ',')} val.`; }
     const a = al && mkAntes(t, UI.p, al, m), df = a && x && mkDif(m, a.val, x.val);
     row.querySelector('.mn-f').insertAdjacentHTML('beforebegin', mkTentHtml(m, v, aid, al) + (a ? `<p class="small mk-ev ${df && df.melhor ? 'ok' : ''}">${perLabel(a.p, true)}: ${esc(mkFmt(m, a.val))}${df ? ` · ${esc(df.txt)}` : ''}</p>` : '')); });
 }; }
@@ -8439,15 +8474,15 @@ function mkEntrada(el) {
   const k = el.dataset && el.dataset.in; if (k !== 'mk-add' && k !== 'mk-tab' && k !== 'mk-g') return;
   const m = el.dataset.m || (k === 'mk-g' && SEL && (gCols(turma(), avalOf(turma().id, UI.p)).find(c => c.k === SEL.k) || {}).m); if (!MK[m]) return;
   const val = mkLer(m, el.value);
-  if (Number.isNaN(val)) { toast(MK[m].tipo === 't' ? 'Escreva o tempo em minutos e segundos, por exemplo 12:35.' : MK[m].tipo === 's' ? 'Escreva o tempo em segundos, por exemplo 6,85.' : 'Escreva a altura em centímetros, por exemplo 135.', 'bad'); return; }
+  if (Number.isNaN(val)) { toast(MK[m].tipo === 't' ? 'Escreva o tempo em minutos e segundos, por exemplo 12:35.' : MK[m].tipo === 's' ? 'Escreva o tempo em segundos, por exemplo 6,85.' : MK[m].tipo === 'n' ? 'Escreva o número de piscinas, por exemplo 18.' : 'Escreva a altura em centímetros, por exemplo 135.', 'bad'); return; }
   if (k === 'mk-tab') { const tb = clone(mkTab(m)), s = el.dataset.s, g = el.dataset.g, n = +el.dataset.n;
     const l = (tb[s][g] || []).filter(x => x[0] !== n); if (val != null) l.push([n, val]); l.sort((a, b) => b[0] - a[0]);
     if (!l.length) { toast('Cada ano precisa de pelo menos uma nota.', 'bad'); return; }
-    if (l.some((x, i) => i && (MK[m].menor ? x[1] < l[i - 1][1] : x[1] > l[i - 1][1]))) { toast(MK[m].menor ? 'Uma nota mais alta não pode pedir um tempo maior do que uma nota mais baixa.' : 'Uma nota mais alta não pode pedir uma altura menor do que uma nota mais baixa.', 'bad'); return; }
+    if (l.some((x, i) => i && (MK[m].menor ? x[1] < l[i - 1][1] : x[1] > l[i - 1][1]))) { toast(MK[m].menor ? 'Uma nota mais alta não pode pedir um tempo maior do que uma nota mais baixa.' : (MK[m].tipo === 'n' ? 'Uma nota mais alta não pode pedir menos piscinas do que uma nota mais baixa.' : 'Uma nota mais alta não pode pedir uma altura menor do que uma nota mais baixa.'), 'bad'); return; }
     tb[s][g] = l; CFG.mk = CFG.mk || {}; CFG.mk[MK[m].k] = Object.assign({}, CFG.mk[MK[m].k], {deg:tb}); delete CFG.mk[MK[m].k].tab; Store.save('cfg', CFG); setTimeout(() => { mkRefazFolha(); render(); }); toast('Tabela guardada.'); return; }
   if (val == null) return; const t = turma(), aid = k === 'mk-g' ? SEL.aid : el.dataset.aid; mkJuntar(t, aid, m, val);
   const al = (t.alunos || []).find(a => a.id === aid), r = calc(t, UI.p, al), x = r.mk && r.mk[m];
-  toast(`${mkFmt(m, val)} registado${x ? ` · conta ${mkFmt(m, x.val)}: ${String(x.n).replace('.', ',')} valores` : ''}.`);
+  toast(`${mkFmt(m, val)} ${MK[m].tipo === 'n' ? 'registadas' : 'registado'}${x ? ` · conta ${mkFmt(m, x.val)}: ${String(x.n).replace('.', ',')} valores` : ''}.`);
   el.value = '';
   if (k === 'mk-g') setTimeout(() => { gRefresh(); const i = $('#ged .mk-in'); if (i) i.focus(); });
   else setTimeout(() => { mkRefazFolha(); render(); const i = $(`#sheet [data-in="mk-add"][data-aid="${CSS.escape(aid)}"]`); if (i) i.focus(); });
@@ -8470,7 +8505,7 @@ Object.assign(A, {
 /* coluna da marca na grelha de Avaliar, logo a seguir à matéria */
 { const _gc = gCols; gCols = function (t, v) {
   const cols = _gc.apply(this, arguments), out = [];
-  cols.forEach(c => { out.push(c); if (c.k.startsWith('m:') && MK[c.m]) out.push({k:'mk:' + MK[c.m].k, g:'mat', type:'mk', m:c.m, label:MK[c.m].nome, title:c.m + ' · ' + MK[c.m].nome + (MK[c.m].tipo === 'cm' ? '' : ' (tempo)'), sub:true}); });
+  cols.forEach(c => { out.push(c); if (c.k.startsWith('m:') && MK[c.m]) out.push({k:'mk:' + MK[c.m].k, g:'mat', type:'mk', m:c.m, label:MK[c.m].nome, title:c.m + ' · ' + MK[c.m].nome + (mkCrono(MK[c.m]) ? ' (tempo)' : ''), sub:true}); });
   return out;
 }; }
 { const _gg = gGet; gGet = function (c, col, al) { if (col.type !== 'mk') return _gg.apply(this, arguments); const l = mkLista(c.v, al.id, col.m); return l.length ? l : null; }; }
@@ -8478,7 +8513,7 @@ Object.assign(A, {
   if (col.type !== 'mk' || gOff(col, al)) return _gs.apply(this, arguments);
   const l = mkLista(c.v, al.id, col.m); if (!l.length) return {txt:'', cls:''};
   const val = mkValor(col.m, l), n = mkNota(col.m, val, al);
-  return {txt:mkFmt(col.m, val).replace(/ (s|cm)$/, '') + (l.length > 1 ? '·' + l.length : ''), cls:n != null ? GLV[mkNivel(n)] : ''};
+  return {txt:mkSemUn(mkFmt(col.m, val)) + (l.length > 1 ? '·' + l.length : ''), cls:n != null ? GLV[mkNivel(n)] : ''};
 }; }
 { const _gset = gSet; gSet = function (c, col, al, val) {
   if (col.type !== 'mk') return _gset.apply(this, arguments);
@@ -8489,9 +8524,9 @@ Object.assign(A, {
   const t = turma(), c = gCtx(t), col = gCols(t, c.v).find(x => x.k === SEL.k), al = (t.alunos || []).find(x => x.id === SEL.aid), box = $('#ged .ged-num'); if (!col || !al || !box) return;
   const l = mkLista(c.v, al.id, col.m), r = gCalc(c, al), x = r.mk && r.mk[col.m], ref = mkRef(col.m, al), d = MK[col.m];
   box.outerHTML = `<div class="mk-g">${l.map((y, i) => `<button class="chip mk-x" data-a="mk-del" data-m="${esc(col.m)}" data-aid="${esc(al.id)}" data-i="${i}" aria-label="Apagar ${esc(mkFmt(col.m, y))}">${esc(mkFmt(col.m, y))} <span aria-hidden="true">×</span></button>`).join('')}
-    <input id="ged-num" type="text" inputmode="decimal" enterkeyhint="done" class="mk-in" data-in="mk-g" placeholder="${d.tipo === 't' ? '+ tempo (12:35)' : d.tipo === 's' ? '+ tempo (6,85)' : '+ altura (135)'}" aria-label="Juntar ${d.tipo === 'cm' ? 'uma altura' : 'um tempo'} de ${esc(al.nome)}">
-    <button class="btn primary" data-a="g-move" data-d="1">Seguinte ↓</button>${d.tipo !== 'cm' ? `<button class="btn" data-a="pista" data-m="${esc(col.m)}">⏱ Pista</button>` : ''}</div>
-    <p class="hint">${x ? `Conta ${esc(mkFmt(col.m, x.val))}: ${String(x.n).replace('.', ',')} valores. ` : ''}${ref ? (g => `${al.sexo === 'F' ? 'Raparigas' : 'Rapazes'}${g === 'todos' ? '' : `, ${esc(g)}.º ano`}: ${ref[0][0]} = ${esc(mkFmt(col.m, ref[0][1]))}, ${ref[ref.length - 1][0]} = ${ref[ref.length - 1][1] >= MK_ABERTO ? 'mais lento' : esc(mkFmt(col.m, ref[ref.length - 1][1]))}.`)(mkGrupo(col.m, al)) : ''}${!al.sexo ? ' Sem sexo: usa a tabela dos rapazes.' : ''}${mkAno(al) == null && mkGrupo(col.m, al) !== 'todos' ? ' A turma não tem ano: confirme-o em Turma.' : ''}</p>`;
+    <input id="ged-num" type="text" inputmode="decimal" enterkeyhint="done" class="mk-in" data-in="mk-g" placeholder="${mkPh(d)}" aria-label="Juntar ${mkUma(d)} de ${esc(al.nome)}">
+    <button class="btn primary" data-a="g-move" data-d="1">Seguinte ↓</button>${mkCrono(d) ? `<button class="btn" data-a="pista" data-m="${esc(col.m)}">⏱ Pista</button>` : ''}</div>
+    <p class="hint">${x ? `Conta ${esc(mkFmt(col.m, x.val))}: ${String(x.n).replace('.', ',')} valores. ` : ''}${ref ? (g => `${al.sexo === 'F' ? 'Raparigas' : 'Rapazes'}${g === 'todos' ? '' : `, ${esc(g)}.º ano`}: ${ref[0][0]} = ${esc(mkFmt(col.m, ref[0][1]))}, ${ref[ref.length - 1][0]} = ${ref[ref.length - 1][1] >= MK_ABERTO ? 'mais lento' : !d.menor && !ref[ref.length - 1][1] ? 'menos' : esc(mkFmt(col.m, ref[ref.length - 1][1]))}.`)(mkGrupo(col.m, al)) : ''}${!al.sexo ? ' Sem sexo: usa a tabela dos rapazes.' : ''}${mkAno(al) == null && mkGrupo(col.m, al) !== 'todos' ? ' A turma não tem ano: confirme-o em Turma.' : ''}</p>`;
   document.documentElement.style.setProperty('--ged-h', $('#ged').offsetHeight + 'px');
 }; }
 
@@ -8511,7 +8546,7 @@ function sheetPista() {
   clearInterval(PISTA.tm); if (PISTA.run) PISTA.tm = setInterval(() => { const e = $('#pista-t'); if (!e) { clearInterval(PISTA.tm); return; } e.textContent = pistaFmt(pistaT()); }, 100);
 }
 Object.assign(A, {
-  'pista': el => { const m = el.dataset.m || MN.m; if (!MK[m]) return; Object.assign(PISTA, {m, t0:0, run:false, fim:0, reg:[]}); if (!$('#sheet').hidden) closeSheet(); sheetPista(); },
+  'pista': el => { const m = el.dataset.m || MN.m; if (!MK[m] || !mkCrono(MK[m])) return; Object.assign(PISTA, {m, t0:0, run:false, fim:0, reg:[]}); if (!$('#sheet').hidden) closeSheet(); sheetPista(); },
   'pista-ir': () => { Object.assign(PISTA, {t0:performance.now(), run:true, fim:0, reg:[]}); sheetPista(); },
   'pista-parar': () => { PISTA.fim = pistaT(); PISTA.run = false; clearInterval(PISTA.tm); sheetPista(); },
   'pista-al': el => { if (!PISTA.run) { toast('Toque primeiro em Partida.'); return; } const aid = el.dataset.aid; if (PISTA.reg.some(x => x.aid === aid)) return;
@@ -8526,7 +8561,7 @@ Object.assign(A, {
 /* evolução: relatório individual e ficha do aluno */
 // relatório individual: a marca e a evolução (passo de relHtml, em 16)
 function relLinhasMarcas(h, t, p, al) {
-  MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (s) h = relMatLinha(h, m, s); });
+  mkCom(t, () => MKM.forEach(m => { const s = mkResumo(t, p, al, m); if (s) h = relMatLinha(h, m, s); }));
   return h;
 }
 // Junta uma linha à matéria m no relatório individual; se a matéria não tiver nível neste período, cria-a logo a seguir ao título das matérias.
@@ -8538,10 +8573,10 @@ function relMatLinha(h, m, s) {
 }
 { const _ve = vEvolucao; vEvolucao = function (t, al) {
   const h = _ve.apply(this, arguments), linhas = [];
-  MKM.forEach(m => { const ps = []; for (let p = 1; p <= CFG.nper; p++) { const l = mkLista(avalOf(t.id, p), al.id, m); if (l.length) ps.push([p, mkValor(m, l)]); }
+  mkCom(t, () => MKM.forEach(m => { const ps = []; for (let p = 1; p <= CFG.nper; p++) { const l = mkLista(avalOf(t.id, p), al.id, m); if (l.length) ps.push([p, mkValor(m, l)]); }
     if (!ps.length) return; const d = ps.length > 1 ? mkDif(m, ps[0][1], ps[ps.length - 1][1]) : null;
-    linhas.push(`<li><b>${esc(m)} (${esc(MK[m].nome)}):</b> ${ps.map(([p, x]) => `${esc(perLabel(p, true))} ${esc(mkFmt(m, x))}`).join(' → ')}${d ? ` <span class="${d.melhor ? 'mk-up' : 'muted'}">(${esc(d.txt)})</span>` : ''}</li>`); });
-  return linhas.length ? h + `<div class="card"><b>Marcas do atletismo</b><ul class="mk-evl">${linhas.join('')}</ul></div>` : h;
+    linhas.push(`<li><b>${esc(m)} (${esc(MK[m].nome)}):</b> ${ps.map(([p, x]) => `${esc(perLabel(p, true))} ${esc(mkFmt(m, x))}`).join(' → ')}${d ? ` <span class="${d.melhor ? 'mk-up' : 'muted'}">(${esc(d.txt)})</span>` : ''}</li>`); }));
+  return linhas.length ? h + `<div class="card"><b>Marcas do atletismo e da natação</b><ul class="mk-evl">${linhas.join('')}</ul></div>` : h;
 }; }
 /* ---------- Mais simples: o Início, a barra do Avaliar e as siglas ---------- */
 
@@ -9266,7 +9301,7 @@ const crFmt = s => MK[CR.m].tipo === 't' ? `${Math.floor(s / 60)}:${String(Math.
 const crModoHtml = k => `<div class="seg block cr-modo" role="group" aria-label="Modo do cronómetro">${[['cr-open', 'juntos', 'Todos juntos'], ['tool-cron', 'um', 'Um a um (FITescola)']].map(([a, m, n]) => `<button data-a="${a}" class="${k === m ? 'on' : ''}" aria-pressed="${k === m}">${n}</button>`).join('')}</div>`;
 function crHtml() {
   const als = crAlunos(), n = Object.keys(CR.reg).length;
-  return `${crModoHtml('juntos')}<div class="cr"><div class="seg block" role="group" aria-label="Prova">${[ATL_RES, ATL_VEL, 'Natação'].map(m => `<button data-a="cr-m" data-m="${esc(m)}" class="${CR.m === m ? 'on' : ''}" aria-pressed="${CR.m === m}">${esc(MK[m].nome)}</button>`).join('')}</div>
+  return `${crModoHtml('juntos')}<div class="cr"><div class="seg block" role="group" aria-label="Prova">${mkProvasCrono().map(m => `<button data-a="cr-m" data-m="${esc(m)}" class="${CR.m === m ? 'on' : ''}" aria-pressed="${CR.m === m}">${esc(MK[m].nome)}</button>`).join('')}</div>
     <div class="cr-num num-t" id="cr-num" aria-live="off">${crFmt(crSeg())}</div>
     <div class="btn-row cr-ctl"><button class="btn primary big" data-a="cr-go">${CR.run ? 'Parar' : CR.parc ? 'Continuar' : 'Partida'}</button><button class="btn big" data-a="cr-zero">Nova partida</button></div>
     <p class="hint" style="margin:0">Toque no nome de cada aluno quando cortar a meta. Na velocidade, faça uma «Nova partida» para cada série. Faltosos de hoje não aparecem.</p>
@@ -9277,7 +9312,7 @@ function sheetCrono() { openSheet('Cronómetro', crHtml(), `<button class="btn" 
 function crTick() { clearInterval(CR.tm); if (!CR.run) return; CR.tm = setInterval(() => { const e = $('#cr-num'); if (!e) { clearInterval(CR.tm); return; } e.textContent = crFmt(crSeg()); }, 100); }
 const crRefaz = () => { if ($('#sheet .cr')) updSheet(crHtml(), $('#sheet .sh-f').innerHTML); };
 Object.assign(A, {
-  'cr-open': el => { if (!turma()) return; const m = el && el.dataset && el.dataset.m; if ([ATL_RES, ATL_VEL, 'Natação'].includes(m)) CR.m = m; if (typeof stopTool === 'function') stopTool(); CR.reg = {}; CR.run = false; CR.parc = 0; sheetCrono(); },
+  'cr-open': el => { if (!turma()) return; const m = el && el.dataset && el.dataset.m; if (mkProvasCrono().includes(m)) CR.m = m; else if (!mkProvasCrono().includes(CR.m)) CR.m = ATL_RES; if (typeof stopTool === 'function') stopTool(); CR.reg = {}; CR.run = false; CR.parc = 0; sheetCrono(); },
   'cr-m': el => { if (Object.keys(CR.reg).length && !armed(el, 'Muda a prova: tocar de novo')) return; CR.m = el.dataset.m; CR.reg = {}; crRefaz(); },
   'cr-go': () => { if (CR.run) { CR.parc = crSeg(); CR.run = false; } else { CR.t0 = performance.now() - CR.parc * 1000; CR.run = true; } crRefaz(); crTick(); },
   'cr-zero': () => { CR.run = false; CR.parc = 0; clearInterval(CR.tm); crRefaz(); },
@@ -9447,7 +9482,8 @@ function empMedia(t, n) { const xs = aulasOf(t.id).filter(a => a.refl && a.refl.
 function empHtml(t) { const e = empMedia(t); if (!e) return ''; return `<p class="small muted emp-m" style="margin:6px 0 0">Média ${e.n < 10 ? 'das ' + e.n : 'das últimas 10'} ${e.n === 1 ? 'aula' : 'aulas'}: ≈${e.m}% do tempo em atividade${e.m < 50 ? ' — menos de metade: menos filas e explicações mais curtas ajudam.' : '.'}</p>`; }
 
 /* 8. Marcas do atletismo ao longo do ano: nota de cada marca por período (0–20), com a linha do 10. */
-function mkEvolHtml(t, al) {
+function mkEvolHtml(t, al) { return mkCom(t, () => mkEvolHtml0(t, al)); }
+function mkEvolHtml0(t, al) {
   return MKM.map(m => { const ps = CFG.per.slice(0, CFG.nper).map((_, i) => { const l = mkLista(avalOf(t.id, i + 1), al.id, m); return l.length ? mkValor(m, l) : null; });
     if (ps.filter(x => x != null).length < 1) return '';
     const ser = [{name:MK[m].nome, color:'var(--v1)', vals:ps.map(x => x == null ? null : Math.max(0, Math.min(20, mkNota(m, x, al))))}];
@@ -9485,8 +9521,8 @@ function compTurmaLinhas(t, p, al) {
   const als = alunosOf(t), out = [], num = x => typeof x === 'number' ? x : (x != null && x !== '' && !isNaN(+x) ? +x : null);
   FIT.filter(f => !f.bool && !f.bi).forEach(f => { const vs = als.map(a => ({id:a.id, x:num(fitVal(t, p, a.id, f.k))})).filter(o => o.x != null), eu = vs.find(o => o.id === al.id);
     if (eu && vs.length >= 5) out.push({n:f.n, val:`${String(eu.x).replace('.', ',')}${f.u ? ' ' + f.u : ''}`, ab:vs.filter(o => o.id !== al.id && (f.dir < 0 ? o.x > eu.x : o.x < eu.x)).length, tot:vs.length - 1}); });
-  MKM.forEach(m => { const vs = als.map(a => { const l = mkLista(avalOf(t.id, p), a.id, m); return {id:a.id, x:l.length ? mkValor(m, l) : null}; }).filter(o => o.x != null), eu = vs.find(o => o.id === al.id);
-    if (eu && vs.length >= 5) out.push({n:MK[m].nome, val:mkFmt(m, eu.x), ab:vs.filter(o => o.id !== al.id && (MK[m].menor ? o.x > eu.x : o.x < eu.x)).length, tot:vs.length - 1}); });
+  mkCom(t, () => MKM.forEach(m => { const vs = als.map(a => { const l = mkLista(avalOf(t.id, p), a.id, m); return {id:a.id, x:l.length ? mkValor(m, l) : null}; }).filter(o => o.x != null), eu = vs.find(o => o.id === al.id);
+    if (eu && vs.length >= 5) out.push({n:MK[m].nome, val:mkFmt(m, eu.x), ab:vs.filter(o => o.id !== al.id && (MK[m].menor ? o.x > eu.x : o.x < eu.x)).length, tot:vs.length - 1}); }));
   return out;
 }
 function compTurmaHtml(t, p, al) {

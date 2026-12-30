@@ -29,8 +29,8 @@ function compTurmaLinhas(t, p, al) {
   const als = alunosOf(t), out = [], num = x => typeof x === 'number' ? x : (x != null && x !== '' && !isNaN(+x) ? +x : null);
   FIT.filter(f => !f.bool && !f.bi).forEach(f => { const vs = als.map(a => ({id:a.id, x:num(fitVal(t, p, a.id, f.k))})).filter(o => o.x != null), eu = vs.find(o => o.id === al.id);
     if (eu && vs.length >= 5) out.push({n:f.n, val:`${String(eu.x).replace('.', ',')}${f.u ? ' ' + f.u : ''}`, ab:vs.filter(o => o.id !== al.id && (f.dir < 0 ? o.x > eu.x : o.x < eu.x)).length, tot:vs.length - 1}); });
-  MKM.forEach(m => { const vs = als.map(a => { const l = mkLista(avalOf(t.id, p), a.id, m); return {id:a.id, x:l.length ? mkValor(m, l) : null}; }).filter(o => o.x != null), eu = vs.find(o => o.id === al.id);
-    if (eu && vs.length >= 5) out.push({n:MK[m].nome, val:mkFmt(m, eu.x), ab:vs.filter(o => o.id !== al.id && (MK[m].menor ? o.x > eu.x : o.x < eu.x)).length, tot:vs.length - 1}); });
+  mkCom(t, () => MKM.forEach(m => { const vs = als.map(a => { const l = mkLista(avalOf(t.id, p), a.id, m); return {id:a.id, x:l.length ? mkValor(m, l) : null}; }).filter(o => o.x != null), eu = vs.find(o => o.id === al.id);
+    if (eu && vs.length >= 5) out.push({n:MK[m].nome, val:mkFmt(m, eu.x), ab:vs.filter(o => o.id !== al.id && (MK[m].menor ? o.x > eu.x : o.x < eu.x)).length, tot:vs.length - 1}); }));
   return out;
 }
 function compTurmaHtml(t, p, al) {

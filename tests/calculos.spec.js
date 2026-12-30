@@ -112,6 +112,25 @@ test('marcas: tabela do professor por sexo e ano, nota mais alta atingida, e ní
   expect(v).toEqual([20, 19, 20, 20, 19, true]);
 });
 
+test('natação no 3.º ciclo: 12 minutos de nado contínuo em piscinas, níveis 2 a 5; no secundário, 100 m estilos', async ({page}) => {
+  const r = await page.evaluate(() => { T.ano = 9; const d = MK['Natação'], v = V(1); v.materias = ['Natação']; v.mk = {a1:{n12:[20]}};
+    const o = {k:d.k, tipo:d.tipo, lido:mkLer('Natação', '18'), mau:Number.isNaN(mkLer('Natação', '12:30')), fmt:mkFmt('Natação', 18),
+      notas:[0, 15, 16, 18, 19, 21, 22, 30].map(x => mkNota('Natação', x, AL)), niv:[7, 12, 16, 19].map(x => nivel(T, x)),
+      nm:calc(T, 1, AL).mk['Natação'].nm, crono:mkProvasCrono().includes('Natação')};
+    T.ano = 11; o.sec = MK['Natação'].k; o.cronoSec = mkProvasCrono().includes('Natação'); return o; });
+  expect(r).toEqual({k:'n12', tipo:'n', lido:18, mau:true, fmt:'18 piscinas', notas:[7, 7, 12, 12, 16, 16, 19, 19], niv:[2, 3, 4, 5], nm:16, crono:false, sec:'nat', cronoSec:true});
+});
+
+test('corrida de resistência: o vaivém do mesmo período conta, em média com as voltas, só se a matéria for dada', async ({page}) => {
+  const r = await page.evaluate(() => { T.ano = 9; const v = V(1); v.fit = {a1:{vaivem:50}};
+    const sem = calc(T, 1, AL).mk[ATL_RES] || null;
+    v.materias = [ATL_RES]; const so = calc(T, 1, AL).mk[ATL_RES];
+    v.mk = {a1:{res:[666]}}; const ambos = calc(T, 1, AL).mk[ATL_RES];
+    return {sem, so:[so.nvv, so.nm], ambos:[ambos.n4, ambos.nvv, ambos.nm], nota:calc(T, 1, AL).notaM[ATL_RES], vv:[vvNota(79, AL), vvNota(78, AL), vvNota(10, AL)]}; });
+  // raparigas do 9.º: 79 percursos = 20, 74–78 = 19, abaixo de 28 = 9; 4 voltas em 11:06 = 20
+  expect(r).toEqual({sem:null, so:[14, 14], ambos:[20, 14, 17], nota:17, vv:[20, 19, 9]});
+});
+
 test('dados protegidos: registos estragados de parte; atualização que falha deixa os dados como estavam', async ({page}) => {
   const r = await page.evaluate(() => {
     const D = {cfg:{geral:{schema:SCHEMA}}, turmas:{t1:{id:'t1', alunos:[{id:'x'}, null, {nome:'sem id'}]}, mau:'texto', t2:{id:'t2'}},

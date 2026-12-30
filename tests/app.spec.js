@@ -1527,7 +1527,7 @@ test('notas: percentagens de cada critério editáveis e nota de cada matéria a
   // aluno com todos os domínios avaliados
   const ctx = await page.evaluate(() => { const t = turma(), als = alunosOf(t); const al = als.find(a => calc(t, UI.p, a).FIN != null); return al ? {aid:al.id} : null; });
   expect(ctx).not.toBeNull();
-  const r0 = await page.evaluate(aid => { const t = turma(), al = alunosOf(t).find(a => a.id === aid); const r = calc(t, UI.p, al); return {AF:r.AF, APF:r.APF, CON:r.CON, AV:r.AV, FIN:r.FIN, lv:r.lv}; }, ctx.aid);
+  const r0 = await page.evaluate(aid => { const t = turma(), al = alunosOf(t).find(a => a.id === aid); const r = calc(t, UI.p, al); return {AF:r.AF, APF:r.APF, CON:r.CON, AV:r.AV, FIN:r.FIN, lv:r.lv, notaM:r.notaM}; }, ctx.aid);
   // 1. percentagens: Definições › A minha escola › Escola › Regras de cálculo
   await page.evaluate(() => { UI.tab = 'defs'; UI.dsec = 'escola'; render(); });
   const inp = d => page.locator(`[data-in="pd-reg"][data-r="Normal"][data-k="${d}"]`);
@@ -1560,7 +1560,8 @@ test('notas: percentagens de cada critério editáveis e nota de cada matéria a
   await page.locator(`#sheet [data-in="mn-c"][data-aid="${ctx.aid}"]`).press('Tab');
   const r2 = await page.evaluate(({aid, m}) => { const t = turma(), al = alunosOf(t).find(a => a.id === aid), r = calc(t, UI.p, al); return {AF:r.AF, nota:r.notaM[m], mn:avalOf(t.id, UI.p).mn[aid][m]}; }, {aid:ctx.aid, m});
   expect(r2.nota).toBe(20); expect(r2.mn).toEqual({n:20, c:'Excelente atitude no jogo'});
-  const ns = Object.entries(r0.lv).map(([k, l]) => k === m ? 20 : ({NI:4, PI:8, I:11, PE:13, E:15, PA:17, A:19})[l]);
+  // as outras matérias ficam com a nota que tinham (do nível ou da marca: voltas, vaivém)
+  const ns = Object.entries(r0.notaM).map(([k, x]) => k === m ? 20 : x);
   expect(r2.AF).toBeCloseTo(ns.reduce((s, x) => s + x, 0) / ns.length, 5);
   // no relatório individual
   const rel = await page.evaluate(aid => { const t = turma(); return relHtml(t, UI.p, alunosOf(t).find(a => a.id === aid)); }, ctx.aid);
@@ -1600,7 +1601,9 @@ test('trampolins só com minitrampolim e reuther; atletismo em três matérias',
 test('marcas do atletismo: tentativas, tabela do professor por ano, nível, salto em altura, grelha, pista e evolução', async ({ page }) => {
   await demo(page);
   const al = await page.evaluate(() => { const t = turma(), v = avalOf(t.id, UI.p); v.materias = [...new Set([...(v.materias || []), 'Corrida de Resistência', 'Corrida de Velocidade', 'Salto em Altura'])]; touchAval(v);
-    const a = alunosOf(t).find(x => x.sexo === 'M' && (REG[regAt(x)] || REG.Normal).af > 0); a.i31 = 15; t.ano = 10; Store.save('turmas', t); return {id:a.id, nome:a.nome}; });
+    const a = alunosOf(t).find(x => x.sexo === 'M' && (REG[regAt(x)] || REG.Normal).af > 0); a.i31 = 15; t.ano = 10; Store.save('turmas', t);
+    if (v.fit && v.fit[a.id]) { delete v.fit[a.id].vaivem; touchAval(v); }   // aqui só as voltas (o vaivém tem teste próprio)
+    return {id:a.id, nome:a.nome}; });
   // leitura e tabela do professor
   expect(await page.evaluate(() => [mkLer(ATL_RES, '12:35'), mkLer(ATL_RES, '13'), mkLer(ATL_VEL, '6,85'), mkLer(ATL_ALT, '1,35'), mkLer(ATL_ALT, '135'), Number.isNaN(mkLer(ATL_ALT, 'x')),
     mkTab(ATL_RES).M.todos[0], mkTab(ATL_ALT).M['10'][0]])).toEqual([755, 780, 6.85, 135, 135, true, [20, 562], [20, 155]]);
