@@ -88,7 +88,7 @@ odRecuperar = async function () {
     if (!d || d.app !== 'Caderno EF') throw new Error('ficheiro'); const n = syncMerge(d); render(); toast(n ? `Recuperado do OneDrive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Este aparelho já tinha tudo o que está no OneDrive.'); }
   catch (e) { if (!e || e.message !== 'cancelado') toast(OD.a ? 'Ligação expirada: volte a ligar o OneDrive.' : 'Não foi possível ler a cópia do OneDrive.', 'bad'); }
 };
-A['sync-env'] = async () => { try { saveFile('caderno-ef-sincronizar-' + today() + '.json', new Blob([await copiaCifrar(JSON.stringify(syncData()))], {type:'application/json'})); syncAgora(); render(); } catch (e) {} };
+A['sync-env'] = async () => { try { saveFile(syncNome(), new Blob([await copiaCifrar(JSON.stringify(syncData()))], {type:'application/json'})); syncAgora(); render(); } catch (e) {} };
 A.backup = async () => { Store.flush(); try { const data = {app:'Caderno EF', versao:1, exportado:new Date().toISOString(), cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval, fotos:S.fotos, docs:S.docs, hist:S.hist};
   const txt = await copiaCifrar(JSON.stringify(data, null, 1)); saveFile('caderno-ef-copia-' + today() + '.json', new Blob([txt], {type:'application/json'})); try { localStorage.setItem('ef:lastBackup', today()); } catch (e) {}
   const ok = await copiaVerificar(txt); setTimeout(() => toast(ok || 'Atenção: a cópia não passou na verificação. Faça outra.', ok ? '' : 'bad'), 600); } catch (e) {} };
