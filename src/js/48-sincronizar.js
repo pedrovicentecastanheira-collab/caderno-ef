@@ -7,11 +7,26 @@
 const SYNC = {h:null, ok:false, t:null, quando:null};
 let syncData = () => { Store.flush(); return {app:'Caderno EF', versao:1, sync:true, exportado:new Date().toISOString(), cfg:S.cfg, turmas:S.turmas, aulas:S.aulas, aval:S.aval, fotos:S.fotos, docs:S.docs, hist:S.hist}; };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-// Junta uma cópia: em cada turma, aula, avaliação, fotografia, documento e definições fica a versão mais recente.
+// Junta duas versões do mesmo registo sem perder o que só uma delas tem: nos valores que as duas têm, fica o da mais
+// recente; nas listas de alunos (objetos com id), junta aluno a aluno.
+const ehObj = x => x && typeof x === 'object' && !Array.isArray(x);
+function juntarFundo(novo, velho) {
+  if (ehObj(novo) && ehObj(velho)) { const out = clone(velho); Object.keys(novo).forEach(k => { out[k] = k in velho ? juntarFundo(novo[k], velho[k]) : clone(novo[k]); }); return out; }
+  if (Array.isArray(novo) && Array.isArray(velho) && novo.length && velho.length && novo.concat(velho).every(x => ehObj(x) && x.id != null)) {
+    const ids = new Set(novo.map(x => x.id)); return novo.map(x => { const y = velho.find(z => z.id === x.id); return y ? juntarFundo(x, y) : clone(x); }).concat(clone(velho.filter(x => !ids.has(x.id)))); }
+  return clone(novo);
+}
+// Junta uma cópia sem o registo campo a campo (cópias de segurança, versões antigas, conta Claude): turmas, aulas e
+// avaliações juntam-se valor a valor (o que só existe de um lado nunca se perde); fotografias, documentos e histórico,
+// fica a versão mais recente.
 function syncMerge(d) {
   migrate(d); let n = 0;
   for (const k of ['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist']) Object.values(d[k] || {}).forEach(o => { if (!o || !o.id) return; const cur = S[k][o.id];
-    if (!cur || (o._u || 0) > (cur._u || 0)) { S[k][o.id] = o; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o, true); n++; } });
+    let novo = null;
+    if (!cur) novo = o;
+    else if (['turmas', 'aulas', 'aval'].includes(k)) { const rec = (o._u || 0) > (cur._u || 0), j = rec ? juntarFundo(o, cur) : juntarFundo(cur, o); j._u = Math.max(o._u || 0, cur._u || 0); if (JSON.stringify(j) !== JSON.stringify(cur)) novo = j; }
+    else if ((o._u || 0) > (cur._u || 0)) novo = o;
+    if (novo) { S[k][o.id] = novo; if (k === 'aval') SHADOW[novo.id] = clone(novo); Store.save(k, novo, true); n++; } });
   const g = d.cfg && d.cfg.geral; if (g && (g._u || 0) > (CFG._u || 0)) { S.cfg.geral = g; CFG = g; CFG.fit = Object.assign(clone(FITREF), CFG.fit || {}); while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''}); Store.save('cfg', CFG, true); n++; }
   if (!S.turmas[UI.turma]) UI.turma = Object.keys(S.turmas)[0] || null;
   return n;

@@ -74,6 +74,12 @@ function fsMerge(d) {
           if (lt > seen && rt > seen && lt) FS.conf.push({p, ficou:rv, outro:lv, de:rdev, t:now});   // mudou nos dois: fica o mais recente
           setPath(L, parts, rv === undefined ? undefined : clone(rv)); FS.meta[p] = rt; mudou.add(k + '\u0000' + R.id);
         });
+        // valores que o outro aparelho tem e este não, sem hora em nenhum dos lados (gravados antes deste registo campo
+        // a campo existir, ou há mais de 180 dias): entram, para nunca se perderem (os apagados aqui têm hora e ficam apagados)
+        if (!FS.tomb[key]) Object.keys(folhas(R, '', {})).forEach(lp => { const p = key + FS_SEP + lp; if (p in rmeta || FS.meta[p]) return;
+          const parts = lp.split(FS_SEP); if (getPath(L, parts) !== undefined) return;
+          for (let i = 1, o = L; i < parts.length; i++) { o = o == null ? undefined : o[parts[i - 1]]; if (o !== undefined && !isObj(o)) return; }
+          const rv = getPath(R, parts); if (rv === undefined) return; setPath(L, parts, clone(rv)); mudou.add(k + '\u0000' + R.id); });
         // conflito ao contrário: o valor daqui é mais recente, mas o outro aparelho também o tinha alterado
         (porReg[key] || []).forEach(p => { const rt = rmeta[p], lt = FS.meta[p] || 0; if (lt > rt && rt > seen && lt > seen) { const parts = p.split(FS_SEP).slice(2), rv = getPath(R, parts), lv = getPath(L, parts);
           if (JSON.stringify(rv) !== JSON.stringify(lv) && !FS.conf.some(c => c.p === p && c.t === now)) FS.conf.push({p, ficou:lv, outro:rv, de:rdev, t:now}); } });
