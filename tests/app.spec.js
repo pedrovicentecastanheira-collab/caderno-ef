@@ -456,6 +456,21 @@ test('sincronizar: depois de receber mostra o que veio, avisa das turmas em dupl
   expect(await page.evaluate(() => /caderno-ef-sincronizar-\d{4}-\d{2}-\d{2}-\d{2}h\d{2}\.json/.test(syncNome()))).toBe(true);
 });
 
+test('sincronizar: testes que este aparelho tem como apagados podem ser trazidos do ficheiro', async ({page}) => {
+  await demo(page);
+  await page.waitForFunction(() => typeof FS !== 'undefined' && FS.on);
+  const ids = await page.evaluate(async () => { const t = turma(), v = avalOf(t.id, UI.p), als = alunosOf(t).slice(0, 3);
+    v.fit = v.fit || {}; als.forEach((a, i) => { v.fit[a.id] = {vaivem:40 + i, abd:20 + i}; }); touchAval(v);
+    const d = JSON.parse(JSON.stringify(syncData())); d.dev = 'outro'; d.at = Date.now();
+    await new Promise(r => setTimeout(r, 20)); als.forEach(a => { delete v.fit[a.id]; }); touchAval(v);   // apagados aqui depois (hora mais recente)
+    await syncReceber({text:async () => JSON.stringify(d)}); return {t:t.id, als:als.map(a => a.id)}; });
+  await expect(page.locator('#sheet')).toContainText('Há testes no ficheiro que não ficaram neste aparelho');
+  expect(await page.evaluate(({t, als}) => als.map(a => (avalOf(t, UI.p).fit[a] || {}).vaivem), ids)).toEqual([undefined, undefined, undefined]);
+  await page.click('#sheet [data-a="sync-falta"]');
+  expect(await page.evaluate(({t, als}) => als.map(a => (avalOf(t, UI.p).fit[a] || {}).vaivem), ids)).toEqual([40, 41, 42]);
+  await expect(page.locator('#sheet')).not.toContainText('Há testes no ficheiro que não ficaram neste aparelho');
+});
+
 test('sincronizar: receber junta a versão mais recente de cada registo', async ({page}) => {
   await demo(page);
   const res = await page.evaluate(() => {
