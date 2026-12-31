@@ -44,7 +44,7 @@ const syncFitAlunos = v => Object.values((v && v.fit) || {}).filter(o => o && ty
 // Depois de receber: de quando é o ficheiro, o que trouxe por turma (testes de aptidão física incluídos) e as turmas
 // com o mesmo nome que ficaram em duplicado (criadas ou importadas à parte em cada aparelho), com a opção de as juntar.
 function syncResumo(d, n, antes) {
-  SYNC.ult = d; let falta = false;
+  SYNC.ult = d; let falta = false; const nFalta = syncTrazerFalta(d, true);
   const quando = d.exportado ? new Date(d.exportado) : null, horas = quando ? (Date.now() - quando) / 36e5 : null;
   const linhas = Object.values(d.turmas || {}).filter(t => t && t.id && S.turmas[t.id]).map(t => {
     const vs = Object.values(d.aval || {}).filter(v => v && v.turmaId === t.id), fitF = vs.reduce((s, v) => s + syncFitAlunos(v), 0);
@@ -55,17 +55,18 @@ function syncResumo(d, n, antes) {
     ${horas != null && horas > 12 ? `<div class="note warn">Este ficheiro tem mais de ${horas >= 48 ? Math.floor(horas / 24) + ' dias' : Math.floor(horas) + ' horas'}. Se enviou outro mais recente, escolha esse (o nome tem a data e a hora).</div>` : ''}
     ${dups.map(([t, o]) => `<div class="note warn"><b>Ficou com duas turmas «${esc(o.nome)}».</b> Foram criadas ou importadas à parte em cada aparelho, por isso o caderno trata-as como turmas diferentes e os dados de uma não aparecem na outra.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-juntar" data-de="${esc(t.id)}" data-para="${esc(o.id)}">Juntar numa só</button></div></div>`).join('')}
     ${linhas.length ? `<div class="tbl-wrap"><table class="pd-t"><thead><tr><th scope="col" class="l">Turma</th><th scope="col">Alunos com testes de aptidão física no ficheiro</th><th scope="col">Neste aparelho agora</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>` : ''}
-    ${falta ? `<div class="note warn"><b>Há testes no ficheiro que não ficaram neste aparelho.</b> Este aparelho tem registado que os apagou depois (pode ter sido uma sincronização antiga com erro). Se os quer aqui, traga-os: o que já existe neste aparelho não muda.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-falta">Trazer do ficheiro o que falta aqui</button></div></div>` : ''}
+    ${nFalta ? `<div class="note warn"><b>${falta ? 'Há testes no ficheiro que não ficaram neste aparelho.' : `Há dados no ficheiro que não ficaram neste aparelho (${nFalta} ${nFalta === 1 ? 'registo' : 'registos'}: níveis, aulas, testes…).`}</b> Este aparelho tem registado que os apagou depois (pode ter sido uma sincronização antiga com erro). Se os quer aqui, traga-os: o que já existe neste aparelho não muda.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-falta">Trazer do ficheiro o que falta aqui</button></div></div>` : ''}
     <p class="hint">Se um número estiver a 0 no ficheiro, os testes não vinham nele: no outro aparelho, envie de novo e escolha aqui esse ficheiro.</p>`;
   openSheet('Recebido de outro aparelho', body, '<button class="btn primary" data-a="sh-close">Concluído</button>');
 }
 // Traz do ficheiro recebido tudo o que falta neste aparelho (turmas, aulas e avaliações), mesmo que aqui esteja
 // registado como apagado; o que já existe aqui fica como está. Fica com a hora de agora, para seguir para os outros aparelhos.
-function syncTrazerFalta(d) {
+function syncTrazerFalta(d, soContar) {
   let n = 0; const now = Date.now();
   ['turmas', 'aulas', 'aval'].forEach(k => Object.values((d && d[k]) || {}).forEach(R => { if (!R || !R.id) return; const L = S[k][R.id];
-    if (!L) { if (k === 'turmas' || (R.turmaId && S.turmas[R.turmaId])) { const o = clone(R); o._u = now; S[k][o.id] = o; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o); n++; } return; }
+    if (!L) { if (k === 'turmas' || (R.turmaId && S.turmas[R.turmaId])) { if (soContar) { n++; return; } const o = clone(R); o._u = now; S[k][o.id] = o; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o); n++; } return; }
     const j = juntarFundo(L, R); j._u = L._u || 0; if (JSON.stringify(j) === JSON.stringify(L)) return;
+    if (soContar) { n++; return; }
     j._u = Math.max(L._u || 0, now); S[k][R.id] = j; if (k === 'aval') SHADOW[j.id] = clone(j); Store.save(k, j); n++; }));
   return n;
 }

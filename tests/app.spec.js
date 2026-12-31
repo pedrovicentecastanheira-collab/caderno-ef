@@ -471,6 +471,18 @@ test('sincronizar: testes que este aparelho tem como apagados podem ser trazidos
   await expect(page.locator('#sheet')).not.toContainText('Há testes no ficheiro que não ficaram neste aparelho');
 });
 
+test('sincronizar: níveis de outro período que este aparelho tem como apagados também podem ser trazidos', async ({page}) => {
+  await demo(page);
+  await page.waitForFunction(() => typeof FS !== 'undefined' && FS.on);
+  const ids = await page.evaluate(async () => { const t = turma(), v = avalOf(t.id, 1), al = alunosOf(t)[0]; v.af = v.af || {}; v.af[al.id] = Object.assign({}, v.af[al.id], {'Andebol':'E'}); touchAval(v);
+    const d = JSON.parse(JSON.stringify(syncData())); d.dev = 'outro'; d.at = Date.now();
+    await new Promise(r => setTimeout(r, 20)); delete v.af[al.id]['Andebol']; touchAval(v);
+    await syncReceber({text:async () => JSON.stringify(d)}); return {t:t.id, al:al.id}; });
+  await expect(page.locator('#sheet')).toContainText('Há dados no ficheiro que não ficaram neste aparelho');
+  await page.click('#sheet [data-a="sync-falta"]');
+  expect(await page.evaluate(({t, al}) => avalOf(t, 1).af[al]['Andebol'], ids)).toBe('E');
+});
+
 test('sincronizar: receber junta a versão mais recente de cada registo', async ({page}) => {
   await demo(page);
   const res = await page.evaluate(() => {
