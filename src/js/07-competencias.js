@@ -243,7 +243,7 @@ function gToolbar(doms) {
   const n = (doms ? Object.keys(GN).filter(g => UI.hide[g]).length : 0) + (UI.todo ? 1 : 0) + (UI.sort ? 1 : 0);
   return `<div class="gtool">
     <button class="btn gt-vista" data-a="g-vistas" aria-haspopup="dialog" title="Mudar de vista">${GICO[v[0]] || ''}<span>${esc(v[1])}</span><span class="gt-v" aria-hidden="true">▾</span></button>
-    <span class="sp"></span><button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e comentar"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
+    <span class="sp"></span><button class="btn gt-f" data-a="mn-open" title="Ajustar a nota de cada matéria e da aptidão física"><span>Notas</span></button><button class="btn gt-f" data-a="g-obs" title="Registar evidências por competência"><span>Observar</span></button>${UNDO ? `<button class="icon-btn" data-a="g-undo" title="Desfazer${UNDOS.length > 1 ? ' (' + UNDOS.length + ')' : ''}" aria-label="Desfazer">${GICO.undo}</button>` : ''}
     <button class="btn gt-f gt-op${n ? ' on' : ''}" data-a="g-opcoes" data-d="${doms ? 1 : 0}" aria-haspopup="dialog">${GICO.filtro}<span class="gt-tx">Opções</span>${n ? `<b class="gt-n" aria-label="${n} ${n === 1 ? 'opção ativa' : 'opções ativas'}">${n}</b>` : ''}</button><button class="icon-btn gt-sig" data-a="siglas" aria-label="O que querem dizer as siglas" title="O que querem dizer as siglas">?</button></div>`;
 }
 function sheetFiltros() {

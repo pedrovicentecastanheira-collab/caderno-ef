@@ -16,7 +16,7 @@ function sheetOpcoesGrelha(doms) {
   const body = `${doms ? `<div class="lbl">Ver na grelha</div><div class="list op-dom">${Object.keys(GN).map(g => `<button class="li${UI.hide[g] ? '' : ' on'}" data-a="g-grp" data-g="${g}" aria-pressed="${!UI.hide[g]}"><span class="op-ck" aria-hidden="true">${UI.hide[g] ? '' : '✓'}</span><span class="who"><b>${esc(GN[g] === 'FITescola' ? 'Aptidão física (FITescola)' : GN[g])}</b></span></button>`).join('')}</div>` : ''}
     <div class="list op-mais">
       <button class="li" data-a="g-filtros"><span class="who"><b>Filtros e ordem${nf ? ' · ' + nf : ''}</b><span class="meta">Só os alunos com avaliações em falta; ordenar por uma coluna.</span></span></button>
-      <button class="li" data-a="mn-open"><span class="who"><b>Notas das matérias</b><span class="meta">Ajustar a nota de cada matéria e comentar.</span></span></button>
+      <button class="li" data-a="mn-open"><span class="who"><b>Notas das matérias</b><span class="meta">Ajustar a nota de cada matéria e da aptidão física.</span></span></button>
       <button class="li" data-a="siglas"><span class="who"><b>O que querem dizer as siglas</b><span class="meta">NI, PI, I, PE, E, PA, A e as outras abreviaturas.</span></span></button></div>`;
   if ($('#sheet').hidden || !$('#sheet .op-mais')) openSheet('Opções da grelha', body, `<button class="btn primary" data-a="sh-close">Feito</button>`); else updSheet(body, `<button class="btn primary" data-a="sh-close">Feito</button>`);
 }

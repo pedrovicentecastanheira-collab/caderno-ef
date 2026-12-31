@@ -152,6 +152,13 @@ test('grelha: a Corrida de Resistência mostra 4 voltas, vaivém e corta-mato, c
   expect(r).toEqual({ks:['m:' + 'Corrida de Resistência', 'mk:res', 'mk:vv', 'mk:cm'], txt:['11:06 (20)', '50 (14)', '10:00 (16)'], vv:[79], fit:undefined});
 });
 
+test('aptidão física ajustada à mão substitui a do FITescola na nota final e pode voltar atrás', async ({page}) => {
+  const r = await page.evaluate(() => { const v = V(1); v.fit = {a1:{vaivem:50}};
+    const antes = calc(T, 1, AL).APF; v.apfN = {a1:{n:17}}; const x = calc(T, 1, AL);
+    delete v.apfN.a1; const depois = calc(T, 1, AL).APF; return {antes, aj:[x.APF, x.APFc, x.apfAj], depois}; });
+  expect(r.aj[0]).toBe(17); expect(r.aj[1]).toBe(r.antes); expect(r.aj[2]).toBe(true); expect(r.depois).toBe(r.antes);
+});
+
 test('dados protegidos: registos estragados de parte; atualização que falha deixa os dados como estavam', async ({page}) => {
   const r = await page.evaluate(() => {
     const D = {cfg:{geral:{schema:SCHEMA}}, turmas:{t1:{id:'t1', alunos:[{id:'x'}, null, {nome:'sem id'}]}, mau:'texto', t2:{id:'t2'}},
