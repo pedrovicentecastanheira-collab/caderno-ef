@@ -39,6 +39,7 @@ function vModoAula(t) {
         ${P.dif && P.dif.m ? (() => { const {g} = difGrupos(t, a, P.dif.m); return `<div class="dif">${['I', 'E', 'A'].filter(k => g[k].length).map(k => { const ex = exById((P.dif.g || {})[k]); return `<div class="dif-g ${AIG[k]}"><b>${DGN[k]} (${g[k].length})</b><div class="dif-n">${g[k].map(al => `<span>${esc(nome2(al.nome))}</span>`).join('')}</div>${ex ? `<p class="small" style="margin:0"><b>${esc(ex.nome)}</b> · ${esc(ex.crit || '')}</p>` : '<p class="small muted" style="margin:0">Tarefa por escolher.</p>'}</div>`; }).join('')}</div>`; })() : ''}
         ${P.rc.txt ? `<div class="ma-p"><span>Retorno à calma · ${P.rc.min} min</span><p>${esc(P.rc.txt)}</p></div>` : ''}${P.mat ? `<div class="ma-p ma-mat"><span>Material</span><p>${esc(P.mat)}</p></div>` : ''}</div>`;
     } else h += (P ? '' : repAntHtml(t, a)) + `<div class="card empty">${ILU.plano}<h3>Ainda sem plano</h3><p>Prepare o aquecimento, os exercícios (ou estações por nível) e o retorno à calma.</p></div>`;
+    h += critHtml(t, a);
     h += `<div class="btn-row ma-next"><button class="btn" data-a="ma-edit">${P ? 'Editar o plano e a aula' : 'Preparar o plano'}</button><button class="btn primary" data-a="ma-st" data-k="durante">Começar a aula ›</button><button class="btn ghost" data-a="ma-subst">Aula para um substituto</button></div>`;
   } else if (st === 'durante') {
     const als = alunosOf(t), c = {}; PSCY.forEach(k => c[k] = 0); als.forEach(al => c[a.presencas[al.id] || 'P']++);
@@ -47,6 +48,7 @@ function vModoAula(t) {
       <div class="sec-h"><h2>Presenças</h2><span class="small muted">${PSCY.filter(k => c[k]).map(k => `${c[k]} ${(c[k] === 1 ? PSL1 : PSLN)[k]}`).join(' · ')} · <button class="link" data-a="ma-allp">Todos presentes</button></span></div>
       <p class="hint" style="margin:-4px 0 0">Toque no aluno para mudar: presente → falta → atraso → sem material → dispensado.</p>
       <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${sgIds.has(al.id) ? '<i class="pv-sg" aria-label="Atenção à saúde">!</i>' : ''}${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
+      ${fbCardHtml(t, a)}
       ${papeisAulaHtml(a)}
       <div class="btn-row ma-next"><button class="btn primary" data-a="ma-st" data-k="depois">Terminar a aula ›</button></div>`;
   } else {

@@ -184,6 +184,52 @@ test('relatório com o comentário da aptidão física e corta-mato importado do
   expect(r).toEqual({rel:true, n:2, t2:510, sim:1, antes:0, fez:1, sem:1, lista:[510.2]});
 });
 
+test('pedagogia: critérios de sucesso, feedback, época desportiva, planos, balanço, encarregados, calendário e observação de aulas', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const out = {};
+    // turma maior: 8 alunos inventados
+    T.alunos = Array.from({length:8}, (_, i) => ({id:'b' + i, nome:'Aluno ' + 'ABCDEFGH'[i] + ' Teste', sexo:i % 2 ? 'M' : 'F', i31:14, num:i + 1, disp:[]}));
+    const v = V(1); v.materias = ['Voleibol']; v.af = {}; T.alunos.forEach((al, i) => v.af[al.id] = {Voleibol:i < 2 ? 'NI' : 'E'});
+    v.con = {}; v.av = {}; v.apfN = {}; T.alunos.forEach(al => { v.apfN[al.id] = {n:14}; v.con[al.id] = 14; v.av[al.id] = {pont:3, mat:3, resp:3, emp:3, lid:3}; });
+    // 1. critérios
+    const a = {id:'au1', turmaId:'tt', data:today(), materias:['Voleibol'], presencas:{}}; S.aulas.au1 = a;
+    out.crit = critSugerir(T, a).length;
+    // 2. feedback
+    a.fb = {b0:2}; out.fb = [fbRecente(T, 'b0', 28), fbRecente(T, 'b1', 28)];
+    // 3. época
+    edCriar(T, 2, 'Época teste'); const ed = T.ed; out.eq = ed.eq.map(e => e.al.length);
+    ed.jogos.push({id:'j1', data:today(), a:ed.eq[0].id, b:ed.eq[1].id, ga:3, gb:1, fa:2, fb:3});
+    out.tab = edTabela(ed).map(o => [o.e.nome, o.P]); out.pap = edPapeis(ed, ed.eq[0])[1].p;
+    // 4. planos de melhoria
+    out.cand = pmCandidatos(T, 1).map(o => o.al.id);
+    v.pm = {b0:{Voleibol:{meta:'Passe de frente', tar:'', rev:today()}}};
+    const al1 = alertsOf(T, 1).map(x => x.txt);
+    out.rev = al1.some(x => x.includes('Rever o plano de melhoria') && x.includes('Voleibol'));
+    // 6 e 7. balanço e metas
+    CFG.metas = {geral:95}; const b = balTurma(T, 1); out.bal = [b.fe, b.suc, b.meta];
+    out.meta = alertsOf(T, 1).some(x => x.txt.includes('abaixo da meta de 95%'));
+    out.btxt = balTexto(1).includes('9.º T: ' + b.suc + '% de sucesso');
+    // 8. encarregados
+    const ps = psTexto(T, 1, T.alunos[0]); out.ps = [ps.includes('Aluno Teste (9.º T'), ps.includes('Precisa de melhorar em Voleibol'), ps.includes('sem faltas')];
+    // 9. calendário
+    T.cal = [{id:'c1', data:pgIso(3), tit:'Vaivém'}, {id:'c2', data:pgIso(20), tit:'Corta-mato'}];
+    const al2 = alertsOf(T, 1).map(x => x.txt); out.cal = [al2.some(x => x.startsWith('Vaivém daqui a 3 dias')), al2.some(x => x.startsWith('Corta-mato'))];
+    // 10. observação de aulas
+    out.oa = oaResumo({data:'2026-11-20', papel:'observei', quem:'Colega X', turma:'8.º B', it:{obj:4, fb:1}, fortes:'Boa organização.'});
+    return out; });
+  expect(r.crit).toBeGreaterThan(0);
+  expect(r.fb).toEqual([2, 0]);
+  expect(r.eq).toEqual([4, 4]);
+  expect(r.tab).toEqual([['Azuis', 5], ['Vermelhos', 4]]);
+  expect(r.pap).toBe('Capitão');
+  expect(r.cand).toEqual(['b0', 'b1']);
+  expect(r.rev).toBe(true);
+  expect(r.bal[0]).toBe(8); expect(r.bal[2]).toBe(95); expect(r.meta).toBe(r.bal[1] < 95); expect(r.btxt).toBe(true);
+  expect(r.ps).toEqual([true, true, true]);
+  expect(r.cal).toEqual([true, false]);
+  expect(r.oa).toContain('aula de Colega X'); expect(r.oa).toContain('Feedback aos alunos: A melhorar'); expect(r.oa).toContain('Destaques: objetivos claros');
+});
+
 test('dados protegidos: registos estragados de parte; atualização que falha deixa os dados como estavam', async ({page}) => {
   const r = await page.evaluate(() => {
     const D = {cfg:{geral:{schema:SCHEMA}}, turmas:{t1:{id:'t1', alunos:[{id:'x'}, null, {nome:'sem id'}]}, mau:'texto', t2:{id:'t2'}},
