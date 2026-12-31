@@ -121,14 +121,42 @@ test('natação no 3.º ciclo: 12 minutos de nado contínuo em piscinas, níveis
   expect(r).toEqual({k:'n12', tipo:'n', lido:18, mau:true, fmt:'18 piscinas', notas:[7, 7, 12, 12, 16, 16, 19, 19], niv:[2, 3, 4, 5], nm:16, crono:false, sec:'nat', cronoSec:true});
 });
 
-test('corrida de resistência: o vaivém do mesmo período conta, em média com as voltas, só se a matéria for dada', async ({page}) => {
-  const r = await page.evaluate(() => { T.ano = 9; const v = V(1); v.fit = {a1:{vaivem:50}};
+test('corrida de resistência: o vaivém da resistência (não o do FITescola) conta no seu período, em média com as voltas, só se a matéria for dada', async ({page}) => {
+  const r = await page.evaluate(() => { T.ano = 9; const v = V(1); v.mk = {a1:{vv:[50]}}; v.fit = {a1:{vaivem:79}};
     const sem = calc(T, 1, AL).mk[ATL_RES] || null;
     v.materias = [ATL_RES]; const so = calc(T, 1, AL).mk[ATL_RES];
-    v.mk = {a1:{res:[666]}}; const ambos = calc(T, 1, AL).mk[ATL_RES];
+    v.mk.a1.res = [666]; const ambos = calc(T, 1, AL).mk[ATL_RES];
     return {sem, so:[so.nvv, so.nm], ambos:[ambos.n4, ambos.nvv, ambos.nm], nota:calc(T, 1, AL).notaM[ATL_RES], vv:[vvNota(79, AL), vvNota(78, AL), vvNota(10, AL)]}; });
   // raparigas do 9.º: 79 percursos = 20, 74–78 = 19, abaixo de 28 = 9; 4 voltas em 11:06 = 20
   expect(r).toEqual({sem:null, so:[14, 14], ambos:[20, 14, 17], nota:17, vv:[20, 19, 9]});
+});
+
+test('corrida de resistência: corta-mato pela tabela da escola, média das três provas e o último corta-mato até ao período', async ({page}) => {
+  const r = await page.evaluate(() => { T.ano = 10; const M = Object.assign({}, AL, {sexo:'M'});
+    // tabela: 10.º rapazes 7:53 = 20, 7:54 = 19, mais de 11:07 = 10; 9.º raparigas 8:30 = 19 (nível 5), 10:00 = 16
+    const tab = [mkNota(CM, 473, M), mkNota(CM, 474, M), mkNota(CM, 700, M)];
+    T.ano = 9; tab.push(mkNota(CM, 510, AL), mkNota(CM, 600, AL));
+    const v1 = V(1); v1.mk = {a1:{cm:[600]}};                       // corta-mato no 1.º período: 16
+    const v2 = V(2); v2.materias = [ATL_RES]; v2.fit = {a1:{vaivem:90}}; v2.mk = {a1:{res:[666], vv:[50]}};   // voltas 20, vaivém 14 (o do FITescola não conta)
+    const x = calc(T, 2, AL).mk[ATL_RES];
+    return {tab, tres:[x.n4, x.nvv, x.ncm, x.nm], cm:mkFmt(CM, x.cm), fora:MKM.includes(CM)}; });
+  expect(r).toEqual({tab:[20, 19, 10, 19, 16], tres:[20, 14, 16, 16.7], cm:'10:00', fora:false});
+});
+
+test('grelha: a Corrida de Resistência mostra 4 voltas, vaivém e corta-mato, cada um com a sua nota', async ({page}) => {
+  const r = await page.evaluate(() => { T.ano = 9; const v = V(1); v.materias = [ATL_RES]; v.mk = {a1:{res:[666], cm:[600], vv:[50]}};
+    const c = gCtx(T), cols = gCols(T, c.v), i = cols.findIndex(x => x.k === 'm:' + ATL_RES), ks = cols.slice(i, i + 4).map(x => x.k);
+    const sh = k => gShow(c, cols.find(x => x.k === k), AL).txt;
+    const out = {ks, txt:[sh('mk:res'), sh('mk:vv'), sh('mk:cm')]};
+    gSet(c, cols.find(x => x.k === 'mk:vv'), AL, 79); out.vv = mkLista(avalOf(T.id, 1), 'a1', VV); out.fit = (avalOf(T.id, 1).fit || {}).a1; return out; });
+  expect(r).toEqual({ks:['m:' + 'Corrida de Resistência', 'mk:res', 'mk:vv', 'mk:cm'], txt:['11:06 (20)', '50 (14)', '10:00 (16)'], vv:[79], fit:undefined});
+});
+
+test('aptidão física ajustada à mão substitui a do FITescola na nota final e pode voltar atrás', async ({page}) => {
+  const r = await page.evaluate(() => { const v = V(1); v.fit = {a1:{vaivem:50}};
+    const antes = calc(T, 1, AL).APF; v.apfN = {a1:{n:17}}; const x = calc(T, 1, AL);
+    delete v.apfN.a1; const depois = calc(T, 1, AL).APF; return {antes, aj:[x.APF, x.APFc, x.apfAj], depois}; });
+  expect(r.aj[0]).toBe(17); expect(r.aj[1]).toBe(r.antes); expect(r.aj[2]).toBe(true); expect(r.depois).toBe(r.antes);
 });
 
 test('dados protegidos: registos estragados de parte; atualização que falha deixa os dados como estavam', async ({page}) => {

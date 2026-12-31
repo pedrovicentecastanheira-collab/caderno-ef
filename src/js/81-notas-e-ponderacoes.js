@@ -57,14 +57,19 @@ A['pd-repor'] = el => { if (!armed(el, 'Repor? Toque outra vez')) return; delete
 /* 2. Nota de cada matéria ajustada à mão (0 a 20) e comentário, por aluno e período. Fica em v.mn[aid][m] = {n, c}. */
 const mnOf = (v, aid, m) => (((v && v.mn) || {})[aid] || {})[m] || null;
 const mnNota = x => x && typeof x.n === 'number' && !isNaN(x.n) ? x.n : null;
+// Aptidão física ajustada à mão: v.apfN[aid] = {n, c} (n de 0 a 20 substitui a nota do FITescola).
+const APF_M = 'Aptidão física';
+const apfOf = (v, aid) => ((v && v.apfN) || {})[aid] || null;
 { const _c = calc; calc = function (t, p, al) {
   const r = _c.apply(this, arguments), v = avalOf(t.id, p), mine = (v.mn || {})[al.id];
   r.mn = mine || {}; r.notaM = {};
   Object.entries(r.lv).forEach(([m, l]) => { if (l in LVP) r.notaM[m] = LVP[l]; });
+  const na = mnNota(apfOf(v, al.id));
+  if (na != null && r.apfOn) { r.APFc = r.APF; r.APF = na; r.apfAj = true; if (!mine) return notaFinal(r, REG[regAt(al, p)] || REG.Normal); }
   if (!mine) return r;
   let mudou = false;
   Object.entries(mine).forEach(([m, x]) => { const n = mnNota(x); if (n != null) { r.notaM[m] = n; mudou = true; } });
-  return mudou ? mnRefaz(r, al, p) : r;
+  return mudou ? mnRefaz(r, al, p) : r.apfAj ? notaFinal(r, REG[regAt(al, p)] || REG.Normal) : r;
 }; }
 // Volta a fazer a média das matérias e a nota final a partir de r.notaM (mesmas regras do cálculo original).
 function mnRefaz(r, al, p) {
@@ -75,9 +80,9 @@ function mnRefaz(r, al, p) {
 
 const MN = {m:null};
 function sheetNotasMat() {
-  const t = turma(); if (!t) return; const v = avalOf(t.id, UI.p), ms = matsOf(t, UI.p);
-  if (!ms.length) { toast('Ainda não há matérias neste período.'); return; }
+  const t = turma(); if (!t) return; const v = avalOf(t.id, UI.p), ms = matsOf(t, UI.p).concat(APF_M);
   if (!ms.includes(MN.m)) MN.m = ms.includes(UI.mat) ? UI.mat : ms[0];
+  if (MN.m === APF_M) return sheetNotasApf(t, v, ms);
   const als = alunosOf(t).filter(al => (REG[regAt(al)] || REG.Normal).af > 0);
   const rows = als.map(al => { const lv = lvOf(v, al.id, MN.m), x = mnOf(v, al.id, MN.m), n = mnNota(x), base = lv && lv.l in LVP ? LVP[lv.l] : null;
     return `<div class="mn-r${n != null ? ' mn-aj' : ''}"><div class="mn-h"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="mn-lv">${lv ? `<span class="tag">${esc(lv.l)}</span> ${base} val.` : '<span class="muted">sem nível</span>'}</span></div>
@@ -87,16 +92,27 @@ function sheetNotasMat() {
     <p class="hint">A nota vem do nível (NI 4 … A 19). Escreva outra para a ajustar; deixe vazio para voltar à do nível. O comentário aparece no relatório individual.</p>
     <div class="mn-l">${rows || '<p class="muted">Sem alunos avaliados nesta matéria.</p>'}</div>`, `<button class="btn primary" data-a="sh-close">Concluído</button>`);
 }
+const mnChips = ms => `<div class="chips">${ms.map(m => `<button class="chip ${m === MN.m ? 'on' : ''}" data-a="mn-m" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
+function sheetNotasApf(t, v, ms) {
+  const als = alunosOf(t).filter(al => (REG[regAt(al)] || REG.Normal).apf > 0);
+  const rows = als.map(al => { const r = calc(t, UI.p, al), base = r.apfAj ? r.APFc : r.APF, x = apfOf(v, al.id), n = mnNota(x);
+    return `<div class="mn-r${n != null ? ' mn-aj' : ''}"><div class="mn-h"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="mn-lv">${base != null ? `FITescola ${f1(base)} val.` : '<span class="muted">sem testes</span>'}</span></div>
+      <div class="mn-f"><label class="mn-nl"><span>Nota</span><input type="text" inputmode="decimal" class="mn-n" data-in="mn-n" data-aid="${esc(al.id)}" value="${n ?? ''}" placeholder="${base != null ? f1(base) : '0-20'}" aria-label="Nota de aptidão física de ${esc(al.nome)} (vazio = a do FITescola)"></label>
+      <input type="text" class="mn-c" data-in="mn-c" data-aid="${esc(al.id)}" maxlength="200" value="${esc((x && x.c) || '')}" placeholder="Comentário (opcional)" aria-label="Comentário sobre ${esc(al.nome)} na aptidão física"></div></div>`; }).join('');
+  openSheet('Notas das matérias · ' + perLabel(UI.p), mnChips(ms) + `<p class="hint">A nota vem dos testes do FITescola (pontos das zonas + 5). Escreva outra para a ajustar; deixe vazio para voltar à do FITescola.</p>
+    <div class="mn-l">${rows || '<p class="muted">Nenhum aluno tem aptidão física neste período.</p>'}</div>`, `<button class="btn primary" data-a="sh-close">Concluído</button>`);
+}
 document.addEventListener('change', e => {
   const el = e.target, k = el.dataset && el.dataset.in; if (k !== 'mn-n' && k !== 'mn-c') return;
-  const t = turma(); if (!t || !MN.m) return; const v = avalOf(t.id, UI.p), aid = el.dataset.aid;
-  v.mn = v.mn || {}; const me = v.mn[aid] = v.mn[aid] || {}, x = me[MN.m] = Object.assign({}, me[MN.m]);
+  const t = turma(); if (!t || !MN.m) return; const v = avalOf(t.id, UI.p), aid = el.dataset.aid, apf = MN.m === APF_M;
+  const mapa = apf ? (v.apfN = v.apfN || {}) : (v.mn = v.mn || {});
+  const me = apf ? mapa : (mapa[aid] = mapa[aid] || {}), kk = apf ? aid : MN.m, x = me[kk] = Object.assign({}, me[kk]);
   if (k === 'mn-n') { const raw = String(el.value).replace(',', '.').trim();
     if (raw === '') delete x.n; else { const n = +raw; if (isNaN(n) || n < 0 || n > 20) { toast('A nota vai de 0 a 20.', 'bad'); el.value = mnNota(x) ?? ''; return; } x.n = Math.round(n * 10) / 10; } }
   else { const c = el.value.trim().slice(0, 200); if (c) x.c = c; else delete x.c; }
-  if (x.n == null && !x.c) delete me[MN.m]; if (!Object.keys(me).length) delete v.mn[aid];
+  if (x.n == null && !x.c) delete me[kk]; if (!apf && !Object.keys(me).length) delete v.mn[aid];
   touchAval(v); el.closest('.mn-r') && el.closest('.mn-r').classList.toggle('mn-aj', x.n != null);
-  if (k === 'mn-n') toast(x.n != null ? `Nota de ${MN.m} ajustada para ${String(x.n).replace('.', ',')}.` : 'Volta a contar a nota do nível.');
+  if (k === 'mn-n') toast(x.n != null ? `Nota de ${MN.m} ajustada para ${String(x.n).replace('.', ',')}.` : apf ? 'Volta a contar a nota do FITescola.' : 'Volta a contar a nota do nível.');
 });
 Object.assign(A, {
   'mn-open': () => sheetNotasMat(),
