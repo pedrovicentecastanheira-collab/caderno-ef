@@ -16,13 +16,13 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - **Aulas por registar** do horário, todas de uma vez (51); repetir a aula anterior (76); o mesmo plano para as turmas do mesmo ano (51).
 - Calendário do ano, arrastar aulas de data (32, 58); painel do período (68).
 - **Modo aula** — Antes / Durante / Depois (46):
-  - Antes: reflexão da aula anterior, plano, material, sugestão de plano, **aula para um substituto** (46, 93).
-  - Durante: presenças com gestos (58), observar (68), saúde e segurança visíveis (71), **aula no pavilhão** em ecrã inteiro (70), **cronómetro com nomes** para 2500 m e velocidade (92), papéis na aula (45), observação por grupos ou estações (59).
+  - Antes: reflexão da aula anterior, plano, material, sugestão de plano, **aula para um substituto** (46, 93), **critérios de sucesso** sugeridos pelas competências do nível da turma, para projetar (96).
+  - Durante: presenças com gestos (58), observar (68), saúde e segurança visíveis (71), **aula no pavilhão** em ecrã inteiro (70), **cronómetro com nomes** para 2500 m e velocidade (92), papéis na aula (45), observação por grupos ou estações (59), **feedback individual** com quem ficou sem feedback em 4 semanas (96).
   - Depois: sumário automático (73), reflexão, **tempo em atividade motora** com média (46, 93), avaliar nesta aula.
 - **Plano da aula** (37): aquecimento, parte fundamental do banco de exercícios, retorno à calma, material (93), estações por nível (43), **cartões de estação** para imprimir (92), sugestão automática de sumário e plano pela unidade didática (78).
 
 ## Turma › Alunos
-- Lista, ficha do aluno com separadores Resumo / Competências / Evolução / FITescola / Assiduidade / Histórico (31a).
+- Lista, ficha do aluno com separadores Resumo / Competências / Evolução / FITescola / Assiduidade / Histórico (31a); **portefólio** com fotografia ou vídeo do início e do fim por matéria, só no aparelho (96).
 - Resumo: retrato face à turma, AE, notas por período, comparação e evolução, observação do período, autoavaliação, apoios e papéis (DL 54/2018), antecedentes, notas de voz, rúbricas, evolução inicial → atual, ouvir, saúde e segurança (31, 45, 57, 60, 66, 71, 75).
 - FITescola: resultados e zonas, plano individual fora da Zona Saudável, evolução no ano, **comparação com a turma sem nomes** (94), **evolução das marcas do atletismo** (93).
 - Importar alunos de Excel e dos programas da escola (11, 88); fotografias, sessão com a câmara e «Quem é quem?» (12, 58, 67).
@@ -44,11 +44,11 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 
 ## Relatórios
 - Pauta, Gráficos (15, 25, dispersão 59, comparar turmas 58), Documentos, **Fecho** do período guiado com atalhos, exportação e cópia (49, 76, 92).
-- Documentos (28, 68): relatórios individuais para os pais (com «Como ler») (16, 75), **relatório do aluno** em cartões por matéria com escada, treino, QR e Ouvir (47), passaportes, cartões de desafio, critérios de avaliação, conselho de turma e resumo para a ata (66), comentários da pauta (66), relatório anual (57), diplomas (58), **teste de conhecimentos** com soluções (94), planificação anual.
+- Documentos (28, 68): relatórios individuais para os pais (com «Como ler») (16, 75), **relatório do aluno** em cartões por matéria com escada, treino, QR e Ouvir (47), passaportes, cartões de desafio, critérios de avaliação, conselho de turma e resumo para a ata (66), comentários da pauta (66), **ponto de situação para os encarregados**, **planos de melhoria** com aviso no Início, **calendário de avaliação** com aviso na semana anterior, **balanço do período e metas de sucesso** (com aviso de meta em risco) e **observação de aulas entre colegas** (96), relatório anual (57), diplomas (58), **teste de conhecimentos** com soluções (94), planificação anual.
 - Exportar para o programa da escola (57); classificação para a escola (14); Excel com pauta, sumários e presenças.
 
 ## Ferramentas da aula (17) e projeção (56, 69, 93)
-- **Vaivém** com sinais sonoros, **cronómetro** com dois modos, todos juntos ou um a um (17, 92), **cadência** para abdominais e flexões, **equipas** (aleatórias ou equilibradas, pares separados, capitão, árbitros) (17, 18, 92), sorteio.
+- **Vaivém** com sinais sonoros, **cronómetro** com dois modos, todos juntos ou um a um (17, 92), **cadência** para abdominais e flexões, **equipas** (aleatórias ou equilibradas, pares separados, capitão, árbitros) (17, 18, 92), sorteio, **época desportiva** (Educação Desportiva: equipas fixas, papéis rotativos, jogos e classificação com fair-play) (96).
 - Projetar: cronómetro decrescente, estações, **rotação automática** com apito (93), equipas, vídeos de demonstração (69, 79, 80), fases do salto.
 - Modo aluno: autoavaliação, coavaliação e questionários no aparelho do professor; banco de perguntas próprio e partilhado (44, 59).
 - Autoavaliação aluno a aluno em escada, com objetivo do período no relatório (26, 47).

@@ -12,7 +12,9 @@ function sheetTools() {
     ['tool-vai', 'Vaivém (FITescola)', 'Sinais sonoros por percurso e por nível; toque no aluno quando para e o resultado entra na avaliação.'],
     ['cr-open', 'Cronómetro', 'Todos juntos (2500 m, velocidade e 100 m estilos) ou um a um (FITescola: 40 m e agilidade). Os tempos entram na avaliação.'],
     ['tool-cad', 'Cadência', 'Ritmo de 1 repetição a cada 3 segundos para abdominais e flexões, com contagem.'],
-    ['tool-eq', 'Equipas', 'Aleatórias ou equilibradas pelo nível, misturando rapazes e raparigas.']
+    ['tool-eq', 'Equipas', 'Aleatórias ou equilibradas pelo nível, misturando rapazes e raparigas.'],
+    ['ed-open', 'Época desportiva', 'Equipas fixas durante a unidade, papéis que rodam a cada jogo e classificação com fair-play, para projetar.'],
+    ['fb-open', 'Feedback individual', 'Um toque por feedback dado; mostra quem ficou sem feedback nas últimas 4 semanas.']
   ].map(([a, n, d]) => `<button class="li" data-a="${a}"><span class="who"><div class="nm">${n}</div><div class="meta" style="white-space:normal">${d}</div></span><span class="end muted">›</span></button>`).join('')}</div>`);
 }
 // Vaivém 20 m: nível 1 a 8,0 km/h, nível 2 a 9,0 km/h e +0,5 km/h por nível; cerca de 1 minuto por nível.
