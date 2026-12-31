@@ -192,3 +192,9 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 
 /* aviso do filtro «só alunos com avaliações em falta» */
 .g-todo-av { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:8px 0; }
+/* rótulo das marcas da Corrida de Resistência (voltas e corta-mato) na folha das notas */
+.mk-lab { margin: 6px 0 2px; font-weight: 600; color: var(--muted, inherit); }
+/* folha das notas: com várias marcas (voltas, vaivém, corta-mato) a linha do nível passa para baixo do nome */
+.mn-h { flex-wrap: wrap; }
+.mn-h .nm { min-width: 8em; }
+.mn-lv { white-space: normal; }
