@@ -1751,6 +1751,11 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 .mn-h { flex-wrap: wrap; }
 .mn-h .nm { min-width: 8em; }
 .mn-lv { white-space: normal; }
+/* notas alteradas pelo professor: sinal na grelha e na pauta; níveis da nota final no básico */
+.aj-m { color: var(--accent, #1f5fd6); font-weight: 700; margin-left: 1px; }
+td.c.aj { box-shadow: inset 0 -2px 0 var(--accent, #1f5fd6); }
+.fin-lv { display: inline-flex; flex: none; }
+.fin-lv button { min-width: 44px; min-height: 44px; }
 </style>
 </head>
 <body>
@@ -1771,7 +1776,7 @@ th,.gt2 thead th{text-transform:none;letter-spacing:0;font-size:12.5px}
 <input type="file" id="file-foto1" accept="image/*" hidden>
 <input type="file" id="file-doc" accept="image/*,application/pdf" hidden>
 
-<script src="app.js?v=266aa604"></script>
+<script src="app.js?v=857f83c6"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>
 </html>
