@@ -159,6 +159,31 @@ test('aptidão física ajustada à mão substitui a do FITescola na nota final e
   expect(r.aj[0]).toBe(17); expect(r.aj[1]).toBe(r.antes); expect(r.aj[2]).toBe(true); expect(r.depois).toBe(r.antes);
 });
 
+test('nota final alterada: nível no básico, motivo na ata, sinal na pauta e avisos de consistência', async ({page}) => {
+  const r = await page.evaluate(() => { const v = V(1); v.af = {a1:{Voleibol:'E'}}; v.con = {a1:14}; v.av = {a1:{pont:3, mat:3, resp:3, emp:3, lid:3}}; v.fit = {a1:{vaivem:50}};
+    const antes = calc(T, 1, AL); v.finN = {a1:{lv:5, n:finNotaDoNivel(5)}};
+    const x = calc(T, 1, AL), ata1 = ataTexto(T, 1); v.finN.a1.c = 'Empenho excecional.'; const ata2 = ataTexto(T, 1);
+    const avisos = consist(T, 1).map(o => o.txt).filter(s => /alterada/.test(s));
+    v.mn = {a1:{Voleibol:{n:9}}}; const av2 = consist(T, 1).map(o => o.txt).filter(s => /Voleibol alterada/.test(s));
+    return {fc:antes.FIN, fin:x.FIN, finc:x.FINc, niv:nivel(T, x.FIN), est:x.EST, marca:ajMarca(x, 'FIN').includes('*'), ata1:/Ana Teste: de nível \d para nível 5 — \(sem motivo escrito\)/.test(ata1), ata2:ata2.includes('para nível 5 — Empenho excecional.'), avisos:avisos.length, av2:av2.length,
+      niveis:[1, 2, 3, 4, 5].map(l => nivel(T, finNotaDoNivel(l)))}; });
+  expect(r.fin).toBe(19); expect(r.finc).toBe(r.fc); expect(r.niv).toBe(5); expect(r.est).toBe('Apto'); expect(r.marca).toBe(true);
+  expect(r.ata1).toBe(true); expect(r.ata2).toBe(true); expect(r.avisos).toBeGreaterThanOrEqual(1); expect(r.av2).toBe(1);
+  expect(r.niveis).toEqual([1, 2, 3, 4, 5]);
+});
+
+test('relatório com o comentário da aptidão física e corta-mato importado do Excel pelo nome', async ({page}) => {
+  await page.addScriptTag({path:'node_modules/xlsx/dist/xlsx.full.min.js'});
+  const r = await page.evaluate(() => { const v = V(1); v.apfN = {a1:{c:'Melhorou muito a resistência.'}};
+    const rel = relHtml(T, 1, AL).includes('Melhorou muito a resistência.');
+    const ws = XLSX.utils.aoa_to_sheet([['Resultados'], [], ['Posição', 'Dorsal', 'Nome', 'Turma', 'Tempo'], [1, 10, 'Ana Teste', '9.º T', '08:30.20'], [2, 11, 'Outra Pessoa', '9.º Z', 0.0059]]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '9.º Ano Feminino');
+    const ls = cmLinhas(wb), sim = cmJuntar(ls, 1, false), antes = mkLista(avalOf('tt', 1), 'a1', CM).length;
+    const fez = cmJuntar(ls, 1, true); cmJuntar(ls, 1, true);
+    return {rel, n:ls.length, t2:Math.round(ls[1].s), sim:sim.ok, antes, fez:fez.ok, sem:fez.sem, lista:mkLista(avalOf('tt', 1), 'a1', CM)}; });
+  expect(r).toEqual({rel:true, n:2, t2:510, sim:1, antes:0, fez:1, sem:1, lista:[510.2]});
+});
+
 test('dados protegidos: registos estragados de parte; atualização que falha deixa os dados como estavam', async ({page}) => {
   const r = await page.evaluate(() => {
     const D = {cfg:{geral:{schema:SCHEMA}}, turmas:{t1:{id:'t1', alunos:[{id:'x'}, null, {nome:'sem id'}]}, mau:'texto', t2:{id:'t2'}},

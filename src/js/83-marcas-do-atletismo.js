@@ -156,7 +156,7 @@ function mkTentHtml(m, v, aid, al) {
   const t = turma(), v = avalOf(t.id, UI.p), b = $('#sheet .sh-b'); if (!b) return; const d = MK[m];
   const hint = b.querySelector('.hint');
   if (hint) { hint.textContent = (d.tec ? `A nota é metade técnica (o nível das competências) e metade ${d.tipo === 'n' ? `marca (${d.nome}: n.º de piscinas)` : mkPal(d)}. ` : 'A nota sai da marca; o nível também, se não o escolher à mão. ') + (m === ATL_RES ? 'O vaivém da resistência (deste período; não é o do FITescola) e o corta-mato (o último feito até este período) também contam: a marca é a média das notas das voltas, do vaivém e do corta-mato (das que houver). ' : '') + `Junte ${mkPals(d)} de cada aluno (pode ter várias tentativas). Uma nota escrita à mão manda sobre a da marca.`;
-    hint.insertAdjacentHTML('afterend', (mkCrono(d) ? `<button class="btn" data-a="pista" data-m="${esc(m)}">⏱ Cronómetro de pista</button>` : '') + mkCfgHtml(m) + (m === ATL_RES ? mkCfgHtml(VV) + mkCfgHtml(CM) : '')); }
+    hint.insertAdjacentHTML('afterend', (mkCrono(d) ? `<button class="btn" data-a="pista" data-m="${esc(m)}">⏱ Cronómetro de pista</button>` : '') + mkCfgHtml(m) + (m === ATL_RES ? mkCfgHtml(VV) + mkCfgHtml(CM) + `<button class="btn" data-a="cm-imp">Importar o corta-mato do Excel</button>` : '')); }
   b.querySelectorAll('.mn-r').forEach(row => { const inp = row.querySelector('[data-in="mn-n"]'); if (!inp) return;
     const aid = inp.dataset.aid, al = (t.alunos || []).find(a => a.id === aid), r = calc(t, UI.p, al), x = r.mk && r.mk[m];
     if (x) { inp.placeholder = String(x.n).replace('.', ','); const lv = row.querySelector('.mn-lv');
