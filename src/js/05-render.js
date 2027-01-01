@@ -113,10 +113,22 @@ function vAlunos(t) {
   return h + '</div></div>';
 }
 
+// Há avaliação registada neste período? (níveis, competências, testes, marcas, conhecimentos ou atitudes)
+function avTemDados(v) {
+  if (!v) return false; if (syncFitAlunos(v)) return true;
+  return ['af', 'comp', 'mk', 'con', 'av'].some(k => Object.values(v[k] || {}).some(o => o != null && o !== '' && (typeof o !== 'object' || Object.values(o).some(x => x != null && x !== '' && !(typeof x === 'object' && !Object.keys(x).length)))));
+}
+// Período novo ainda vazio: o que foi registado antes continua no período anterior; diz onde está, com um botão.
+function perVazioAviso(t) {
+  if (UI.p < 2 || avTemDados(S.aval[t.id + '_' + UI.p])) return '';
+  let q = UI.p - 1; while (q >= 1 && !avTemDados(S.aval[t.id + '_' + q])) q--; if (q < 1) return '';
+  return `<div class="note warn" role="status">Está no <b>${perLabel(UI.p, true)}</b>, ainda sem avaliação registada. O que registou no ${perLabel(q, true)} (níveis, testes, marcas) continua guardado nesse período. <button class="btn sm" data-a="per" data-p="${q}">Ver o ${perLabel(q, true)}</button></div>`;
+}
 function vAvaliar(t) {
   const als = alunosOf(t);
   let h = `<div class="stack">${UI.avMode === 'dominio' ? gToolbar(false) : ''}`;
   if (!als.length) return h + `<div class="card empty">${ILU.alunos}<h3>Sem alunos</h3><p>Adicione alunos à turma para começar a avaliar.</p></div></div>`;
+  h += perVazioAviso(t);
   if (UI.avMode !== 'dominio') return h + vGrelha(t) + '</div>';
   h += `<div class="seg block" role="group" aria-label="Domínio">` +
     [['mat','Matérias'],['fit','FITescola'],['con','Conhec.'],['av','Atitudes']].map(([k, n]) => `<button data-a="avtab" data-k="${k}" class="${UI.avTab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>';

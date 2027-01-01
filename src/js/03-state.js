@@ -13,6 +13,8 @@ function defaultCfg() {
 }
 function perLabel(p, long) { const s = CFG.nper === 2 ? 'semestre' : 'período'; return long ? p + '.º ' + s : p + '.º ' + (CFG.nper === 2 ? 'S' : 'P'); }
 function periodOf(d) { for (let i = 0; i < CFG.nper; i++) { if (d <= CFG.per[i].fim) return i + 1; } return CFG.nper; }
+// Período em que a app abre: nas interrupções entre períodos, fica no que acabou (o seguinte ainda não começou).
+function periodoAberto(d) { const p = periodOf(d), P = CFG.per[p - 1] || {}; return p > 1 && P.ini && d < P.ini ? p - 1 : p; }
 function refDate(p) { const f = CFG.per[p - 1].fim, t = today(); return t < f ? t : f; }
 const turma = () => S.turmas[UI.turma] || null;
 const alunosOf = t => (t.alunos || []).slice().sort((a, b) => (a.num || 999) - (b.num || 999) || a.nome.localeCompare(b.nome, 'pt'));

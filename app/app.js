@@ -223,6 +223,8 @@ function defaultCfg() {
 }
 function perLabel(p, long) { const s = CFG.nper === 2 ? 'semestre' : 'período'; return long ? p + '.º ' + s : p + '.º ' + (CFG.nper === 2 ? 'S' : 'P'); }
 function periodOf(d) { for (let i = 0; i < CFG.nper; i++) { if (d <= CFG.per[i].fim) return i + 1; } return CFG.nper; }
+// Período em que a app abre: nas interrupções entre períodos, fica no que acabou (o seguinte ainda não começou).
+function periodoAberto(d) { const p = periodOf(d), P = CFG.per[p - 1] || {}; return p > 1 && P.ini && d < P.ini ? p - 1 : p; }
 function refDate(p) { const f = CFG.per[p - 1].fim, t = today(); return t < f ? t : f; }
 const turma = () => S.turmas[UI.turma] || null;
 const alunosOf = t => (t.alunos || []).slice().sort((a, b) => (a.num || 999) - (b.num || 999) || a.nome.localeCompare(b.nome, 'pt'));
@@ -478,10 +480,22 @@ function vAlunos(t) {
   return h + '</div></div>';
 }
 
+// Há avaliação registada neste período? (níveis, competências, testes, marcas, conhecimentos ou atitudes)
+function avTemDados(v) {
+  if (!v) return false; if (syncFitAlunos(v)) return true;
+  return ['af', 'comp', 'mk', 'con', 'av'].some(k => Object.values(v[k] || {}).some(o => o != null && o !== '' && (typeof o !== 'object' || Object.values(o).some(x => x != null && x !== '' && !(typeof x === 'object' && !Object.keys(x).length)))));
+}
+// Período novo ainda vazio: o que foi registado antes continua no período anterior; diz onde está, com um botão.
+function perVazioAviso(t) {
+  if (UI.p < 2 || avTemDados(S.aval[t.id + '_' + UI.p])) return '';
+  let q = UI.p - 1; while (q >= 1 && !avTemDados(S.aval[t.id + '_' + q])) q--; if (q < 1) return '';
+  return `<div class="note warn" role="status">Está no <b>${perLabel(UI.p, true)}</b>, ainda sem avaliação registada. O que registou no ${perLabel(q, true)} (níveis, testes, marcas) continua guardado nesse período. <button class="btn sm" data-a="per" data-p="${q}">Ver o ${perLabel(q, true)}</button></div>`;
+}
 function vAvaliar(t) {
   const als = alunosOf(t);
   let h = `<div class="stack">${UI.avMode === 'dominio' ? gToolbar(false) : ''}`;
   if (!als.length) return h + `<div class="card empty">${ILU.alunos}<h3>Sem alunos</h3><p>Adicione alunos à turma para começar a avaliar.</p></div></div>`;
+  h += perVazioAviso(t);
   if (UI.avMode !== 'dominio') return h + vGrelha(t) + '</div>';
   h += `<div class="seg block" role="group" aria-label="Domínio">` +
     [['mat','Matérias'],['fit','FITescola'],['con','Conhec.'],['av','Atitudes']].map(([k, n]) => `<button data-a="avtab" data-k="${k}" class="${UI.avTab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>';
@@ -2475,6 +2489,7 @@ function vDocs(t) {
     ['ps-open', 'Ponto de situação para os encarregados', 'A meio do período: uma mensagem curta por aluno (o que está bem, o que melhorar, aptidão física e faltas), pronta a copiar.'],
     ['pm-open', 'Planos de melhoria', 'Para alunos em Não apto ou com NI/PI: meta, tarefas e data para rever, com aviso no Início.'],
     ['cav-open', 'Calendário de avaliação', 'As datas do vaivém, do corta-mato e dos testes, para projetar ou imprimir, com aviso na semana anterior.'],
+    ['cm-imp', 'Importar o corta-mato do Excel', 'Os tempos juntam-se aos alunos pelo nome e entram na nota da Corrida de Resistência do período escolhido em cima.'],
     ['bal-open', 'Balanço do período e metas', 'Sucesso por turma e por matéria, comparação com o período anterior e com as metas, raparigas e rapazes, e as medidas. Texto pronto para o departamento.'],
     ['oa-open', 'Observação de aulas entre colegas', 'Grelha para a supervisão pedagógica, com pontos fortes, sugestões e um resumo para o relatório.'],
     ['cons-open', 'Conselho de turma', 'Síntese da turma com situações sinalizadas automaticamente e as medidas propostas para cada aluno.'],
@@ -2837,7 +2852,7 @@ function makeDemo() {
   CFG = S.cfg.geral; CFG.fit = Object.assign(clone(FITREF), CFG.fit || {}); while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''});
   matsXAplicar();   // matérias criadas pelo professor (50-modalidades.js)
   if (!S.turmas[UI.turma]) UI.turma = Object.keys(S.turmas)[0] || null;
-  if (!UI._pSet) { UI.p = periodOf(today()); }
+  if (!UI._pSet) { UI.p = periodoAberto(today()); }
   if (UI.p > CFG.nper) UI.p = CFG.nper;
   normTab(); if (!S.turmas[UI.turma] && UI.tab !== 'defs') UI.tab = 'inicio';
   try { render(); } finally { EF_PRONTO = true; document.dispatchEvent(new Event('ef-pronto')); }   // os módulos que decidem algo ao abrir (ex.: pedir cópia) esperam por isto
@@ -4778,6 +4793,26 @@ Store.save = function (k, obj, keep) { _odSave(k, obj, keep); if (odOn() && !OD.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && odOn() && !OD.a && OD.tm) { clearTimeout(OD.tm); OD.tm = null; odGuardar(); } });
 
 /* cópias diárias dentro do aparelho (últimos 7 dias), para voltar atrás num engano */
+// Nome de uma cópia diária: «snap:2026-12-31» ou «snap:2026-12-31-antes-de-atualizar».
+function snapNome(k) { const d = String(k).slice(5, 15), m = String(k).slice(16).replace(/-/g, ' '); return fmtDate(d, {weekday:'long', day:'numeric', month:'long'}) + (m ? ' (' + m + ')' : ''); }
+function snapConta(d) { const vs = Object.values((d && d.aval) || {}); const fit = vs.reduce((s, v) => s + syncFitAlunos(v), 0), niv = vs.reduce((s, v) => s + Object.values(v.af || {}).reduce((a, o) => a + Object.values(o || {}).filter(Boolean).length, 0), 0);
+  return `${Object.keys((d && d.turmas) || {}).length} turmas · ${fit} testes de aptidão física (alunos) · ${niv} níveis · ${Object.keys((d && d.aulas) || {}).length} aulas`; }
+// Junta uma cópia ao caderno sem apagar nada: o que aqui está vazio (ou não existe, mesmo que registado como apagado) vem da cópia.
+const snapVazio = x => x == null || x === '' || (ehObj(x) && !Object.keys(x).length) || (Array.isArray(x) && !x.length);
+function snapJunta(L, R) {
+  if (snapVazio(L)) return clone(R);
+  if (ehObj(L) && ehObj(R)) { const o = clone(L); Object.keys(R).forEach(k => { o[k] = snapJunta(L[k], R[k]); }); return o; }
+  return L;
+}
+function snapRecuperar(d) {
+  let n = 0; const now = Date.now();
+  ['turmas', 'aulas', 'aval'].forEach(k => Object.values((d && d[k]) || {}).forEach(R => { if (!R || !R.id) return; const L = S[k][R.id];
+    if (!L && k !== 'turmas' && !(R.turmaId && S.turmas[R.turmaId])) return;
+    const j = L ? snapJunta(L, R) : clone(R); if (L) { if ('_u' in L) j._u = L._u; else delete j._u; if (JSON.stringify(j) === JSON.stringify(L)) return; }
+    if (typeof FS !== 'undefined' && FS.tomb) delete FS.tomb[fsKey(k, R.id)];
+    j._u = now; S[k][R.id] = j; if (k === 'aval') SHADOW[j.id] = clone(j); Store.save(k, j); n++; }));
+  return n;
+}
 async function snapLista() { if (Store.mode !== 'idb') return []; try { return (await idbReq(Store.tx().getAllKeys())).filter(k => String(k).startsWith('snap:')).sort().reverse(); } catch (e) { return []; } }
 async function snapFazer() {
   if (Store.mode !== 'idb' || !Object.keys(S.turmas || {}).length) return; const k = 'snap:' + today(), ks = await snapLista(); if (ks.includes(k)) return;
@@ -4816,8 +4851,11 @@ Object.assign(A, {
   'od-agora': () => odGuardar(true),
   'od-rec': el => { if (!armed(el, 'Juntar a cópia do OneDrive?')) return; odRecuperar(); },
   'od-sair': el => { if (!armed(el, 'Confirmar')) return; OD.t = null; OD.a = false; odSave(); render(); toast('OneDrive desligado neste aparelho.'); },
-  'snap-ver': async () => { const ks = await snapLista(); $('#snap-box').innerHTML = ks.length ? `<p class="small" style="margin:0">Voltar ao estado do caderno nesse dia (substitui tudo neste aparelho):</p><div class="list">${ks.map(k => `<div class="li"><span class="who">${esc(fmtDate(k.slice(5), {weekday:'long', day:'numeric', month:'long'}))}</span><button class="btn sm" data-a="snap-rest" data-k="${esc(k)}">Voltar a este dia</button></div>`).join('')}</div>` : '<p class="small">Ainda não há cópias diárias: a primeira é feita hoje.</p>'; },
-  'snap-rest': async el => { if (!armed(el, 'Substituir tudo?')) return; try { const d = await idbReq(Store.tx().get(el.dataset.k)); if (!d) return; A._pending = d; await A['restore-go'](); toast('Caderno reposto como estava em ' + fmtDate(el.dataset.k.slice(5), {day:'numeric', month:'long'}) + '.'); } catch (e) { toast('Não foi possível repor a cópia.', 'bad'); } }
+  'snap-ver': async () => { const ks = await snapLista(), box = $('#snap-box'); if (!box) return;
+    box.innerHTML = ks.length ? `<p class="small" style="margin:0"><b>Recuperar o que falta</b> junta ao caderno o que a cópia tem e hoje falta (testes, níveis, aulas), sem apagar nada do que tem agora. <b>Voltar a este dia</b> substitui tudo neste aparelho.</p><div class="list">${ks.map(k => `<div class="li"><span class="who col"><b>${esc(snapNome(k))}</b><span class="small muted" data-snapn="${esc(k)}">a contar…</span></span><span class="cp-b"><button class="btn sm primary" data-a="snap-junta" data-k="${esc(k)}">Recuperar o que falta</button><button class="btn sm" data-a="snap-rest" data-k="${esc(k)}">Voltar a este dia</button></span></div>`).join('')}</div>` : '<p class="small">Ainda não há cópias diárias: a primeira é feita hoje.</p>';
+    for (const k of ks) { try { const d = await idbReq(Store.tx().get(k)), el = document.querySelector(`[data-snapn="${CSS.escape(k)}"]`); if (el) el.textContent = snapConta(d); } catch (e) {} } },
+  'snap-junta': async el => { if (!armed(el, 'Confirmar')) return; try { const d = await idbReq(Store.tx().get(el.dataset.k)); if (!d) return; await snapAntes('antes-de-recuperar'); const n = snapRecuperar(d); render(); toast(n ? `Recuperei ${n} ${n === 1 ? 'registo' : 'registos'} da cópia de ${snapNome(el.dataset.k)}.` : 'Esta cópia não tem nada que falte no caderno.'); } catch (e) { toast('Não foi possível ler a cópia.', 'bad'); } },
+  'snap-rest': async el => { if (!armed(el, 'Substituir tudo?')) return; try { const d = await idbReq(Store.tx().get(el.dataset.k)); if (!d) return; A._pending = d; await A['restore-go'](); toast('Caderno reposto como estava em ' + snapNome(el.dataset.k) + '.'); } catch (e) { toast('Não foi possível repor a cópia.', 'bad'); } }
 });
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.in === 'od-cid') { const b = el.parentNode.querySelector('[data-a="od-entrar"]'); if (b) b.disabled = !/^[0-9a-f-]{36}$/i.test(el.value.trim()); } });
 /* ---------- sincronização por campo (aparelhos sem a conta Claude) ---------- */
@@ -5140,7 +5178,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '01e3a5ee';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'ac567bfe';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];

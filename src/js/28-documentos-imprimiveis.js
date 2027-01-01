@@ -81,6 +81,7 @@ function vDocs(t) {
     ['ps-open', 'Ponto de situação para os encarregados', 'A meio do período: uma mensagem curta por aluno (o que está bem, o que melhorar, aptidão física e faltas), pronta a copiar.'],
     ['pm-open', 'Planos de melhoria', 'Para alunos em Não apto ou com NI/PI: meta, tarefas e data para rever, com aviso no Início.'],
     ['cav-open', 'Calendário de avaliação', 'As datas do vaivém, do corta-mato e dos testes, para projetar ou imprimir, com aviso na semana anterior.'],
+    ['cm-imp', 'Importar o corta-mato do Excel', 'Os tempos juntam-se aos alunos pelo nome e entram na nota da Corrida de Resistência do período escolhido em cima.'],
     ['bal-open', 'Balanço do período e metas', 'Sucesso por turma e por matéria, comparação com o período anterior e com as metas, raparigas e rapazes, e as medidas. Texto pronto para o departamento.'],
     ['oa-open', 'Observação de aulas entre colegas', 'Grelha para a supervisão pedagógica, com pontos fortes, sugestões e um resumo para o relatório.'],
     ['cons-open', 'Conselho de turma', 'Síntese da turma com situações sinalizadas automaticamente e as medidas propostas para cada aluno.'],
