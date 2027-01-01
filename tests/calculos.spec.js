@@ -289,3 +289,28 @@ test('natação: 100 m estilos com nota metade técnica e metade tempo, e dados 
       jt:compsOf('3', 'Natação').some(c => /jogos tradicionais/i.test(c.txt)), crol:compsOf('3', 'Natação').filter(c => /^A1\./.test(c.id)).every(c => /técnica de Crol/i.test(c.ctx))}; });
   expect(r).toEqual({lido:95, n20:20, n10:10, n9:9, tec:.5, jt:false, crol:true});
 });
+
+test('registos repetidos: competências oficiais sem níveis juntos e arrumação de turmas, alunos e aulas em duplicado', async ({page}) => {
+  const c = await page.evaluate(() => {
+    const sk = compsOf('3', 'Skateboarding'), ids = sk.map(x => x.id), itens = Object.values(AE26).flatMap(o => Object.values(o)).flatMap(m => ['I', 'E', 'A'].flatMap(k => Array.isArray(m[k]) ? m[k] : []));
+    return {niv:[...new Set(sk.map(x => x.k))], unicos:ids.length === new Set(ids).size, jogosNoCampismo:compsOf('2', 'Campismo/Pioneirismo').some(x => /jogos tradicionais/i.test(x.txt)),
+      jtp:compsOf('2', 'Jogos Tradicionais Populares').length, titulos:itens.filter(([, t]) => /[a-z.;:)]\s+(ATIVIDADES DE|SKATEBOARDING|NATAÇÃO)\b/.test(t)).length};
+  });
+  expect(c).toEqual({niv:['I', 'E', 'A'], unicos:true, jogosNoCampismo:false, jtp:2, titulos:0});
+  const r = await page.evaluate(async () => {
+    T.horario = [{d:3, h:'10:00'}];                                           // uma aula à quarta-feira
+    T.alunos.push({id:'a2', nome:'Ana  Teste', sexo:'F', i31:14, num:1, disp:[]}, {id:'a3', nome:'Rui Sousa', num:2, disp:[]});
+    V().af = {a2:{Voleibol:'E'}};
+    S.aulas.x1 = {id:'x1', turmaId:'tt', data:'2026-11-25', c:1, materias:['Voleibol'], sumario:'Passe.', presencas:{a1:'P', a2:'F', a3:'P'}};
+    S.aulas.x2 = {id:'x2', turmaId:'tt', data:'2026-11-25', c:2, materias:['Futebol'], sumario:'', presencas:{a1:'A', a2:'P', a3:'P'}, auto:true};
+    S.turmas.tt2 = {id:'tt2', nome:'9.º  T', ciclo:'3', ano:9, escala:'0-20', alunos:[{id:'b3', nome:'Rui Sousa', num:2, disp:[]}]};   // a mesma turma, criada noutro aparelho
+    S.aulas.y1 = {id:'y1', turmaId:'tt2', data:'2026-11-18', c:3, materias:['Voleibol'], sumario:'Toque.', presencas:{b3:'F'}};
+    const antes = verificar().map(x => x.k + ':' + x.n);
+    await arrumar();
+    const a25 = Object.values(S.aulas).filter(a => a.turmaId === 'tt' && a.data === '2026-11-25');
+    return {antes, depois:verificar().map(x => x.k), turmas:Object.keys(S.turmas), alunos:S.turmas.tt.alunos.map(a => a.id), af:avalOf('tt', 1).af, n25:a25.length,
+      pres:a25[0].presencas, sum:a25[0].sumario, mats:a25[0].materias, auto:!!a25[0].auto, y1:S.aulas.y1.turmaId + ' ' + JSON.stringify(S.aulas.y1.presencas)};
+  });
+  expect(r).toEqual({antes:['turmas2:1', 'alunos2:1', 'aulas2:1'], depois:[], turmas:['tt'], alunos:['a1', 'a3'], af:{a1:{Voleibol:'E'}}, n25:1,
+    pres:{a1:'F', a3:'P'}, sum:'Passe.', mats:['Voleibol', 'Futebol'], auto:false, y1:'tt {"a3":"F"}'});
+});

@@ -7,16 +7,15 @@
 const FS_KINDS = ['turmas', 'aulas', 'aval', 'cfg'], FS_SEP = '␟';
 const FS = {on:false, dev:null, meta:{}, tomb:{}, seen:{}, conf:[], js:{}, merging:false, t:null};
 const fsKey = (k, id) => k + FS_SEP + id;
-const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
 // Folhas de um objeto: caminho → valor em texto (as listas contam como uma folha).
 function folhas(o, pre, out) {
   Object.keys(o || {}).forEach(k => { if (k === '_u' && !pre) return; const v = o[k], p = pre ? pre + FS_SEP + k : k;
-    if (isObj(v) && Object.keys(v).length) folhas(v, p, out); else out[p] = JSON.stringify(v === undefined ? null : v); });
+    if (ehObj(v) && Object.keys(v).length) folhas(v, p, out); else out[p] = JSON.stringify(v === undefined ? null : v); });
   return out;
 }
-function getPath(o, parts) { for (const p of parts) { if (!isObj(o) || !(p in o)) return undefined; o = o[p]; } return o; }
+function getPath(o, parts) { for (const p of parts) { if (!ehObj(o) || !(p in o)) return undefined; o = o[p]; } return o; }
 function setPath(o, parts, v) {
-  for (let i = 0; i < parts.length - 1; i++) { if (!isObj(o[parts[i]])) o[parts[i]] = {}; o = o[parts[i]]; }
+  for (let i = 0; i < parts.length - 1; i++) { if (!ehObj(o[parts[i]])) o[parts[i]] = {}; o = o[parts[i]]; }
   if (v === undefined) delete o[parts[parts.length - 1]]; else o[parts[parts.length - 1]] = v;
 }
 function fsInit() {
@@ -73,7 +72,7 @@ function fsMerge(d) {
           if (JSON.stringify(rv) === JSON.stringify(lv)) { FS.meta[p] = rt; return; }
           // um objeto vazio do outro lado (ex.: a ficha de aptidão física de um aluno que lá ficou sem testes) não apaga
           // o que este aparelho tem lá dentro: cada valor de dentro tem a sua própria hora
-          if (isObj(rv) && isObj(lv)) { FS.meta[p] = rt; return; }
+          if (ehObj(rv) && ehObj(lv)) { FS.meta[p] = rt; return; }
           if (lt > seen && rt > seen && lt) FS.conf.push({p, ficou:rv, outro:lv, de:rdev, t:now});   // mudou nos dois: fica o mais recente
           setPath(L, parts, rv === undefined ? undefined : clone(rv)); FS.meta[p] = rt; mudou.add(k + '\u0000' + R.id);
         });
@@ -81,7 +80,7 @@ function fsMerge(d) {
         // a campo existir, ou há mais de 180 dias): entram, para nunca se perderem (os apagados aqui têm hora e ficam apagados)
         if (!FS.tomb[key]) Object.keys(folhas(R, '', {})).forEach(lp => { const p = key + FS_SEP + lp; if (p in rmeta || FS.meta[p]) return;
           const parts = lp.split(FS_SEP); if (getPath(L, parts) !== undefined) return;
-          for (let i = 1, o = L; i < parts.length; i++) { o = o == null ? undefined : o[parts[i - 1]]; if (o !== undefined && !isObj(o)) return; }
+          for (let i = 1, o = L; i < parts.length; i++) { o = o == null ? undefined : o[parts[i - 1]]; if (o !== undefined && !ehObj(o)) return; }
           const rv = getPath(R, parts); if (rv === undefined) return; setPath(L, parts, clone(rv)); mudou.add(k + '\u0000' + R.id); });
         // conflito ao contrário: o valor daqui é mais recente, mas o outro aparelho também o tinha alterado
         (porReg[key] || []).forEach(p => { const rt = rmeta[p], lt = FS.meta[p] || 0; if (lt > rt && rt > seen && lt > seen) { const parts = p.split(FS_SEP).slice(2), rv = getPath(R, parts), lv = getPath(L, parts);

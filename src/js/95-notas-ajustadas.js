@@ -7,7 +7,7 @@ const FIN_M = 'Nota final';
 const finOf = (v, aid) => ((v && v.finN) || {})[aid] || null;
 const finBasico = t => !!t && t.ciclo !== 'S';
 // nível do básico → uma nota que cai no meio desse nível (para o resto da app continuar coerente)
-function finNotaDoNivel(lv) { const L = CFG.niv || [4, 10, 14, 18], lim = [0, ...L, 21]; return Math.min(20, Math.round((lim[lv - 1] + lim[lv] - 1) / 2)); }
+function finNotaDoNivel(lv) { const L = nivLim(), lim = [0, ...L, 21]; return Math.min(20, Math.round((lim[lv - 1] + lim[lv] - 1) / 2)); }
 { const _c = calc; calc = function (t, p, al) {
   const r = _c.apply(this, arguments), x = finOf(avalOf(t.id, p), al.id), n = mnNota(x);
   if (n == null) return r;

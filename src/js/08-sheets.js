@@ -82,8 +82,4 @@ function matOpts(t, cur) {
   const ms = (MATS[t.ciclo] || GR).filter(m => !isMinha(m)), o = m => `<option${cur === m ? ' selected' : ''}>${esc(m)}</option>`, alt = ms.filter(m => isAlt(t.ciclo, m)), mi = minhas();
   return ms.filter(m => !isAlt(t.ciclo, m)).map(o).join('') + (mi.length ? `<optgroup label="As minhas modalidades">${mi.map(o).join('')}</optgroup>` : '') + (alt.length ? `<optgroup label="Matérias alternativas">${alt.map(o).join('')}</optgroup>` : '');
 }
-function sheetMatAdd() {
-  const t = turma(); const cur = matsOf(t, UI.p);
-  openSheet('Adicionar matéria ao período', matChips(t, m => cur.includes(m) ? '' : `<button class="chip" data-a="mat-add-go" data-m="${esc(m)}">${subIcon(m, anoOf(t))}${esc(m)}</button>`));
-}
 

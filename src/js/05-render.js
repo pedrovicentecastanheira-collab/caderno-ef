@@ -70,21 +70,6 @@ function storageNote() {
   return 'Este navegador não permite guardar dados: o que registar perde-se ao fechar a página.';
 }
 
-function vWelcome() {
-  return `<div class="card welcome">
-    <div class="eyebrow">Educação Física · ${esc(CFG.ano)}</div>
-    <h1>O seu caderno de turma</h1>
-    <ul>
-      <li>Importação das turmas e alunos a partir do Excel, com fotografias.</li>
-      <li>Registo de aulas com sumário e presenças (presente, falta, atraso, sem material, dispensado).</li>
-      <li>Avaliar a turma toda numa grelha.</li>
-      <li>FITescola com zona calculada pela idade e sexo, Conhecimentos e Atitudes.</li>
-      <li>Pauta automática com as regras da sua grelha, exportável para Excel.</li>
-    </ul>
-    <div class="btn-row"><button class="btn primary" data-a="xls-import">Importar alunos do Excel</button><button class="btn" data-a="turma-new">Criar turma vazia</button><button class="btn" data-a="demo">Experimentar com turma de exemplo</button></div>
-    <p class="note">${esc(storageNote())}</p>
-  </div>`;
-}
 
 function presTags(c) { return ['F','A','M','D'].filter(k => c[k]).map(k => `<span class="tag ${k}">${c[k]} ${k === 'F' ? (c[k] > 1 ? 'faltas' : 'falta') : k === 'A' ? (c[k] > 1 ? 'atrasos' : 'atraso') : k === 'M' ? 's/ material' : 'dispensa' + (c[k] > 1 ? 's' : '')}</span>`).join(''); }
 
@@ -98,7 +83,7 @@ function vAulas(t) {
   const al = nAl ? alertsOf(t, UI.p) : [];
   if (al.length) h += `<div class="card alerts"><span class="eyebrow">Atenção</span>${al.slice(0, UI.allAlerts ? 99 : 3).map(x => `<button class="alrt ${x.k}" data-a="alert-go" data-k="${esc(x.a)}"><span class="ai" aria-hidden="true">${x.k === 'bad' ? '!' : x.k === 'warn' ? '•' : 'i'}</span><span>${esc(x.txt)}</span></button>`).join('')}${al.length > 3 && !UI.allAlerts ? `<button class="link" style="align-self:flex-start" data-a="alerts-all">Ver mais ${al.length - 3}</button>` : ''}</div>`;
   h += vPlano(t);
-  if (Store.local && all.length >= 3) { const lb = lastBackup(); const days = lb ? (new Date(today()) - new Date(lb)) / 864e5 : 999; if (days > 7 && !odOn() && !(typeof gdOn === 'function' && gdOn())) h += `<div class="note warn">${lb ? 'A última cópia fora deste aparelho tem mais de uma semana.' : 'Ainda não fez nenhuma cópia fora deste aparelho.'} Se o caderno for apagado, perde os dados. <button class="link" data-a="sync-env">Enviar cópia agora</button> · <button class="link" data-a="dsec-go" data-k="sync">Guardar sozinho no Google Drive</button></div>`; }
+  if (Store.local && all.length >= 3) { const lb = lastBackup(), days = diasSemCopia() ?? 999; if (days > 7 && !odOn() && !(typeof gdOn === 'function' && gdOn())) h += `<div class="note warn">${lb ? 'A última cópia fora deste aparelho tem mais de uma semana.' : 'Ainda não fez nenhuma cópia fora deste aparelho.'} Se o caderno for apagado, perde os dados. <button class="link" data-a="sync-env">Enviar cópia agora</button> · <button class="link" data-a="dsec-go" data-k="sync">Guardar sozinho no Google Drive</button></div>`; }
   h += `<div class="sec-h"><h2>Aulas · ${perLabel(UI.p, true)}</h2><span class="muted small num-t">${list.length} ${list.length === 1 ? 'aula' : 'aulas'} · <button class="link" data-a="sum-open">Copiar sumários</button>${(() => { const n = aulasEmFalta(t).length; return n ? ` · <button class="link" data-a="af-open">${n} por registar</button>` : ''; })()}</span></div>`;
   if (!nAl) h += `<div class="note warn">Esta turma ainda não tem alunos. Adicione-os no separador Alunos para registar presenças.</div>`;
   if (!list.length) h += `<div class="card empty">${ILU.aulas}<h3>Sem aulas neste período</h3><p>Registe a primeira aula: data, matérias, sumário e presenças, tudo no mesmo ecrã.</p></div>`;

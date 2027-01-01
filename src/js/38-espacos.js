@@ -8,8 +8,8 @@ const ESPM0 = {
   'Exterior':['Futebol', 'Andebol', 'Basquetebol', 'Voleibol', 'Atletismo', 'Orientação', 'Softbol', 'Beisebol', 'Rugby T1', 'Ultimate Frisbee', 'Hóquei em Campo', 'Patinagem', 'Corrida de Patins', 'Skateboarding', 'Ténis', 'Padel', 'Golfe', 'Tiro com Arco', 'Jogos Tradicionais Populares']
 };
 function espCfg() { if (!CFG.esp) CFG.esp = {lista:ESP0.slice(), mats:clone(ESPM0)}; return CFG.esp; }
-const segunda = d => { const x = new Date(d + 'T12:00:00'), w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x.toISOString().slice(0, 10); };
-const somaDias = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const segunda = d => { const x = new Date(d + 'T12:00:00'), w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return isoOf(x); };
+const somaDias = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return isoOf(x); };
 function espOf(t, d) {
   const e = t.esp; if (!e) return null; const mon = segunda(d);
   if (e.ov && e.ov[mon]) return e.ov[mon];

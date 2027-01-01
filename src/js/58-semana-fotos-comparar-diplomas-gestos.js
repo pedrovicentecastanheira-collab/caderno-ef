@@ -4,18 +4,17 @@ const $$ = s => [...document.querySelectorAll(s)];
 /* I. Horário da semana no Início */
 INI_SEC.splice(1, 0, ['semana', 'Horário da semana']);
 const minDe = s => +String(s).slice(0, 2) * 60 + +String(s).slice(3, 5);
-function segundaDe(d) { const x = new Date(d + 'T12:00:00'), w = x.getDay() || 7; x.setDate(x.getDate() - w + 1); return x; }
-const isoDe = x => x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate());
+const segundaDe = d => new Date(segunda(d) + 'T12:00:00');   // a segunda-feira da semana de d (como Date)
 const nomeCurto = n => { const m = /\d{1,2}\s*\.?\s*º\s*\S*/.exec(n || ''); return m ? m[0] : n; };
 function vSemanaIni() {
   const sl = Object.values(S.turmas).flatMap(t => (t.horario || []).filter(h => h.h).map(h => ({t, d:+h.d, h:h.h}))); if (!sl.length) return '';
   const dur = CFG.durAula || 50, seg = segundaDe(today()), ds = [1, 2, 3, 4, 5].concat(sl.some(x => x.d === 6) ? [6] : []);
   const lo = Math.floor(Math.min(...sl.map(x => minDe(x.h))) / 60) * 60, hi = Math.ceil((Math.max(...sl.map(x => minDe(x.h))) + dur) / 60) * 60, k = 0.8, H = (hi - lo) * k;
   const agora = new Date(), mAgora = agora.getHours() * 60 + agora.getMinutes(), td = today();
-  let h = `<div class="sec-h"><h2>Esta semana</h2><span class="small muted">${esc(fmtDate(isoDe(seg), {day:'numeric', month:'short'}))} a ${esc(fmtDate(isoDe(new Date(seg.getTime() + (ds.length - 1) * 864e5)), {day:'numeric', month:'short'}))}</span></div>
-    <div class="card semw"><div class="semg" style="--n:${ds.length}"><div class="sem-hd"></div>${ds.map(d => { const iso = isoDe(new Date(seg.getTime() + (d - 1) * 864e5)); return `<div class="sem-hd${iso === td ? ' hoje' : ''}"><b>${DIAS[d]}</b><span>${+iso.slice(8)}</span></div>`; }).join('')}
+  let h = `<div class="sec-h"><h2>Esta semana</h2><span class="small muted">${esc(fmtDate(isoOf(seg), {day:'numeric', month:'short'}))} a ${esc(fmtDate(isoOf(new Date(seg.getTime() + (ds.length - 1) * 864e5)), {day:'numeric', month:'short'}))}</span></div>
+    <div class="card semw"><div class="semg" style="--n:${ds.length}"><div class="sem-hd"></div>${ds.map(d => { const iso = isoOf(new Date(seg.getTime() + (d - 1) * 864e5)); return `<div class="sem-hd${iso === td ? ' hoje' : ''}"><b>${DIAS[d]}</b><span>${+iso.slice(8)}</span></div>`; }).join('')}
     <div class="sem-hs" style="height:${H}px">${Array.from({length:(hi - lo) / 60}, (_, i) => `<span style="top:${i * 60 * k}px">${pad((lo / 60) + i)}h</span>`).join('')}</div>`;
-  ds.forEach(d => { const iso = isoDe(new Date(seg.getTime() + (d - 1) * 864e5)), off = semAulas(iso);
+  ds.forEach(d => { const iso = isoOf(new Date(seg.getTime() + (d - 1) * 864e5)), off = semAulas(iso);
     h += `<div class="sem-c${iso === td ? ' hoje' : ''}${off ? ' off' : ''}" style="height:${H}px">${Array.from({length:(hi - lo) / 60}, (_, i) => `<span class="sem-l" style="top:${i * 60 * k}px"></span>`).join('')}`;
     if (off) h += `<span class="sem-off">${esc(off[2] || 'Sem aulas')}</span>`;
     else sl.filter(x => x.d === d).sort((a, b) => a.h.localeCompare(b.h)).forEach(x => { const feita = aulasOf(x.t.id).some(a => a.data === iso), ult = aulasOf(x.t.id).filter(a => a.data <= iso).pop();
