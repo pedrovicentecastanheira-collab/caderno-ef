@@ -314,3 +314,24 @@ test('registos repetidos: competências oficiais sem níveis juntos e arrumaçã
   expect(r).toEqual({antes:['turmas2:1', 'alunos2:1', 'aulas2:1'], depois:[], turmas:['tt'], alunos:['a1', 'a3'], af:{a1:{Voleibol:'E'}}, n25:1,
     pres:{a1:'F', a3:'P'}, sum:'Passe.', mats:['Voleibol', 'Futebol'], auto:false, y1:'tt {"a3":"F"}'});
 });
+
+test('período novo: nas férias abre no período que acabou e, vazio, diz onde está o que foi registado', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const v = V(1); v.fit = {a1:{vaivem:40}}; v.af = {a1:{Basquetebol:'E'}};
+    const ab = [periodoAberto('2026-12-10'), periodoAberto('2027-01-01'), periodoAberto('2027-01-04')];
+    UI.avMode = 'grelha'; UI.p = 2; const h2 = vAvaliar(T); UI.p = 1; const h1 = vAvaliar(T);
+    return {ab, aviso2:h2.includes('data-a="per" data-p="1"') && h2.includes('continua guardado'), aviso1:h1.includes('continua guardado')};
+  });
+  expect(r).toEqual({ab:[1, 1, 2], aviso2:true, aviso1:false});
+});
+
+test('recuperar de uma cópia diária: traz os testes e os níveis que faltam sem apagar o que há agora', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const v = V(1); v.fit = {a1:{vaivem:40, abd:''}}; v.af = {a1:{Basquetebol:'E'}};
+    const copia = JSON.parse(JSON.stringify({turmas:S.turmas, aulas:{}, aval:{[v.id]:v}}));
+    v.fit = {a1:{vaivem:'', abd:20}}; delete v.af.a1.Basquetebol; v.af.a1.Voleibol = 'I';   // depois da cópia: o vaivém e o basquetebol perderam-se; há dados novos
+    const n = snapRecuperar(copia), w = S.aval[v.id];
+    return {n, fit:w.fit.a1, af:w.af.a1, conta:snapConta(copia), nome:snapNome('snap:2026-12-31-antes-de-atualizar')};
+  });
+  expect(r).toEqual({n:1, fit:{vaivem:40, abd:20}, af:{Voleibol:'I', Basquetebol:'E'}, conta:'1 turmas · 1 testes de aptidão física (alunos) · 1 níveis · 0 aulas', nome:'quinta-feira, 31 de dezembro (antes de atualizar)'});
+});
