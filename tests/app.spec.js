@@ -436,6 +436,16 @@ test('sincronizar: os testes de aptidão física de um aparelho não se perdem q
     d.meta = {['aval' + FS_SEP + v.id + FS_SEP + 'fit' + FS_SEP + al.id]:Date.now() + 1000}; d.tomb = {};
     syncMerge(d); return S.aval[v.id].fit[al.id]; });
   expect(r3).toEqual({vaivem:64, abd:40});
+  // o outro aparelho apagou a turma e as avaliações (p. ex. ao juntar turmas) sem nunca ter recebido os testes daqui: ficam
+  const r4 = await page.evaluate(() => { const t = turma(), v = avalOf(t.id, UI.p), a = aulasOf(t.id)[0], fut = Date.now() + 5000;
+    const d = JSON.parse(JSON.stringify(syncData())); d.dev = 'outro2'; d.at = fut; d.turmas = {}; d.aval = {}; d.aulas = {}; d.meta = {};
+    d.tomb = {[fsKey('turmas', t.id)]:fut, [fsKey('aval', v.id)]:fut};
+    syncMerge(d); const fica = !!S.turmas[t.id] && !!S.aval[v.id];
+    // uma aula que o outro aparelho conhecia toda: apaga-se, mas fica em «Apagados recentemente»
+    const d2 = JSON.parse(JSON.stringify(syncData())); d2.dev = 'outro3'; d2.at = fut; d2.turmas = {}; d2.aval = {}; d2.aulas = {};
+    d2.meta = Object.fromEntries(Object.keys(folhas(a, '', {})).map(lp => [fsKey('aulas', a.id) + FS_SEP + lp, 1])); d2.tomb = {[fsKey('aulas', a.id)]:fut};
+    syncMerge(d2); return [fica, !S.aulas[a.id], lixoItens().some(x => x.o === 'aula' && x.dados.id === a.id)]; });
+  expect(r4).toEqual([true, true, true]);
 });
 
 test('sincronizar: depois de receber mostra o que veio, avisa das turmas em duplicado e junta-as numa só', async ({page}) => {
