@@ -122,16 +122,11 @@ Object.assign(A, {
 setTimeout(() => { const ir = () => cpaFazer(false).catch(() => {}); (window.requestIdleCallback || setTimeout)(ir); }, 9000);
 
 /* 12. Sem rede: o que está guardado e há quanto tempo não há cópia fora do aparelho */
-function semCopiaDias() {
-  const datas = [lastBackup()]; try { datas.push((localStorage.getItem('ef:lastSync') || '').slice(0, 10)); } catch (e) {}
-  if (typeof OD !== 'undefined' && OD.ultimo) datas.push(OD.ultimo.slice(0, 10));
-  const d = datas.filter(Boolean).sort().pop(); return d ? Math.floor((new Date(today()) - new Date(d)) / 864e5) : null;
-}
 function redeEstado() {
   const m = $('#main'); if (!m) return; let el = $('#rede');
   if (navigator.onLine !== false || !CFG || Store.mode === 'cloud') { if (el) el.hidden = true; return; }
   if (!el || el.parentNode !== m) { if (el) el.remove(); el = document.createElement('p'); el.id = 'rede'; el.setAttribute('role', 'status'); m.prepend(el); }
-  const d = semCopiaDias();
+  const d = diasSemCopia();
   el.textContent = 'Sem internet · tudo fica guardado neste aparelho' + (d == null ? ' · ainda sem cópia fora do aparelho' : d > 0 ? ` · última cópia fora há ${d} ${d === 1 ? 'dia' : 'dias'}` : ' · cópia de hoje feita');
   el.hidden = false;
 }
@@ -145,7 +140,7 @@ function sauErro(msg) { SAU.erros.unshift({at:new Date().toISOString(), m:String
 addEventListener('error', e => sauErro(e.message || 'erro'));
 addEventListener('unhandledrejection', e => sauErro((e.reason && e.reason.message) || 'promessa rejeitada'));
 { const _vd = vDiagnostico; vDiagnostico = function () {
-  const d = semCopiaDias(), l = CPAV.l || [];
+  const d = diasSemCopia(), l = CPAV.l || [];
   const linhas = [
     ['Cifra dos dados', Store.mode === 'cloud' ? 'Conta Claude (área privada)' : cdlOn() ? '🔒 Ativa' : 'Desligada (defina um código de acesso)'],
     ['Cópia fora do aparelho', d == null ? 'Nunca' : d === 0 ? 'Hoje' : `Há ${d} ${d === 1 ? 'dia' : 'dias'}${d > 7 ? ' ⚠' : ''}`],

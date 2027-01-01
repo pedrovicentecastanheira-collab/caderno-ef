@@ -23,7 +23,7 @@ function gruposSug(t, m) {
   return {d, mov:out};
 }
 // A sugestão aceite fica na turma e vale para as aulas dos 14 dias seguintes.
-const gsAtiva = (t, m, d) => { const g = t && t.gsug; return g && g.m === m && d >= g.d && d <= isoDe(new Date(new Date(g.d).getTime() + 14 * 864e5)) ? g : null; };
+const gsAtiva = (t, m, d) => { const g = t && t.gsug; return g && g.m === m && d >= g.d && d <= isoOf(new Date(new Date(g.d).getTime() + 14 * 864e5)) ? g : null; };
 { const _dg = difGrupos; difGrupos = function (t, a, m) {
   const r = _dg(t, a, m), g = gsAtiva(t, m, a.data || today()); if (!g) return r;
   Object.entries(g.mov || {}).forEach(([aid, k]) => {

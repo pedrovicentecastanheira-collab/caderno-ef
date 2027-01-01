@@ -57,7 +57,7 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - A minha escola: turmas, ano letivo e calendário oficial, horário, **calendário das aulas (.ics)** (93), escola e regras de cálculo.
 - Avaliação: tabelas FITescola, grupo de EF (partilha de critérios, caderno de um colega só leitura) (40, 57).
 - Cópias e dados: **Google Drive** em janela (62), OneDrive e cópias diárias no aparelho (52, 74), enviar/receber entre aparelhos campo a campo, sem perder o que só um aparelho tem, também com cópias de segurança, e uma ficha vazia no outro aparelho não apaga os testes deste; ao receber, **resumo** com a data do ficheiro, os testes de aptidão física por turma e as turmas em duplicado, com **Juntar numa só** e **Trazer do ficheiro o que falta aqui** (o que este aparelho tem como apagado: testes, níveis, aulas); ficheiro com data e hora no nome (48, 53), cópia num ficheiro **verificada** (54, 92), **apagados recentemente** 30 dias (92), privacidade: código de acesso, cópias cifradas, arquivar turma, exportação sem nomes (54).
-- Mais: lembretes (39), aparência e acessibilidade (31a, 75), diagnóstico e saúde da app (55, 74).
+- Mais: lembretes (39), aparência e acessibilidade (31a, 75), diagnóstico e saúde da app (55, 74); a verificação dos dados encontra e arruma **turmas com o mesmo nome, o mesmo aluno duas vezes na turma e aulas a mais no mesmo dia** (juntando notas, presenças e sumários, com cópia antes) (55).
 - Novo ano letivo (57).
 
 ## Em toda a app
@@ -76,6 +76,11 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Fecho guiado faz parte do ecrã Fecho (`feGuia`, 49).
 - Código: uma regra da nota final (`notaFinal`, 03), uma lista de aulas (`aulasOf`, 03), uma leitura de cópias (`lerCopia`, 54), uma linha de matéria no relatório (`relMatLinha`, 83), um leitor e editor de vídeo (`vidPlayer`/`vidEditor`, 69), um campo de matérias da aula (`matAulaField`, 08), arranque por evento (`aoArrancar`, 01) em vez de 8 esperas, Google Drive num só módulo (62), sem as ações que nunca corriam (backup e hoje-go em 09), sem a lista repetida de vídeos de minitrampolim (80).
 - Camadas juntas na função de base: `vDocs` (28), `applyLook` e `vAparencia` (31a), `vGraficos` (15).
+
+## Duplicados (análise de 01/01/2027) — resolvidos
+- Competências oficiais (`tools/corrigir_ae.py`, chamado por `extrair_anexos.py`): Skateboarding com os três níveis juntos na Introdução (ids repetidos) separado em Introdução, Elementar e Avançado; os dois itens dos Jogos Tradicionais Populares colados ao Elementar do Campismo/Pioneirismo (2.º ciclo) passam para a sua matéria; títulos das páginas colados ao fim de 12 competências retirados (Judo, Karaté, Orientação, Aeróbica, Pickleball, Skateboarding).
+- Dados guardados: turmas, alunos e aulas em duplicado na verificação do Diagnóstico (55).
+- Código: `isoDe` = `isoOf` (01), `cicloDe` = `cicloDoAno` (11), `isObj` = `ehObj` (48), dias sem cópia numa só função (`diasSemCopia`, 65, antes também em 05 e 74), limites dos níveis numa só (`nivLim`, 14, antes repetidos em 5 módulos), datas com `somaDias`/`diasAte` (19, 96); retirados `vWelcome`, `sheetMatAdd` e as ações `mat-add-go` e `rel-all` (igual a `doc-rel-all`), que nunca corriam.
 
 Ainda por juntar (só código, sem efeito no que se vê): camadas de `kiRender`, `projRender`, `vAvaliar`, `gEditor`, `vidCorpo`, e os 38 ouvintes de campos `data-in`.
 

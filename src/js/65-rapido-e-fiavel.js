@@ -75,6 +75,7 @@ Object.assign(A, {
 // botão no Início (aula de agora) e na aula
 
 /* 9. Aviso claro quando não há cópia há mais de 7 dias */
+// Todas as cópias fora do aparelho (ficheiro, sincronizar, Google Drive, OneDrive) registam a data em ef:lastBackup.
 function diasSemCopia() { const lb = lastBackup(); return lb ? Math.floor((new Date(today()) - new Date(lb)) / 864e5) : null; }
 // aparece no Início, logo a seguir à saudação (30-painel-inicial.js)
 function iniCopiaAv() {

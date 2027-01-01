@@ -53,6 +53,9 @@ for ciclo, n in (('2', 2), ('3', 3), ('S', 4)):
     dados[ciclo], ordens[ciclo] = extrai(txt)
 sujos = [(c, m, i[0]) for c, d in dados.items() for m, lv in d.items() for its in lv.values() for i in its if re.search(r'ANEXO \d|PÁG\.|ARTICULAÇÃO', i[1])]
 print('itens com restos de paginação:', sujos[:5], len(sujos))
+# restos da paginação dos PDFs: títulos colados e níveis juntos (ver corrigir_ae.py)
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from corrigir_ae import corrige
+print('\n'.join(corrige(dados)))
 # O 2.º ciclo e o secundário guardam "=3" num nível igual ao do 3.º ciclo.
 for c in ('2', 'S'):
     for m, lv in dados[c].items():

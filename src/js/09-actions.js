@@ -80,7 +80,6 @@ const A = {
   },
   'mat-sel': el => { UI.mat = el.dataset.m; render(); },
   'mat-add': () => sheetMatsPer(),
-  'mat-add-go': el => { const t = turma(); const v = avalOf(t.id, UI.p); v.materias = [...new Set([...(v.materias || []), el.dataset.m])]; touchAval(v); UI.mat = el.dataset.m; closeSheet(); render(); },
   'lv': el => {
     const t = turma(), v = avalOf(t.id, UI.p), aid = el.dataset.aid, l = el.dataset.l;
     v.af = v.af || {}; v.af[aid] = v.af[aid] || {}; const on = v.af[aid][UI.mat] !== l;
@@ -212,7 +211,6 @@ const A = {
   'hor-del': el => { const d = UI.draft; d.nome = $('#t-nome').value; d.ciclo = $('#t-ciclo').value; d.ano = +$('#t-ano').value || null; d.horario.splice(+el.dataset.i, 1); sheetTurma(d); },
   'pview': el => { UI.pview = el.dataset.k; render(); },
   'rel-one': el => { relObs(el.dataset.id); const t = turma(), al = (t.alunos || []).find(x => x.id === el.dataset.id); if (al) printRel(t, UI.p, [al]); },
-  'rel-all': () => { const t = turma(); printRel(t, UI.p, alunosOf(t)); },
   // Na conta Claude a página não pode abrir a impressão: o relatório é descarregado num ficheiro que se abre e imprime.
   'print-go': () => {
     if (Store.mode !== 'cloud') { window.print(); return; }
@@ -344,7 +342,7 @@ document.addEventListener('change', e => {
   else if (k === 'pl') { const u = UI.draft[+el.dataset.i]; u[el.dataset.k] = el.dataset.k === 'n' ? Math.max(1, Math.min(60, parseInt(el.value, 10) || 1)) : el.value; }
   else if (k === 'hor') { UI.draft.horario[+el.dataset.i][el.dataset.k] = el.value; }
   else if (k === 'cfg-txt') { CFG[el.dataset.k] = el.value.trim(); Store.save('cfg', CFG); }
-  else if (k === 'cfg-niv') { const x = parseNum(el.value); CFG.niv = (CFG.niv || [4, 10, 14, 18]).slice(); if (x != null) CFG.niv[+el.dataset.i] = x; Store.save('cfg', CFG); }
+  else if (k === 'cfg-niv') { const x = parseNum(el.value); CFG.niv = nivLim().slice(); if (x != null) CFG.niv[+el.dataset.i] = x; Store.save('cfg', CFG); }
   else if (k === 'g-pin') { PIN = el.checked ? {val:null} : null; gEditor(); }
   else if (k === 'gcol') { UI.gcol = el.value; if (SEL) SEL.k = el.value; gRefresh(); }
   else if (k === 'foto-as') { FOTOS[+el.dataset.i].aid = el.value; const n = FOTOS.filter(x => x.aid).length; $('#fotos-go').textContent = 'Guardar ' + n + ' fotografias'; }

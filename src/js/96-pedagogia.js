@@ -2,7 +2,7 @@
    portefólio, balanço do período e metas, ponto de situação para os encarregados, calendário de avaliação e
    observação de aulas entre colegas ---------- */
 
-const pgIso = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d); };
+const pgIso = n => somaDias(today(), n);
 const pgPct = (a, b) => b ? Math.round(a / b * 100) : null;
 const pgFrase = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); const i = s.search(/[;.](\s|$)/); if (i > 20) s = s.slice(0, i); return s.length > 110 ? s.slice(0, 108) + '…' : s; };
 // alertas do Início que abrem uma ação desta parte (a:'act:<ação>')

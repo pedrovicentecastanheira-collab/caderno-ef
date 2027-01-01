@@ -15,7 +15,7 @@ function agItem(x, mostraData) {
     <button class="ag-t" data-a="${x.auto ? 'ag-novo' : 'ag-ed'}" data-id="${esc(x.id)}" data-d="${esc(x.data)}"><b>${esc(x.tit)}</b><span>${esc(n)}${mostraData ? ' · ' + esc(fmtDate(x.data, {weekday:'short', day:'numeric', month:'short'})) : ''}${x.hora ? ' · ' + esc(x.hora) : ''}${t ? ' · ' + esc(t.nome) : ''}${atras ? ' · em atraso' : ''}</span></button></div>`;
 }
 function vAgendaIni() {
-  const d = today(), fim = isoDe(new Date(new Date(d + 'T12:00:00').getTime() + 13 * 864e5));
+  const d = today(), fim = isoOf(new Date(new Date(d + 'T12:00:00').getTime() + 13 * 864e5));
   const atras = agLista().filter(x => !x.feito && x.data < d), prox = agTodos().filter(x => x.data >= d && x.data <= fim).sort((a, b) => (a.data + (a.hora || '99')).localeCompare(b.data + (b.hora || '99')));
   const dias = [...new Set(prox.map(x => x.data))];
   if (!atras.length && !dias.length) return '<div class="ini-ag0"><span>Agenda: nada nos próximos 14 dias.</span><button class="link" data-a="ag-novo">+ Novo</button></div>';
@@ -41,7 +41,7 @@ INI_SEC.splice(1, 0, ['agenda', 'Agenda e tarefas']);
 { const _vs = vSemanaIni; vSemanaIni = function () {
   let h = _vs(); if (!h) return h;
   return h.replace(/<div class="sem-hd( hoje)?"><b>(\w+)<\/b><span>(\d+)<\/span><\/div>/g, (m0, hj, dia, n) => {
-    const seg = segundaDe(today()), iso = isoDe(new Date(seg.getTime() + (DIAS.indexOf(dia) - 1) * 864e5)), xs = agDia(iso);
+    const seg = segundaDe(today()), iso = isoOf(new Date(seg.getTime() + (DIAS.indexOf(dia) - 1) * 864e5)), xs = agDia(iso);
     return xs.length ? m0.replace('</div>', `<span class="sem-ag" title="${esc(xs.map(x => (x.hora ? x.hora + ' ' : '') + x.tit).join('\n'))}">${xs.slice(0, 3).map(x => `<i style="background:${(AGT[x.tipo] || AGT.outro)[1]}"></i>`).join('')}</span></div>`) : m0; }); }; }
 { const _vc = vCalendario; vCalendario = function (t) {
   const ds = new Set(agTodos().map(x => x.data));

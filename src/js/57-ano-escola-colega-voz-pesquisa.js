@@ -3,7 +3,6 @@
 /* A. Novo ano letivo */
 const anoSeg = a => { const m = /(\d{4})\D+(\d{4})/.exec(a || ''), y = new Date().getFullYear(); return m ? (+m[1] + 1) + '/' + (+m[2] + 1) : y + '/' + (y + 1); };
 const nomeSeg = n => String(n || '').replace(/(\d{1,2})(\s*\.?\s*º)/, (_, d, r) => (+d + 1) + r);
-const cicloDe = a => a <= 4 ? '1' : a <= 6 ? '2' : a <= 9 ? '3' : 'S';
 const mais1 = d => d && /^\d{4}/.test(d) ? (+d.slice(0, 4) + 1) + d.slice(4) : d;
 function ultimoP(t, al) { for (let p = CFG.nper; p >= 1; p--) { const r = calc(t, p, al); if (r.FIN != null || Object.keys(r.lv).length) return p; } return CFG.nper; }
 function anteriorDe(t, al) {
@@ -30,7 +29,7 @@ async function novoAnoAplicar(D) {
   if (typeof odOn === 'function' && odOn()) { try { await _odEnv2(nome, txt); } catch (e) {} }
   const velhas = Object.values(S.turmas), keepDocs = new Set(), novas = [];
   velhas.forEach(t => { const o = D[t.id]; if (!o || !o.on || (anoOf(t) || 0) >= 12) return; const a = (anoOf(t) || 0) + 1;
-    novas.push({id:uid(), nome:(o.nome || '').trim() || nomeSeg(t.nome), ciclo:anoOf(t) ? cicloDe(a) : t.ciclo, ano:anoOf(t) ? a : null, escala:t.escala, cor:t.cor,
+    novas.push({id:uid(), nome:(o.nome || '').trim() || nomeSeg(t.nome), ciclo:anoOf(t) ? cicloDoAno(a) : t.ciclo, ano:anoOf(t) ? a : null, escala:t.escala, cor:t.cor,
       alunos:(t.alunos || []).map(al => { const n = clone(al); n.ant = anteriorDe(t, al); if (n.i31 != null && n.i31 !== '') n.i31 = +n.i31 + 1; n.disp = (n.disp || []).filter(d => !d.fim || d.fim >= today()); n.disp.forEach(d => d.doc && keepDocs.add(d.doc)); return n; })}); });
   const fica = new Set(novas.flatMap(t => t.alunos.map(a => a.id)));
   for (const k of ['aulas', 'aval', 'hist']) for (const id of Object.keys(S[k])) { delete S[k][id]; Store.del(k, id); }

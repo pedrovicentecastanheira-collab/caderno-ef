@@ -34,6 +34,62 @@ A['restore-go'] = async () => { const d = A._pending, e = validarCopia(d); if (e
 A['restore-merge'] = () => { const d = A._pending, e = validarCopia(d); if (e.length) { toast('A cópia não foi aplicada: ' + e[0] + '.', 'bad'); return; } return _restMerge(); };
 async function snapAntes(motivo) { if (Store.mode !== 'idb') return; try { await idbReq(Store.tx(true).put(JSON.parse(JSON.stringify(syncData())), 'snap:' + today() + '-' + motivo)); } catch (e) {} }
 
+/* registos repetidos */
+// Aulas da mesma turma no mesmo dia além das que o horário tem nesse dia (criadas em dois aparelhos antes de sincronizarem,
+// ou registadas duas vezes): contam a dobrar nas faltas, nos atrasos e no número das aulas.
+const slotsDia = (t, d) => { const w = new Date(d + 'T12:00:00').getDay(); return (t.horario || []).filter(h => h.h && +h.d === w).length; };
+const aulaPeso = a => (a.sumario || '').length + (a.plano ? 200 : 0) + Object.values(a.presencas || {}).filter(x => x && x !== 'P').length * 10 + Object.keys(a).length;
+function aulasRepetidas() {
+  const g = {}, out = [];
+  Object.values(S.aulas).forEach(a => { if (a && a.data && S.turmas[a.turmaId]) (g[a.turmaId + '|' + a.data] = g[a.turmaId + '|' + a.data] || []).push(a); });
+  Object.values(g).forEach(xs => { if (xs.length < 2) return; const t = S.turmas[xs[0].turmaId], n = Math.max(1, slotsDia(t, xs[0].data));
+    if (xs.length > n) out.push({t, d:xs[0].data, n, xs:xs.slice().sort((a, b) => aulaPeso(b) - aulaPeso(a))}); });
+  return out;
+}
+// Junta a aula b à aula a: fica o que a tem; as presenças diferentes de «presente», o sumário e as matérias de b somam-se.
+function juntarAulas(a, b) {
+  const j = juntarFundo(a, b), pa = a.presencas || {}, pb = b.presencas || {}; j.id = a.id; j.turmaId = a.turmaId; j.data = a.data;
+  j.presencas = Object.assign({}, pb, pa); Object.keys(pb).forEach(k => { if (pb[k] && pb[k] !== 'P' && (!pa[k] || pa[k] === 'P')) j.presencas[k] = pb[k]; });
+  const sa = String(a.sumario || '').trim(), sb = String(b.sumario || '').trim(); j.sumario = !sa ? sb : !sb || norm(sa).includes(norm(sb)) ? sa : sa + '\n' + sb;
+  j.materias = [...new Set([...(a.materias || []), ...(b.materias || [])])]; if (!(a.auto && b.auto)) delete j.auto;
+  return j;
+}
+// O mesmo aluno duas vezes na mesma turma (mesmo nome, sem números de processo ou de turma diferentes): normalmente
+// importado ou criado em dois aparelhos. As notas e as presenças ficam repartidas pelos dois.
+function alunosRepetidos() {
+  const out = [];
+  Object.values(S.turmas).forEach(t => { const vistos = {};
+    (t.alunos || []).forEach(al => { const k = norm(al.nome); if (!k) return; const o = vistos[k];
+      const difere = (x, y) => x != null && x !== '' && y != null && y !== '' && String(x) !== String(y);
+      if (o && !difere(o.proc, al.proc) && !difere(o.num, al.num)) out.push({t, fica:o, sai:al}); else if (!o) vistos[k] = al; }); });
+  return out;
+}
+// Troca um identificador por outro em qualquer ponto de um registo: nas chaves (juntando ao que já lá estiver, que ganha)
+// e nos valores; nas listas, não deixa o mesmo identificador duas vezes.
+function trocaId(x, de, para) {
+  if (Array.isArray(x)) { const r = x.map(y => trocaId(y, de, para)); return x.includes(de) ? r.filter((y, i) => r.indexOf(y) === i) : r; }
+  if (x && typeof x === 'object') { const o = {}; Object.keys(x).forEach(k => { const v = trocaId(x[k], de, para); if (k === de) o[para] = para in x ? juntarFundo(trocaId(x[para], de, para), v) : v; else if (!(k === para && de in x)) o[k] = v; }); return o; }
+  return x === de ? para : x;
+}
+function juntarAlunos(t, fica, sai) {
+  const de = sai.id, para = fica.id;
+  Object.assign(fica, juntarFundo(fica, sai), {id:para}); t.alunos = t.alunos.filter(a => a !== sai);
+  const resto = clone(t); delete resto.alunos; Object.assign(t, trocaId(resto, de, para)); Store.save('turmas', t);
+  Object.values(S.aval).filter(v => v.turmaId === t.id).forEach(v => { const w = trocaId(v, de, para); if (JSON.stringify(w) !== JSON.stringify(v)) { Object.keys(v).forEach(k => delete v[k]); Object.assign(v, w); touchAval(v); } });
+  Object.values(S.aulas).filter(a => a.turmaId === t.id).forEach(a => { const pr = a.presencas || {};   // «presente» é o valor de origem: uma falta ou um atraso do outro registo não se perde
+    if (pr[de] && pr[de] !== 'P' && (!pr[para] || pr[para] === 'P')) pr[para] = pr[de];
+    const w = trocaId(a, de, para); if (JSON.stringify(w) !== JSON.stringify(a)) { S.aulas[a.id] = w; Store.save('aulas', w); } });
+  if (S.fotos[de]) { if (!S.fotos[para]) { const f = clone(S.fotos[de]); f.id = para; S.fotos[para] = f; Store.save('fotos', f); } delete S.fotos[de]; Store.del('fotos', de); }
+}
+// Turmas ativas com o mesmo nome e o mesmo ciclo (criadas ou importadas à parte em cada aparelho).
+function turmasRepetidas() {
+  const out = [], vistas = {};
+  Object.values(S.turmas).filter(t => !t.arq).forEach(t => { const k = norm(t.nome) + '|' + (t.ciclo || ''); if (!norm(t.nome)) return;
+    const o = vistas[k]; if (!o) { vistas[k] = t; return; }
+    const n = x => aulasOf(x.id).length + (x.alunos || []).length; out.push(n(t) > n(o) ? {fica:t, sai:o} : {fica:o, sai:t}); });
+  return out;
+}
+
 /* verificação ao abrir */
 function verificar() {
   const out = [], tids = new Set(Object.keys(S.turmas)), aids = new Set(Object.values(S.turmas).flatMap(t => (t.alunos || []).map(a => a.id))), iso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
@@ -43,14 +99,20 @@ function verificar() {
   let alOrf = 0; Object.values(S.aval).forEach(v => { if (!tids.has(v.turmaId)) return; ['af', 'comp', 'fit', 'con', 'av', 'ev', 'obs'].forEach(c => Object.keys(v[c] || {}).forEach(aid => { if (!aids.has(aid)) alOrf++; })); });
   if (alOrf) out.push({k:'alunos', n:alOrf, txt:'registos de avaliação de alunos retirados das turmas', fix:true});
   const dMal = Object.values(S.aulas).filter(a => !iso(a.data)).length; if (dMal) out.push({k:'datas', n:dMal, txt:'aulas com data inválida', fix:false});
+  const tR = turmasRepetidas(); if (tR.length) out.push({k:'turmas2', n:tR.length, txt:'turmas com o mesmo nome: ' + tR.map(x => x.fica.nome).join(', ') + ' (os dados de uma não aparecem na outra)', fix:true});
+  const alR = alunosRepetidos(); if (alR.length) out.push({k:'alunos2', n:alR.length, txt:'alunos repetidos na mesma turma: ' + alR.map(x => x.sai.nome + ' (' + x.t.nome + ')').join(', '), fix:true});
+  const auR = aulasRepetidas(), nAu = auR.reduce((s, g) => s + g.xs.length - g.n, 0); if (nAu) out.push({k:'aulas2', n:nAu, txt:'aulas a mais no mesmo dia (contam a dobrar nas faltas e no número das aulas)', fix:true});
   const ids = Object.values(S.turmas).flatMap(t => (t.alunos || []).map(a => a.id)), dup = ids.length - new Set(ids).size; if (dup) out.push({k:'dup', n:dup, txt:'alunos repetidos em mais do que uma turma (mesmo identificador)', fix:false});
   const grandes = []; for (const k of ['turmas', 'aulas', 'aval', 'hist']) Object.values(S[k]).forEach(o => { const z = JSON.stringify(o).length; if (z > 200000) grandes.push(o.id); });
   if (grandes.length) out.push({k:'tam', n:grandes.length, txt:'registos perto do limite de tamanho (256 KB)' + (Store.mode === 'cloud' ? ': podem deixar de gravar na conta' : ''), fix:false});
   return out;
 }
 async function arrumar() {
-  await snapAntes('antes-de-arrumar');
-  const tids = new Set(Object.keys(S.turmas)), aids = new Set(Object.values(S.turmas).flatMap(t => (t.alunos || []).map(a => a.id))); let n = 0;
+  await snapAntes('antes-de-arrumar'); let n = 0;
+  turmasRepetidas().forEach(({fica, sai}) => { if (S.turmas[fica.id] && S.turmas[sai.id]) { syncJuntarTurmas(sai.id, fica.id); n++; } });
+  alunosRepetidos().forEach(({t, fica, sai}) => { juntarAlunos(t, fica, sai); n++; });
+  aulasRepetidas().forEach(g => g.xs.slice(g.n).forEach(b => { const a = S.aulas[g.xs[0].id], j = juntarAulas(a, b); S.aulas[j.id] = j; Store.save('aulas', j); delete S.aulas[b.id]; Store.del('aulas', b.id); n++; }));
+  const tids = new Set(Object.keys(S.turmas)), aids = new Set(Object.values(S.turmas).flatMap(t => (t.alunos || []).map(a => a.id)));
   Object.values(S.aulas).filter(a => !tids.has(a.turmaId)).forEach(a => { delete S.aulas[a.id]; Store.del('aulas', a.id); n++; });
   Object.values(S.aval).filter(v => !tids.has(v.turmaId)).forEach(v => { delete S.aval[v.id]; Store.del('aval', v.id); n++; });
   Object.keys(S.fotos).filter(id => !aids.has(id)).forEach(id => { delete S.fotos[id]; Store.del('fotos', id); n++; });
