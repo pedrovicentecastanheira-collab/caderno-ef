@@ -90,7 +90,14 @@ function fsMerge(d) {
     // eliminações feitas no outro aparelho
     Object.entries(rtomb).forEach(([key, ts]) => { const i = key.indexOf(FS_SEP), k = key.slice(0, i), id = key.slice(i + 1), L = S[k] && S[k][id];
       if (!L) { FS.tomb[key] = Math.max(FS.tomb[key] || 0, ts); return; }
-      if (ts > Math.max(maxMeta(FS.meta, key), FS_KINDS.includes(k) ? 0 : (L._u || 0))) { delete S[k][id]; Store.del(k, id); delete FS.js[key]; FS.tomb[key] = ts; mudou.add('x'); } });
+      if (!(ts > Math.max(maxMeta(FS.meta, key), FS_KINDS.includes(k) ? 0 : (L._u || 0)))) return;
+      // Uma eliminação feita no outro aparelho só apaga aqui o que esse aparelho conhecia: um registo com testes, níveis
+      // ou presenças que o outro aparelho nunca recebeu fica (e, na turma, fica se as suas avaliações ou aulas os tiverem).
+      const novoAqui = (k2, o) => { const kk = fsKey(k2, o.id); return Object.entries(folhas(o, '', {})).some(([lp, v]) => v !== '""' && v !== 'null' && v !== '{}' && v !== '[]' && !((kk + FS_SEP + lp) in rmeta)); };
+      if ((k === 'aval' || k === 'aulas') && novoAqui(k, L)) return;
+      if (k === 'turmas' && [...Object.values(S.aval).filter(v => v.turmaId === id).map(v => ['aval', v]), ...Object.values(S.aulas).filter(a => a.turmaId === id).map(a => ['aulas', a])].some(([k2, o]) => novoAqui(k2, o))) return;
+      if (typeof lixoGuardar === 'function') { if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}}); else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L); }
+      delete S[k][id]; Store.del(k, id); delete FS.js[key]; FS.tomb[key] = ts; mudou.add('x'); });
     mudou.forEach(x => { const [k, id] = x.split('\u0000'); if (!id || !S[k][id]) return; const o = S[k][id]; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o, true); });
   } finally { FS.merging = false; }
   if (d.cfg && d.cfg.geral) { CFG = S.cfg.geral; CFG.fit = Object.assign(clone(FITREF), CFG.fit || {}); while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''}); }
