@@ -8,7 +8,7 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Aula de agora e a seguir, aula automática pelo horário ao abrir a app (30, 76).
 - **Atenção**: alertas da turma (faltas, avaliação incompleta, matérias sem níveis, avaliação inicial, equidade, vaivém a descer, Não apto, aulas por registar, FITescola por fazer no 1.º e 2.º período, tempo em atividade baixo, dados em falta) (19, 93).
 - Horário da semana (58); agenda e tarefas (59); dispensas em curso; últimas aulas.
-- Início personalizável: secções e ordem (56, 64); modo simples com «Mais ferramentas» (86).
+- Início personalizável: secções e ordem (56, 64); modo simples com «Mais ferramentas» (86).; **O que mais usa**: as 4 ações mais usadas neste aparelho (contagem local, nada é enviado) (97c)
 - **Primeiros passos** (6 passos) até o caderno estar a funcionar (92); aviso de cópia e de instalação no iPhone (65, 91).
 
 ## Turma › Aulas
@@ -69,7 +69,7 @@ O que a app já faz, ecrã a ecrã. Os números entre parênteses são os módul
 - Novo ano letivo (57).
 
 ## Em toda a app
-- Ajuda «?» em cada ecrã (87); pesquisa que faz ações (57, 73); atalhos de teclado (76); atalhos no ícone: aula, presenças, observar, cronómetro, equipas (65, 93).
+- Ajuda «?» em cada ecrã (87), com **Mostrar como**: visita guiada que destaca, um a um, os botões principais do ecrã (97c); pesquisa que faz ações (57, 73); atalhos de teclado (76); atalhos no ícone: aula, presenças, observar, cronómetro, equipas (65, 93).
 - Funciona sem internet (57); dados protegidos e versão nova com aviso (99); erros com botão da solução (88).
 - Acessibilidade: janelas com foco, Ouvir, leitura fácil, gráficos em tabela e com padrões, grelha por teclado, vibração (73, 75).
 

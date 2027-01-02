@@ -4,3 +4,7 @@
 #upd span{flex:1;font-size:14px} #upd .icon-btn{color:var(--surface)}
 #pend-apag{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top,0px));z-index:71;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #pend-apag span{flex:1;font-size:14px}
+.vg-alvo{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:10px;position:relative;z-index:60}
+#vg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:80;width:min(420px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#vg p{margin:4px 0 8px;font-size:15px}
+.atalhos .btn-row{margin-top:6px}
