@@ -335,3 +335,10 @@ test('recuperar de uma cópia diária: traz os testes e os níveis que faltam se
   });
   expect(r).toEqual({n:1, fit:{vaivem:40, abd:20}, af:{Voleibol:'I', Basquetebol:'E'}, conta:'1 turmas · 1 testes de aptidão física (alunos) · 1 níveis · 0 aulas', nome:'quinta-feira, 31 de dezembro (antes de atualizar)'});
 });
+
+test('média final em décimas nos ecrãs do professor; a nota oficial continua inteira', async ({page}) => {
+  const r = await page.evaluate(() => { const x = notaFinal({AF:13.26, APF:14, CON:12, AV:15, afOn:true, apfOn:true}, {af:.5, apf:.2, con:.15, av:.15});
+    const y = notaFinal({AF:13, APF:9.2, CON:12, AV:15, afOn:true, apfOn:true}, {af:.5, apf:.2, con:.15, av:.15});
+    return [x.FIN, finDec(x), y.FIN, finDec(y), finDec({FIN:null})]; });
+  expect(r).toEqual([13, '13,5', 9, '9,0', '—']);   // 13,48: oficialmente 13, mas perto do 14
+});

@@ -11,7 +11,7 @@ function finNotaDoNivel(lv) { const L = nivLim(), lim = [0, ...L, 21]; return Ma
 { const _c = calc; calc = function (t, p, al) {
   const r = _c.apply(this, arguments), x = finOf(avalOf(t.id, p), al.id), n = mnNota(x);
   if (n == null) return r;
-  r.FINc = r.FIN; r.ESTc = r.EST; r.FIN = Math.round(n); r.finAj = true; r.EST = r.FIN < 10 ? 'Não apto' : 'Apto';
+  r.FINc = r.FIN; r.ESTc = r.EST; r.FIN = Math.round(n); r.FIN1 = Math.round(n * 10) / 10; r.finAj = true; r.EST = r.FIN < 10 ? 'Não apto' : 'Apto';
   return r;
 }; }
 // que notas deste aluno foram alteradas

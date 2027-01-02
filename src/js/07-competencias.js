@@ -149,7 +149,7 @@ function gShow(c, col, al) {
   const x = gGet(c, col, al);
   if (col.type === 'calc') {
     const r = gCalc(c, al), n = r[col.k.slice(2)];
-    if (col.k === 't:FIN') return {txt:n ?? '—', cls:'calc ' + (r.EST === 'Apto' ? 'fin-ok' : r.EST === 'Não apto' ? 'fin-bad' : 'fin-inc')};
+    if (col.k === 't:FIN') return {txt:finDec(r), cls:'calc ' + (r.EST === 'Apto' ? 'fin-ok' : r.EST === 'Não apto' ? 'fin-bad' : 'fin-inc')};
     return {txt:f1(n), cls:'calc' + (n != null && n < 10 ? ' low' : '')};
   }
   if (col.k.startsWith('m:')) { const d = lvOf(c.v, al.id, col.m); return d ? {txt:d.l, cls:GLV[d.l] + (isMan(c.v, al.id, col.m) ? ' man' : ''), auto:d.auto} : {txt:'', cls:''}; }

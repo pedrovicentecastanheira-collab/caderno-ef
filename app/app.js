@@ -314,13 +314,16 @@ function calc(t, p, al) {
   const AV = Object.keys(AVW).every(k => ix[k] != null) ? Object.keys(AVW).reduce((s, k) => s + AVW[k] * AVS[ix[k]], 0) : null;
   return notaFinal({AF, APF, CON, AV, zones, ix, c, lv, age, afOn, apfOn}, R);
 }
+// Média final em décimas (ecrãs do professor); a pauta e os documentos usam a nota inteira r.FIN.
+const finDec = r => r.FIN == null ? '—' : (r.FIN1 ?? r.FIN).toFixed(1).replace('.', ',');
 // A regra da nota final (um só sítio): média ponderada pelo regime; um domínio abaixo de 10 dá Não apto e no máximo 9.
 function notaFinal(r, R) {
-  const {AF, APF, CON, AV, afOn, apfOn} = r; r.FIN = null; r.EST = 'Incompleto';
+  const {AF, APF, CON, AV, afOn, apfOn} = r; r.FIN = null; r.FIN1 = null; r.EST = 'Incompleto';
   if ((!afOn || AF != null) && (!apfOn || APF != null) && CON != null && AV != null) {
     const raw = (afOn ? AF * R.af : 0) + (apfOn ? APF * R.apf : 0) + CON * R.con + AV * R.av;
     const fail = (afOn && AF < 10) || (apfOn && APF < 10) || CON < 10 || AV < 10;
     r.FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); r.EST = fail ? 'Não apto' : 'Apto';
+    r.FIN1 = Math.round((fail ? Math.min(raw, 9) : raw) * 10) / 10;   // a média em décimas, para o professor ver como o aluno está (a nota oficial é r.FIN)
   }
   r.missing = [afOn && AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean);
   return r;
@@ -762,7 +765,7 @@ function gShow(c, col, al) {
   const x = gGet(c, col, al);
   if (col.type === 'calc') {
     const r = gCalc(c, al), n = r[col.k.slice(2)];
-    if (col.k === 't:FIN') return {txt:n ?? '—', cls:'calc ' + (r.EST === 'Apto' ? 'fin-ok' : r.EST === 'Não apto' ? 'fin-bad' : 'fin-inc')};
+    if (col.k === 't:FIN') return {txt:finDec(r), cls:'calc ' + (r.EST === 'Apto' ? 'fin-ok' : r.EST === 'Não apto' ? 'fin-bad' : 'fin-inc')};
     return {txt:f1(n), cls:'calc' + (n != null && n < 10 ? ' low' : '')};
   }
   if (col.k.startsWith('m:')) { const d = lvOf(c.v, al.id, col.m); return d ? {txt:d.l, cls:GLV[d.l] + (isMan(c.v, al.id, col.m) ? ' man' : ''), auto:d.auto} : {txt:'', cls:''}; }
@@ -2621,13 +2624,13 @@ function vAlunoPage(t, al, split) {
     <div class="ap-id">${avatar(al, 'lg')}<div class="ap-nm"><h1>${esc(al.nome)}</h1>
       <div class="muted small">N.º ${esc(al.num ?? '—')} · ${esc(t.nome)}${age != null ? ' · ' + age + ' anos' : ''}${regAt(al, p) !== 'Normal' ? ' · ' + esc(regAt(al, p)) : ''}</div>
       <div class="ap-tags">${dp && dp.tipo !== 'Apenas registo' ? `<span class="tag reg">${esc(dp.tipo)}${dp.fim ? ' até ' + esc(fmtDate(dp.fim, {day:'numeric', month:'short'})) : ''}</span>` : ''}${r.c.F ? `<span class="tag F">${r.c.F} ${r.c.F === 1 ? 'falta' : 'faltas'}</span>` : ''}${(v.auto || {})[al.id] ? '<span class="tag P">Autoavaliação feita</span>' : ''}</div></div>
-      <div class="ap-fin ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : ''}"><b>${r.FIN ?? '—'}</b>${r.FIN != null ? `<i class="ap-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(20, r.FIN)) / 20 * 100}%"></i></i>` : ''}<span>${nv != null ? esc(nivelLbl(t) + ' ' + nv) + (nivelLbl(t) === 'Nível' ? ' <span class="muted">(de 1 a 5)</span>' : '') : 'Final (0 a 20)'}</span><span>${esc(r.EST)}</span></div></div>
+      <div class="ap-fin ${r.EST === 'Apto' ? 'ok' : r.EST === 'Não apto' ? 'bad' : ''}"><b>${finDec(r)}</b>${r.FIN != null ? `<i class="ap-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(20, r.FIN)) / 20 * 100}%"></i></i>` : ''}<span>${nv != null ? esc(nivelLbl(t) + ' ' + nv) + (nivelLbl(t) === 'Nível' ? ' <span class="muted">(de 1 a 5)</span>' : '') : 'Final (0 a 20)'}</span><span>${esc(r.EST)}</span></div></div>
     <div class="btn-row ap-acts"><button class="btn" data-a="ap-edit">Editar dados</button><button class="btn" data-a="auto-open" data-id="${esc(al.id)}">Autoavaliação</button><button class="btn primary" data-a="rel-esc" data-id="${esc(al.id)}">Relatório</button></div>
     <div class="seg block ap-tabs" role="tablist">${ATABS.map(([k, n]) => `<button role="tab" data-a="ap-tab" data-k="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${n}</button>`).join('')}</div>`;
   if (tab === 'resumo') {
     h += fig('Retrato · ' + perLabel(p, true), 'Domínios face à média da turma e competências dominadas', retrato(t, p, al));
     const ae = aeOf(t, al, p); if (ae) h += `<div class="aebox"><b>Aprendizagens Essenciais · ${ae.ano}.º ano</b><div>Atividades físicas: <span class="pill ${aeCls(ae.af)}">${esc(aeLbl(ae, ae.af))}</span> · Aptidão física: <span class="pill ${aeCls(ae.apf)}">${esc(aeLbl(ae, ae.apf))}</span> · Conhecimentos: <span class="pill ${aeCls(ae.con)}">${esc(aeLbl(ae, ae.con))}</span></div><div class="hint">Matérias consideradas: ${ae.sel.length ? ae.sel.map(c => esc(c.m) + ' ' + c.l).join(' · ') : '—'}</div></div>`;
-    h += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th class="l">Período</th><th>Matérias</th><th>Apt.</th><th>Con.</th><th>Atit.</th><th>Final</th><th>F</th><th>A</th></tr></thead><tbody>${CFG.per.slice(0, CFG.nper).map((_, i) => { const x = calc(t, i + 1, al); return `<tr class="${i + 1 === p ? 'rsel' : ''}"><td class="l">${perLabel(i + 1)}</td><td>${x.afOn ? f1(x.AF) : 'n/a'}</td><td>${x.apfOn ? f1(x.APF) : 'n/a'}</td><td>${f1(x.CON)}</td><td>${f1(x.AV)}</td><td class="fin">${x.FIN ?? '—'}</td><td>${x.c.F}</td><td>${x.c.A}</td></tr>`; }).join('')}</tbody></table></div>${r.missing.length ? `<p class="hint" style="margin:8px 0 0">Para fechar o ${esc(perLabel(p, true))} falta: ${esc(r.missing.join(', '))}.</p>` : ''}</div>`;
+    h += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th class="l">Período</th><th>Matérias</th><th>Apt.</th><th>Con.</th><th>Atit.</th><th>Final</th><th>F</th><th>A</th></tr></thead><tbody>${CFG.per.slice(0, CFG.nper).map((_, i) => { const x = calc(t, i + 1, al); return `<tr class="${i + 1 === p ? 'rsel' : ''}"><td class="l">${perLabel(i + 1)}</td><td>${x.afOn ? f1(x.AF) : 'n/a'}</td><td>${x.apfOn ? f1(x.APF) : 'n/a'}</td><td>${f1(x.CON)}</td><td>${f1(x.AV)}</td><td class="fin">${finDec(x)}</td><td>${x.c.F}</td><td>${x.c.A}</td></tr>`; }).join('')}</tbody></table></div>${r.missing.length ? `<p class="hint" style="margin:8px 0 0">Para fechar o ${esc(perLabel(p, true))} falta: ${esc(r.missing.join(', '))}.</p>` : ''}</div>`;
     h += fig('Comparação com a turma', perLabel(p, true), chCompare(compareRows(t, p, al)));
     const evo = CFG.per.slice(0, CFG.nper).map((_, i) => calc(t, i + 1, al)), ser = [{name:'Final', color:'var(--v1)', vals:evo.map(x => x.FIN)}, {name:'Matérias', color:'var(--v2)', vals:evo.map(x => x.AF)}, {name:'Apt. física', color:'var(--v3)', vals:evo.map(x => x.APF)}, {name:'Atitudes', color:'var(--v7)', vals:evo.map(x => x.AV)}];
     if (evo.filter(x => x.FIN != null || x.AF != null).length >= 1) h += fig('Evolução por período', 'Escala 0–20', chLine(evo.map((_, i) => perLabel(i + 1)), ser, {h:180, label:'Evolução por período'}) + legend(ser));
@@ -5185,7 +5188,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '26831050';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'aafde892';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -9726,7 +9729,7 @@ function finNotaDoNivel(lv) { const L = nivLim(), lim = [0, ...L, 21]; return Ma
 { const _c = calc; calc = function (t, p, al) {
   const r = _c.apply(this, arguments), x = finOf(avalOf(t.id, p), al.id), n = mnNota(x);
   if (n == null) return r;
-  r.FINc = r.FIN; r.ESTc = r.EST; r.FIN = Math.round(n); r.finAj = true; r.EST = r.FIN < 10 ? 'Não apto' : 'Apto';
+  r.FINc = r.FIN; r.ESTc = r.EST; r.FIN = Math.round(n); r.FIN1 = Math.round(n * 10) / 10; r.finAj = true; r.EST = r.FIN < 10 ? 'Não apto' : 'Apto';
   return r;
 }; }
 // que notas deste aluno foram alteradas
