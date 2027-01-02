@@ -27,14 +27,18 @@ async function fsLoad() {
   try { let x = null; if (Store.mode === 'idb') x = await idbReq(Store.tx().get('sync:meta')); else x = JSON.parse(localStorage.getItem('ef:syncmeta') || 'null');
     if (x) Object.assign(FS, {meta:x.meta || {}, tomb:x.tomb || {}, seen:x.seen || {}, conf:x.conf || []}); } catch (e) {}
 }
-function fsGuardar() {
-  clearTimeout(FS.t); FS.t = setTimeout(async () => {
+function fsGuardar(ja) {
+  clearTimeout(FS.t); const go = async () => {
     // compacta: as marcas com mais de 180 dias já foram juntadas por todos os aparelhos
     const lim = Date.now() - 180 * 864e5; Object.keys(FS.meta).forEach(p => { if (FS.meta[p] < lim) delete FS.meta[p]; }); Object.keys(FS.tomb).forEach(p => { if (FS.tomb[p] < lim) delete FS.tomb[p]; });
     const x = {meta:FS.meta, tomb:FS.tomb, seen:FS.seen, conf:FS.conf.slice(-100)};
     try { if (Store.mode === 'idb') await idbReq(Store.tx(true).put(x, 'sync:meta')); else localStorage.setItem('ef:syncmeta', JSON.stringify(x)); } catch (e) {}
-  }, 800);
+  };
+  if (ja) return go(); FS.t = setTimeout(go, 800);
 }
+// Ao sair da app, o registo da sincronização grava-se logo, como os dados, para não ficar desencontrado deles.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && FS.on) fsGuardar(true); });
+window.addEventListener('pagehide', () => { if (FS.on) fsGuardar(true); });
 // Regista a hora de cada campo que mudou desde a última gravação deste registo.
 function fsMarcar(k, obj) {
   if (!FS.on || !obj || !obj.id) return; const key = fsKey(k, obj.id);
@@ -55,7 +59,7 @@ function fsMerge(d) {
   migrate(d); const rdev = d.dev || '?', seen = FS.seen[rdev] || 0, rmeta = d.meta || {}, rtomb = d.tomb || {}, mudou = new Set(), now = Date.now();
   const porReg = {}; Object.keys(rmeta).forEach(p => { const i = p.indexOf(FS_SEP, p.indexOf(FS_SEP) + 1), key = i < 0 ? p : p.slice(0, i); (porReg[key] = porReg[key] || []).push(p); });
   const maxMeta = (M, key) => Object.keys(M).filter(p => p === key || p.startsWith(key + FS_SEP)).reduce((m, p) => Math.max(m, M[p]), 0);
-  FS.merging = true;
+  FS.merging = true; DEL_ORIGEM = 'sincronização com outro aparelho (' + String(rdev).slice(-6) + ')';
   try {
     for (const k of ['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist', 'cfg']) {
       Object.values(d[k] || {}).forEach(R => {
@@ -99,7 +103,7 @@ function fsMerge(d) {
       if (typeof lixoGuardar === 'function') { if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}}); else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L); }
       delete S[k][id]; Store.del(k, id); delete FS.js[key]; FS.tomb[key] = ts; mudou.add('x'); });
     mudou.forEach(x => { const [k, id] = x.split('\u0000'); if (!id || !S[k][id]) return; const o = S[k][id]; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o, true); });
-  } finally { FS.merging = false; }
+  } finally { FS.merging = false; DEL_ORIGEM = null; }
   if (d.cfg && d.cfg.geral) { CFG = S.cfg.geral; CFG.fit = Object.assign(clone(FITREF), CFG.fit || {}); while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''}); }
   if (d.at) FS.seen[rdev] = Math.max(FS.seen[rdev] || 0, d.at);
   if (!S.turmas[UI.turma]) UI.turma = Object.keys(S.turmas)[0] || null;

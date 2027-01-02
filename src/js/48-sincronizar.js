@@ -36,6 +36,7 @@ async function syncReceber(file) {
   const d = await lerCopia(file); if (!d) return;
   const antes = new Set(Object.keys(S.turmas));
   const n = syncMerge(d); syncAgora(); render(); syncResumo(d, n, antes);
+  if (typeof syncConfirmar === 'function') await syncConfirmar(d);
 }
 // Nome do ficheiro a enviar: com a hora, para se saber qual é o mais recente quando há vários no mesmo dia.
 const syncNome = () => { const x = new Date(), h = String(x.getHours()).padStart(2, '0') + 'h' + String(x.getMinutes()).padStart(2, '0'); return `caderno-ef-sincronizar-${today()}-${h}.json`; };
@@ -57,7 +58,8 @@ function syncResumo(d, n, antes) {
     ${linhas.length ? `<div class="tbl-wrap"><table class="pd-t"><thead><tr><th scope="col" class="l">Turma</th><th scope="col">Alunos com testes de aptidão física no ficheiro</th><th scope="col">Neste aparelho agora</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>` : ''}
     ${nFalta ? `<div class="note warn"><b>${falta ? 'Há testes no ficheiro que não ficaram neste aparelho.' : `Há dados no ficheiro que não ficaram neste aparelho (${nFalta} ${nFalta === 1 ? 'registo' : 'registos'}: níveis, aulas, testes…).`}</b> Este aparelho tem registado que os apagou depois (pode ter sido uma sincronização antiga com erro). Se os quer aqui, traga-os: o que já existe neste aparelho não muda.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-falta">Trazer do ficheiro o que falta aqui</button></div></div>` : ''}
     <p class="hint">Se um número estiver a 0 no ficheiro, os testes não vinham nele: no outro aparelho, envie de novo e escolha aqui esse ficheiro.</p>`;
-  openSheet('Recebido de outro aparelho', body, '<button class="btn primary" data-a="sh-close">Concluído</button>');
+  const grav = `<div id="sync-grav" class="note" role="status">A gravar neste aparelho…</div>` + (typeof avisoSitio === 'function' ? avisoSitio() : '');
+  openSheet('Recebido de outro aparelho', grav + body, '<button class="btn primary" data-a="sh-close">Concluído</button>');
 }
 // Traz do ficheiro recebido tudo o que falta neste aparelho (turmas, aulas e avaliações), mesmo que aqui esteja
 // registado como apagado; o que já existe aqui fica como está. Fica com a hora de agora, para seguir para os outros aparelhos.

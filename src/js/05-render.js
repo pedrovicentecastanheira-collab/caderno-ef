@@ -142,7 +142,7 @@ function vAvaliar(t) {
     h += '<div class="list">';
     als.forEach(al => {
       const off = (REG[regAt(al)] || REG.Normal).af === 0; const cur = ((v.af || {})[al.id] || {})[UI.mat];
-      h += `<div class="ev ${off ? 'off' : ''}"><div class="ev-h"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="hint" id="lvh-${esc(al.id)}">${off ? 'Dispensa total' : cur ? esc(LVN[cur]) : ''}</span></div>` +
+      h += `<div class="ev ${off ? 'off' : ''}"><div class="ev-h"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="hint" id="lvh-${esc(al.id)}">${off ? 'Dispensa total' : cur ? esc(LVN[cur] + n20(notaMatDe(t, UI.p, al, UI.mat))) : ''}</span></div>` +
         (off ? '' : `<div class="lvls" role="group" aria-label="Nível de ${esc(al.nome)}">${LV.map(l => `<button class="lv ${l} ${cur === l ? 'on' : ''}" data-a="lv" data-aid="${esc(al.id)}" data-l="${l}" aria-pressed="${cur === l}">${l}</button>`).join('')}</div><div class="dom" id="lvs-${esc(al.id)}"${cur ? '' : ' hidden'}>${cur ? lvSummary(t.ciclo, UI.mat, cur, tksOf(v, al.id, UI.mat)) : ''}</div>`) + '</div>';
     });
     return h + '</div></div>';

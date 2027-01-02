@@ -63,6 +63,8 @@ const Store = {
   },
   del(k, id) { if (k === 'aulas') AULAS_V++; const key = k + ':' + id; clearTimeout(this.t[key]); delete this.pend[key]; return this._write(k, id, null); },
   flush() { Object.keys(this.pend).forEach(key => { clearTimeout(this.t[key]); const fn = this.pend[key]; fn && fn(); }); },
+  // Grava já o que está à espera e só termina quando tudo estiver escrito.
+  async gravarTudo() { this.flush(); await Promise.all(Object.values(this.q)); },
   get local() { return this.mode === 'idb' || this.mode === 'local'; },
   _write(k, id, get) {
     const key = k + ':' + id; const prev = this.q[key] || Promise.resolve();
@@ -85,3 +87,4 @@ const Store = {
   }
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Store.flush(); });
+window.addEventListener('pagehide', () => Store.flush());

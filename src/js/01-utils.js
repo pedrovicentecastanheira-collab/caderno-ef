@@ -27,4 +27,6 @@ function toast(msg, kind) { const t = $('#toast'); t.textContent = msg; t.classN
 
 // Corre fn quando a app acabou de arrancar (dados lidos e primeiro ecrã desenhado), ou já, se isso já aconteceu.
 let EF_PRONTO = false;
+// Quem está a apagar registos neste momento (para o registo de eliminações no Diagnóstico); null = o professor, neste aparelho.
+let DEL_ORIGEM = null;
 function aoArrancar(fn) { const corre = () => { try { fn(); } catch (e) { console.error(e); } }; if (EF_PRONTO) corre(); else document.addEventListener('ef-pronto', corre, {once:true}); }

@@ -153,7 +153,7 @@ function gShow(c, col, al) {
     return {txt:f1(n), cls:'calc' + (n != null && n < 10 ? ' low' : '')};
   }
   if (col.k.startsWith('m:')) { const d = lvOf(c.v, al.id, col.m); return d ? {txt:d.l, cls:GLV[d.l] + (isMan(c.v, al.id, col.m) ? ' man' : ''), auto:d.auto} : {txt:'', cls:''}; }
-  if (col.type === 'lvl') return x ? {txt:x, cls:GLV[x]} : {txt:'', cls:''};
+  if (col.type === 'lvl') return x ? {txt:x, cls:GLV[x], n:col.m && !col.ind ? (gCalc(c, al).notaM || {})[col.m] : null} : {txt:'', cls:''};
   if (col.f) {
     const age = idadeDe(al), z = col.side ? (x != null && hasAuto(col.f, al, age) ? autoZone(col.f, al, age, x) : null) : zoneOf(col.f, al, age, c.v), zc = z != null ? 'z' + z : '';
     if (x == null && fitTrans(c.v)) { const po = ((avalOf(c.t.id, c.p - 1).fit || {})[al.id]) || {}, px = col.side ? fitLado(po, col.f, col.side) : po[col.f.k];
@@ -260,7 +260,7 @@ function vTabela(c, cols, als) {
     <tr class="cols">${cols.map(col => `<th class="gk-${col.g}${col.sub ? ' sub' : ''}${UI.sort && UI.sort.k === col.k ? ' srt' : ''}" data-a="col-menu" data-k="${esc(col.k)}" title="${esc(col.title)}">${col.sub ? '↳ ' : ''}${esc(col.label)}${col.unit ? `<small>${esc(col.unit)}</small>` : ''}</th>`).join('')}</tr></thead><tbody>`;
   als.forEach(al => {
     h += `<tr class="${SEL && SEL.aid === al.id ? 'rsel' : ''}"><th class="rh" data-a="aluno-edit" data-id="${esc(al.id)}" title="${esc(al.nome)}"><span class="rhi"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nmx">${esc(al.nome)}</span></span></th>` +
-      cols.map(col => { const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k; return `<td class="c ${s.cls}${s.auto ? ' auto' : ''}${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${esc(s.txt)}</td>`; }).join('') + '</tr>';
+      cols.map(col => { const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k; return `<td class="c ${s.cls}${s.auto ? ' auto' : ''}${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${esc(s.txt)}${s.n != null ? `<small class="lv20">${n20(s.n)}</small>` : ''}</td>`; }).join('') + '</tr>';
   });
   h += `</tbody><tfoot><tr><th>Avaliados</th>${cols.map(col => {
     if (col.k === 't:FIN') { const n = als.filter(al => gCalc(c, al).EST === 'Apto').length; return `<td title="Aptos">${n} aptos</td>`; }
@@ -278,7 +278,7 @@ function vColuna(c, cols, als) {
   h += `<div class="vt"><span class="hint">Deslize na lista para mudar de coluna.</span><button class="link" data-a="col-menu" data-k="${esc(col.k)}">Preencher, ordenar…</button></div>`;
   h += `<div class="gcl" id="gcl">${als.map(al => {
     const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k, r = gCalc(c, al);
-    return `<button class="gcr${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${avatar(al)}<span class="who"><span class="nm">${esc(al.num ?? '')} · ${esc(al.nome)}</span><span class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}</span></span><span class="c ${s.cls}${s.auto ? ' auto' : ''}">${esc(s.txt) || '·'}</span></button>`;
+    return `<button class="gcr${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${avatar(al)}<span class="who"><span class="nm">${esc(al.num ?? '')} · ${esc(al.nome)}</span><span class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}</span></span><span class="c ${s.cls}${s.auto ? ' auto' : ''}">${esc(s.txt) || '·'}${s.n != null ? `<small class="lv20">${n20(s.n)}</small>` : ''}</span></button>`;
   }).join('')}</div>`;
   return h;
 }

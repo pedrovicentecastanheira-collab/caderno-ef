@@ -114,7 +114,7 @@ function gdMotivo(e) {
 async function gdRecuperar() {
   try { const id = await gdIdDe('caderno-ef.json', false); if (!id) { toast('Ainda não há nenhuma cópia no Google Drive.', 'bad'); return; }
     const d = await gdLer(id); if (!d || d.app !== 'Caderno EF') throw new Error('ficheiro');
-    const n = syncMerge(d) + await gdPuxar(); render(); toast(n ? `Recuperado do Google Drive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Este aparelho já tinha tudo o que está no Google Drive.'); }
+    const n = syncMerge(d) + await gdPuxar(); render(); if (typeof syncConfirmar === 'function') syncConfirmar(d).then(ok => { if (!ok) toast('Não consegui confirmar que ficou tudo gravado neste aparelho. Não feche a app e recupere de novo.', 'bad'); }); toast(n ? `Recuperado do Google Drive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Este aparelho já tinha tudo o que está no Google Drive.'); }
   catch (e) { toast(e && e.gd ? gdMotivo(e) : GD.a ? 'A ligação expirou: volte a ligar o Google Drive.' : 'Não foi possível ler a cópia do Google Drive.', 'bad'); }
 }
 // Guarda sozinho 2 minutos depois da última alteração e ao sair; junta os outros aparelhos ao voltar à app e de 5 em 5 minutos.
