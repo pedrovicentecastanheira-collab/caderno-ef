@@ -207,6 +207,7 @@ table.ref input{width:64px;min-height:36px;padding:6px;font-size:15px;text-align
 
 .hist{display:flex;flex-direction:column;gap:6px;padding-bottom:12px}
 .hi{display:flex;flex-direction:column;font-size:13.5px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
 /* summary tiles */
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
@@ -305,6 +306,8 @@ table.gt2{border-collapse:separate;border-spacing:0;font-size:14px;width:max-con
 .gt-f{min-height:36px;padding:6px 12px}
 .gt-f.on{border-color:var(--accent);color:var(--accent)}
 .lv20{font-size:.78em;font-weight:500;opacity:.8;margin-left:2px;white-space:nowrap}
+.gt2 td.c.fraco,.gcr .c.fraco{box-shadow:inset 0 -3px 0 var(--warn)}
+.obs-hoje .chip{margin:2px 2px 2px 0}
 /* one column at a time (phone) */
 .gcnav{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center}
 .gcnav select{font-weight:600}
@@ -1810,7 +1813,7 @@ td.c.aj { box-shadow: inset 0 -2px 0 var(--accent, #1f5fd6); }
 <input type="file" id="file-foto1" accept="image/*" hidden>
 <input type="file" id="file-doc" accept="image/*,application/pdf" hidden>
 
-<script src="app.js?v=b6eb265f"></script>
+<script src="app.js?v=c9cae116"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
 </body>
 </html>

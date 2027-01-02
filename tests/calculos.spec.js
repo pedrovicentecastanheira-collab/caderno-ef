@@ -375,3 +375,24 @@ test('segurança: eliminação de outro aparelho espera decisão; Manter volta a
   });
   expect(r).toEqual([true, true, true]);
 });
+
+test('porquê esta nota: domínios, o que falta para o degrau seguinte e efeito de subir uma matéria sem gravar', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const t = {id:'tp', nome:'8.º P', ciclo:'3', ano:8, alunos:[{id:'p1', nome:'Ana', sexo:'F', i31:13, num:1}]}; S.turmas.tp = t; Store.save('turmas', t); UI.turma = 'tp'; UI.p = 1;
+    const v = avalOf('tp', 1); v.af = {p1:{Voleibol:'E', Basquetebol:'PE'}}; v.con = {p1:13}; v.av = {p1:{pont:3, mat:3, resp:3, emp:3, lid:3}}; v.apfN = {p1:{n:14}}; touchAval(v);
+    const antes = JSON.stringify(S.aval.tp_1), e = efeitoSubir(t, 1, t.alunos[0], 'Basquetebol'), depois = JSON.stringify(S.aval.tp_1);
+    sheetPorque('p1', 1); const txt = $('#sheet').innerText;
+    return [antes === depois, e && e.para, e && e.mais > 0, /Matérias/.test(txt), /Subir para/.test(txt), proxDegrau({ciclo:'S'}, 13.2).alvo, proxDegrau(t, 13.2).alvo];
+  });
+  expect(r).toEqual([true, 'E', true, true, true, 13.5, 13.5]);
+});
+
+test('observar hoje: escolhe primeiro quem nunca foi observado; nível com uma só observação fica pouco sustentado', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const t = {id:'to', nome:'7.º O', ciclo:'3', ano:7, alunos:[1, 2, 3, 4, 5].map(i => ({id:'o' + i, nome:'Aluno ' + i, sexo:'M', i31:12, num:i}))}; S.turmas.to = t;
+    const v = avalOf('to', 1); v.ev = {o1:{Voleibol:{c1:[['2026-10-01', 1]]}}, o2:{Voleibol:{c1:[['2026-10-05', 1]]}}}; v.af = {o1:{Voleibol:'E'}}; S.aval[v.id] = v;
+    const L = observarHoje(t, {data:'2026-10-20', materias:['Voleibol'], presencas:{o3:'F'}});
+    return [L[0].xs.map(x => x.al.id), poucoSust(v, 'o1', 'Voleibol')];
+  });
+  expect(r).toEqual([['o4', 'o5', 'o1', 'o2'], true]);
+});
