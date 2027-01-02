@@ -462,7 +462,10 @@ test('sincronizar: depois de receber mostra o que veio, avisa das turmas em dupl
   await expect(page.locator('#sheet')).toContainText('Recebido de outro aparelho');
   await expect(page.locator('#sheet')).toContainText('Ficou com duas turmas');
   await expect(page.locator('#sheet tbody tr')).toHaveCount(1);
-  await page.click('#sheet [data-a="sync-juntar"]');
+  await page.click('#sheet [data-a="sync-juntar-ver"]');
+  await expect(page.locator('#sheet')).toContainText('testes de aptidão física');   // pré-visualização do que cada turma tem
+  await page.click('#sheet [data-a="sync-juntar-go"]');
+  await expect(page.locator('#sheet')).toBeHidden();
   const r = await page.evaluate(({t, al, nt}) => { const v = avalOf(t, UI.p); return [!!S.turmas[nt], Object.values(S.turmas).filter(x => x.nome === S.turmas[t].nome).length, v.fit[al].vaivem, v.fit[al].abd, Object.values(S.aval).some(x => x.turmaId === nt)]; }, ids);
   expect(r).toEqual([false, 1, 88, 55, false]);
   expect(await page.evaluate(() => /caderno-ef-sincronizar-\d{4}-\d{2}-\d{2}-\d{2}h\d{2}\.json/.test(syncNome()))).toBe(true);
