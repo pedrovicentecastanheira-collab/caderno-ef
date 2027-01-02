@@ -5,7 +5,7 @@
 // última vez que se juntaram, fica o mais recente e regista-se um conflito para o professor confirmar.
 // Turmas, aulas, avaliações e definições juntam-se campo a campo; fotografias, documentos e histórico, registo a registo.
 const FS_KINDS = ['turmas', 'aulas', 'aval', 'cfg'], FS_SEP = '␟';
-const FS = {on:false, dev:null, meta:{}, tomb:{}, seen:{}, conf:[], js:{}, merging:false, t:null};
+const FS = {on:false, dev:null, meta:{}, tomb:{}, seen:{}, conf:[], pend:[], js:{}, merging:false, t:null};
 const fsKey = (k, id) => k + FS_SEP + id;
 // Folhas de um objeto: caminho → valor em texto (as listas contam como uma folha).
 function folhas(o, pre, out) {
@@ -25,13 +25,13 @@ function fsInit() {
 }
 async function fsLoad() {
   try { let x = null; if (Store.mode === 'idb') x = await idbReq(Store.tx().get('sync:meta')); else x = JSON.parse(localStorage.getItem('ef:syncmeta') || 'null');
-    if (x) Object.assign(FS, {meta:x.meta || {}, tomb:x.tomb || {}, seen:x.seen || {}, conf:x.conf || []}); } catch (e) {}
+    if (x) Object.assign(FS, {meta:x.meta || {}, tomb:x.tomb || {}, seen:x.seen || {}, conf:x.conf || [], pend:x.pend || []}); } catch (e) {}
 }
 function fsGuardar(ja) {
   clearTimeout(FS.t); const go = async () => {
     // compacta: as marcas com mais de 180 dias já foram juntadas por todos os aparelhos
     const lim = Date.now() - 180 * 864e5; Object.keys(FS.meta).forEach(p => { if (FS.meta[p] < lim) delete FS.meta[p]; }); Object.keys(FS.tomb).forEach(p => { if (FS.tomb[p] < lim) delete FS.tomb[p]; });
-    const x = {meta:FS.meta, tomb:FS.tomb, seen:FS.seen, conf:FS.conf.slice(-100)};
+    const x = {meta:FS.meta, tomb:FS.tomb, seen:FS.seen, conf:FS.conf.slice(-100), pend:FS.pend || []};
     try { if (Store.mode === 'idb') await idbReq(Store.tx(true).put(x, 'sync:meta')); else localStorage.setItem('ef:syncmeta', JSON.stringify(x)); } catch (e) {}
   };
   if (ja) return go(); FS.t = setTimeout(go, 800);
@@ -100,7 +100,9 @@ function fsMerge(d) {
       const novoAqui = (k2, o) => { const kk = fsKey(k2, o.id); return Object.entries(folhas(o, '', {})).some(([lp, v]) => v !== '""' && v !== 'null' && v !== '{}' && v !== '[]' && !((kk + FS_SEP + lp) in rmeta)); };
       if ((k === 'aval' || k === 'aulas') && novoAqui(k, L)) return;
       if (k === 'turmas' && [...Object.values(S.aval).filter(v => v.turmaId === id).map(v => ['aval', v]), ...Object.values(S.aulas).filter(a => a.turmaId === id).map(a => ['aulas', a])].some(([k2, o]) => novoAqui(k2, o))) return;
-      if (typeof lixoGuardar === 'function') { if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}}); else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L); }
+      // Nada se apaga sozinho: a eliminação fica à espera da decisão do professor (Apagar aqui / Manter).
+      if (!FS.apagarJa) { FS.pend = FS.pend || []; const j = FS.pend.findIndex(x => x.key === key); if (j < 0) FS.pend.push({key, ts, de:rdev, at:now}); else FS.pend[j].ts = Math.max(FS.pend[j].ts, ts); return; }
+      if (typeof lixoGuardar === 'function') { if (k === 'aval') lixoGuardar('aval', ((S.turmas[L.turmaId] || {}).nome || '') + ' · ' + perLabel(L.p || 1), L); else if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}}); else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L); }
       delete S[k][id]; Store.del(k, id); delete FS.js[key]; FS.tomb[key] = ts; mudou.add('x'); });
     mudou.forEach(x => { const [k, id] = x.split('\u0000'); if (!id || !S[k][id]) return; const o = S[k][id]; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o, true); });
   } finally { FS.merging = false; DEL_ORIGEM = null; }

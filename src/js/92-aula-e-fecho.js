@@ -85,7 +85,7 @@ const lixoItens = () => Object.values(S.docs).filter(x => x.tipo === 'lixo').sor
 function lixoGuardar(o, nome, dados) { const id = uid(); S.docs[id] = {id, tipo:'lixo', o, nome, dados:clone(dados), at:new Date().toISOString()}; Store.save('docs', S.docs[id]); }
 function lixoLimpar() { const lim = Date.now() - LIXO_DIAS * 864e5; lixoItens().filter(x => new Date(x.at).getTime() < lim).forEach(x => { delete S.docs[x.id]; Store.del('docs', x.id); }); }
 function vLixo() {
-  const xs = lixoItens(), tipo = {turma:'Turma', aluno:'Aluno', aula:'Aula'};
+  const xs = lixoItens(), tipo = {turma:'Turma', aluno:'Aluno', aula:'Aula', aval:'Avaliação'};
   return `<div class="sec-h"><h2>Apagados recentemente</h2></div><div class="card">${xs.length ? `<p class="small muted" style="margin:0 0 6px">Ficam aqui ${LIXO_DIAS} dias e depois desaparecem.</p><div class="list">${xs.map(x => `<div class="li"><span class="who col"><b>${esc(tipo[x.o] || '')} · ${esc(x.nome)}</b><span class="small muted">apagado a ${esc(fmtDate(x.at.slice(0, 10), {day:'numeric', month:'short'}))}</span></span><button class="btn sm" data-a="lixo-rep" data-id="${esc(x.id)}">Recuperar</button></div>`).join('')}</div>` : '<p class="small muted" style="margin:0">Nada apagado nos últimos 30 dias. Se apagar uma turma, um aluno ou uma aula por engano, pode recuperá-los aqui.</p>'}</div>`;
 }
 A['lixo-rep'] = el => { const x = S.docs[el.dataset.id]; if (!x) return; const D = x.dados;
@@ -95,6 +95,7 @@ A['lixo-rep'] = el => { const x = S.docs[el.dataset.id]; if (!x) return; const D
   else if (x.o === 'aluno') { const t = S.turmas[D.tid]; if (!t) { toast('A turma deste aluno já não existe.', 'bad'); return; }
     if (!(t.alunos || []).some(a => a.id === D.al.id)) { t.alunos = t.alunos || []; t.alunos.push(D.al); t.alunos.sort((a, b) => (+a.num || 999) - (+b.num || 999)); Store.save('turmas', t); }
     if (D.foto) { S.fotos[D.al.id] = D.foto; Store.save('fotos', D.foto); } }
+  else if (x.o === 'aval') { if (!S.turmas[D.turmaId]) { toast('A turma desta avaliação já não existe.', 'bad'); return; } if (S.aval[D.id]) { if (typeof snapJunta === 'function') { S.aval[D.id] = snapJunta(S.aval[D.id], D); } } else S.aval[D.id] = D; touchAval(S.aval[D.id]); }
   else if (x.o === 'aula') { if (!S.turmas[D.turmaId]) { toast('A turma desta aula já não existe.', 'bad'); return; } S.aulas[D.id] = D; Store.save('aulas', D); }
   delete S.docs[x.id]; Store.del('docs', x.id); render(); toast(x.nome + ' recuperado.'); };
 aoArrancar(lixoLimpar);

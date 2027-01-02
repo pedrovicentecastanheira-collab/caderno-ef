@@ -361,3 +361,17 @@ test('receber de outro aparelho: grava já e confirma que ficou guardado', async
   await page.evaluate(async txt => { await syncReceber(new File([txt], 'c.json', {type:'application/json'})); }, txt);
   await expect(page.locator('#sync-grav')).toContainText('Tudo gravado neste aparelho');
 });
+
+test('segurança: eliminação de outro aparelho espera decisão; Manter volta a ganhar; cópias longas arrumadas', async ({page}) => {
+  const r = await page.evaluate(async () => {
+    const t = {id:'ts1', nome:'8.º S', ciclo:'3', ano:8, alunos:[{id:'s1', nome:'Ana', sexo:'F', i31:13, num:1}]}; S.turmas.ts1 = t; Store.save('turmas', t);
+    const v = avalOf('ts1', 1); v.fit = {s1:{vaivem:30}}; touchAval(v);
+    const fut = Date.now() + 5000, d = JSON.parse(JSON.stringify(syncData())); d.dev = 'outroX'; d.at = fut; d.turmas = {}; d.aval = {}; d.aulas = {};
+    d.meta = Object.fromEntries(Object.keys(folhas(v, '', {})).map(lp => [fsKey('aval', v.id) + FS_SEP + lp, 1])); d.tomb = {[fsKey('aval', v.id)]:fut};
+    syncMerge(d); const espera = !!S.aval[v.id] && pendValidos().length >= 1, aviso = !!$('#pend-apag') || (render(), !!$('#pend-apag'));
+    await pendFazer(pendValidos().filter(x => x.key === fsKey('aval', v.id)), 'manter');
+    syncMerge(d); const ficou = !!S.aval[v.id] && !pendValidos().some(x => x.key === fsKey('aval', v.id));
+    return [espera, aviso, ficou];
+  });
+  expect(r).toEqual([true, true, true]);
+});

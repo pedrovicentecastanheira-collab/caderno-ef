@@ -201,7 +201,7 @@ function vGoogleDrive() {
       <div class="btn-row gd-acts">${e === 'exp' ? '<button class="btn primary" data-a="gd-entrar">Voltar a ligar</button>' : `<button class="btn${e === 'erro' ? ' primary' : ''}" data-a="gd-agora"${e === 'busy' ? ' disabled' : ''}>${e === 'erro' ? 'Tentar de novo' : 'Guardar agora'}</button>`}
         ${navigator.share ? '<button class="btn" data-a="gd-outro">Ligar outro aparelho</button>' : ''}</div>
       <details class="desc gd-mais"${UI.gdMais ? ' open' : ''}><summary>Mais opções</summary><p class="hint">Pasta <b>Caderno EF</b> no seu Google Drive.</p>
-        <div class="btn-row"><button class="btn" data-a="gd-rec">Recuperar do Google Drive</button><button class="btn ghost" data-a="gd-sair">Desligar este aparelho</button></div></details>`;
+        <div class="btn-row"><button class="btn" data-a="gd-copias">Ver as cópias no Google Drive</button></div><div id="gd-copias"></div><div class="btn-row"><button class="btn" data-a="gd-rec">Recuperar do Google Drive</button><button class="btn ghost" data-a="gd-sair">Desligar este aparelho</button></div></details>`;
     return h;
   }
   h += `<div class="card gd-hero"><div class="gd-ic">${GD_IC.off}</div><div><b>Guarde o caderno no seu Google Drive</b>
