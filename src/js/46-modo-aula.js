@@ -48,6 +48,7 @@ function vModoAula(t) {
       <div class="sec-h"><h2>Presenças</h2><span class="small muted">${PSCY.filter(k => c[k]).map(k => `${c[k]} ${(c[k] === 1 ? PSL1 : PSLN)[k]}`).join(' · ')} · <button class="link" data-a="ma-allp">Todos presentes</button></span></div>
       <p class="hint" style="margin:-4px 0 0">Toque no aluno para mudar: presente → falta → atraso → sem material → dispensado.</p>
       <div class="ma-ps">${als.map(al => { const s = a.presencas[al.id] || 'P'; return `<button class="ma-pr ps-${s}" data-a="ma-ps" data-aid="${esc(al.id)}">${sgIds.has(al.id) ? '<i class="pv-sg" aria-label="Atenção à saúde">!</i>' : ''}${avatar(al, 'sm')}<span>${esc(nome2(al.nome))}</span><b>${s === 'P' ? '' : s}</b></button>`; }).join('')}</div>
+      ${typeof observarHojeHtml === 'function' ? observarHojeHtml(t, a) : ''}
       ${fbCardHtml(t, a)}
       ${papeisAulaHtml(a)}
       <div class="btn-row ma-next"><button class="btn primary" data-a="ma-st" data-k="depois">Terminar a aula ›</button></div>`;
