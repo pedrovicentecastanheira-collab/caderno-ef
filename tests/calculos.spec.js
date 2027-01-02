@@ -410,3 +410,14 @@ test('histórico: repor o valor de antes de uma alteração; fecho com casos a r
   });
   expect(r).toEqual(['E', 'E', true]);
 });
+
+test('ajuda: Mostrar como percorre os botões do ecrã; atalhos do que mais usa no Início', async ({page}) => {
+  await page.evaluate(() => { makeDemo(); CFG.simples = false; UI.tab = 'avaliar'; render(); A['ajuda'](); });
+  await page.click('#sheet [data-a="vg-ir"]');
+  await expect(page.locator('#vg')).toBeVisible();
+  const n = await page.evaluate(() => VG.passos.length);
+  for (let i = 0; i < n; i++) await page.click('#vg [data-a="vg-seg"]');
+  await expect(page.locator('#vg')).toHaveCount(0);
+  const h = await page.evaluate(() => { localStorage.setItem('ef:uso', JSON.stringify({'sum-open':5, 'xlsx':4, 'nada':9})); UI.tab = 'inicio'; render(); return $('#main .atalhos') ? $('#main .atalhos').innerText : ''; });
+  expect(h).toContain('Sumários'); expect(h).toContain('Pauta em Excel');
+});
