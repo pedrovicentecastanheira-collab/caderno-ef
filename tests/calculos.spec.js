@@ -396,3 +396,17 @@ test('observar hoje: escolhe primeiro quem nunca foi observado; nível com uma s
   });
   expect(r).toEqual([['o4', 'o5', 'o1', 'o2'], true]);
 });
+
+test('histórico: repor o valor de antes de uma alteração; fecho com casos a rever', async ({page}) => {
+  const r = await page.evaluate(() => {
+    const t = {id:'th', nome:'9.º H', ciclo:'3', ano:9, alunos:[{id:'h1', nome:'Rui', sexo:'M', i31:14, num:1}]}; S.turmas.th = t; Store.save('turmas', t); UI.turma = 'th'; UI.p = 1;
+    const v = avalOf('th', 1); v.af = {h1:{Futebol:'E'}}; touchAval(v); S.hist.th.ev.forEach(x => x.ts -= 60000);
+    v.af.h1.Futebol = 'NI'; touchAval(v);
+    const e = S.hist.th.ev.filter(x => x.f === 'af').pop(); const b = document.createElement('button');
+    Object.assign(b.dataset, {ts:String(e.ts), aid:'h1', f:'af', rk:e.rk}); A['hist-rep'](b);
+    v.con = {h1:5}; v.apfN = {h1:{n:12}}; v.av = {h1:{pont:2, mat:2, resp:2, emp:2, lid:2}}; touchAval(v);
+    const casos = casosRever(t, 1).map(x => x.m.join('|'));
+    return [avalOf('th', 1).af.h1.Futebol, e.dv, casos.some(c => /Não apto/.test(c))];
+  });
+  expect(r).toEqual(['E', 'E', true]);
+});

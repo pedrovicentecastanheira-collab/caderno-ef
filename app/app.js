@@ -1621,11 +1621,11 @@ function histDiff(a, b) {
     const A = (a || {})[f] || {}, B = (b || {})[f] || {};
     new Set([...Object.keys(A), ...Object.keys(B)]).forEach(aid => {
       const x = A[aid], y = B[aid]; if (JSON.stringify(x ?? null) === JSON.stringify(y ?? null)) return;
-      if (f === 'obs' || f === 'med' || f === 'con' || f === 'auto' || typeof x !== 'object' && typeof y !== 'object') { ev.push({aid, f, k:'', de:f === 'auto' ? (x ? 'feita' : '—') : hval(x), para:f === 'auto' ? (y ? 'feita' : '—') : hval(y)}); return; }
+      if (f === 'obs' || f === 'med' || f === 'con' || f === 'auto' || typeof x !== 'object' && typeof y !== 'object') { ev.push({aid, f, k:'', rk:'', dv:x === undefined ? null : clone(x), de:f === 'auto' ? (x ? 'feita' : '—') : hval(x), para:f === 'auto' ? (y ? 'feita' : '—') : hval(y)}); return; }
       new Set([...Object.keys(x || {}), ...Object.keys(y || {})]).forEach(k => {
         const u = (x || {})[k], w = (y || {})[k]; if (JSON.stringify(u ?? null) === JSON.stringify(w ?? null)) return;
         const lab = f === 'iv' ? (Object.values(b.ind || {}).flat().find(i => i.id === k) || {}).n || k : f === 'av' ? AVN[k] || k : f === 'fit' ? ((FIT.find(z => z.k === k.replace(/_z$/, '')) || {}).n || k) + (/_z$/.test(k) ? ' (zona)' : '') : k;
-        ev.push({aid, f, k:lab, de:f === 'av' && u != null ? u + 1 : hval(u), para:f === 'av' && w != null ? w + 1 : hval(w)});
+        ev.push({aid, f, k:lab, rk:k, dv:u === undefined ? null : clone(u), de:f === 'av' && u != null ? u + 1 : hval(u), para:f === 'av' && w != null ? w + 1 : hval(w)});
       });
     });
   });
@@ -1636,7 +1636,8 @@ function histRecord(v) {
   const h = S.hist[v.turmaId] = S.hist[v.turmaId] || {id:v.turmaId, ev:[]}, now = Date.now();
   evs.forEach(e => {
     const last = [...h.ev].reverse().find(x => x.aid === e.aid && x.f === e.f && x.k === e.k && x.p === v.p);
-    if (last && now - last.ts < 8000) { last.para = e.para; last.ts = now; if (last.de === last.para) h.ev.splice(h.ev.indexOf(last), 1); }
+    if (last && now - last.ts < 8000) { last.para = e.para; last.ts = now;   // fica o valor de antes da primeira alteração (dv)
+ if (last.de === last.para) h.ev.splice(h.ev.indexOf(last), 1); }
     else h.ev.push(Object.assign({ts:now, p:v.p}, e));
   });
   if (h.ev.length > 1500) h.ev.splice(0, h.ev.length - 1500); // cada registo guardado tem de caber em 256 KB
@@ -1646,8 +1647,16 @@ function histHtml(t, aid, n = 40) {
   const ev = ((S.hist[t.id] || {}).ev || []).filter(e => !aid || e.aid === aid).slice(-n).reverse();
   if (!ev.length) return '<p class="hint" style="margin:0">Ainda sem alterações registadas.</p>';
   const nm = id => ((t.alunos || []).find(a => a.id === id) || {}).nome || '';
-  return `<div class="hist">${ev.map(e => `<div class="hi"><span class="muted small">${esc(new Date(e.ts).toLocaleString('pt-PT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}))} · ${esc(perLabel(e.p))}</span><span>${aid ? '' : `<b>${esc(nm(e.aid))}</b> · `}${esc(HLAB[e.f])}${e.k ? ' · ' + esc(e.k) : ''}: <span class="muted">${esc(e.de)}</span> → <b>${esc(e.para)}</b></span></div>`).join('')}</div>`;
+  return `<div class="hist">${ev.map(e => `<div class="hi"><span class="muted small">${esc(new Date(e.ts).toLocaleString('pt-PT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}))} · ${esc(perLabel(e.p))}</span><span>${aid ? '' : `<b>${esc(nm(e.aid))}</b> · `}${esc(HLAB[e.f])}${e.k ? ' · ' + esc(e.k) : ''}: <span class="muted">${esc(e.de)}</span> → <b>${esc(e.para)}</b></span>${'dv' in e && e.f !== 'auto' ? `<button class="link small" data-a="hist-rep" data-ts="${e.ts}" data-aid="${esc(e.aid)}" data-f="${esc(e.f)}" data-rk="${esc(e.rk || '')}" aria-label="Repor ${esc(e.de)}">Repor ${esc(e.de)}</button>` : ''}</div>`).join('')}</div>`;
 }
+
+// Repor o valor de antes de uma alteração (só esse valor; o resto fica como está). A reposição também fica no histórico.
+A['hist-rep'] = el => { const t = turma(), d = el.dataset, h = S.hist[t.id]; if (!h) return;
+  const e = h.ev.find(x => String(x.ts) === d.ts && x.aid === d.aid && x.f === d.f && (x.rk || '') === d.rk); if (!e || !('dv' in e)) return;
+  const v = avalOf(t.id, e.p); v[e.f] = v[e.f] || {};
+  if (e.rk) { v[e.f][e.aid] = v[e.f][e.aid] || {}; if (e.dv == null) delete v[e.f][e.aid][e.rk]; else v[e.f][e.aid][e.rk] = clone(e.dv); }
+  else if (e.dv == null) delete v[e.f][e.aid]; else v[e.f][e.aid] = clone(e.dv);
+  touchAval(v); render(); toast('Reposto: ' + HLAB[e.f] + (e.k ? ' · ' + e.k : '') + ' volta a ' + e.de + '.'); };
 /* ---------- files ---------- */
 async function saveFile(name, blob) {
   let dl = null;
@@ -4359,7 +4368,7 @@ function syncResumo(d, n, antes) {
   const dups = Object.values(S.turmas).filter(t => !antes.has(t.id)).map(t => [t, Object.values(S.turmas).find(o => o.id !== t.id && antes.has(o.id) && norm(o.nome) === norm(t.nome))]).filter(([, o]) => o);
   const body = `<p>${n ? `<b>${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.</b>` : '<b>Já estava tudo igual.</b>'} ${quando ? `Ficheiro enviado a ${esc(fmtDate(d.exportado.slice(0, 10), {day:'numeric', month:'long'}))} às ${esc(String(quando.getHours()).padStart(2, '0') + ':' + String(quando.getMinutes()).padStart(2, '0'))}.` : ''}</p>
     ${horas != null && horas > 12 ? `<div class="note warn">Este ficheiro tem mais de ${horas >= 48 ? Math.floor(horas / 24) + ' dias' : Math.floor(horas) + ' horas'}. Se enviou outro mais recente, escolha esse (o nome tem a data e a hora).</div>` : ''}
-    ${dups.map(([t, o]) => `<div class="note warn"><b>Ficou com duas turmas «${esc(o.nome)}».</b> Foram criadas ou importadas à parte em cada aparelho, por isso o caderno trata-as como turmas diferentes e os dados de uma não aparecem na outra.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-juntar" data-de="${esc(t.id)}" data-para="${esc(o.id)}">Juntar numa só</button></div></div>`).join('')}
+    ${dups.map(([t, o]) => `<div class="note warn"><b>Ficou com duas turmas «${esc(o.nome)}».</b> Foram criadas ou importadas à parte em cada aparelho, por isso o caderno trata-as como turmas diferentes e os dados de uma não aparecem na outra.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-juntar-ver" data-de="${esc(t.id)}" data-para="${esc(o.id)}">Juntar numa só</button></div></div>`).join('')}
     ${linhas.length ? `<div class="tbl-wrap"><table class="pd-t"><thead><tr><th scope="col" class="l">Turma</th><th scope="col">Alunos com testes de aptidão física no ficheiro</th><th scope="col">Neste aparelho agora</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>` : ''}
     ${nFalta ? `<div class="note warn"><b>${falta ? 'Há testes no ficheiro que não ficaram neste aparelho.' : `Há dados no ficheiro que não ficaram neste aparelho (${nFalta} ${nFalta === 1 ? 'registo' : 'registos'}: níveis, aulas, testes…).`}</b> Este aparelho tem registado que os apagou depois (pode ter sido uma sincronização antiga com erro). Se os quer aqui, traga-os: o que já existe neste aparelho não muda.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-falta">Trazer do ficheiro o que falta aqui</button></div></div>` : ''}
     <p class="hint">Se um número estiver a 0 no ficheiro, os testes não vinham nele: no outro aparelho, envie de novo e escolha aqui esse ficheiro.</p>`;
@@ -5206,7 +5215,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'c9cae116';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'd062310a';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -10339,6 +10348,58 @@ function observarHojeHtml(t, a) {
   return `<div class="card obs-hoje"><b>Observar hoje</b><p class="hint" style="margin:2px 0 6px">Os alunos observados há mais tempo em cada matéria.</p>${L.map(({m, xs}) => `<div class="small"><span class="muted">${esc(m)}:</span> ${xs.map(x => `<button class="chip" data-a="obs-hoje" data-aid="${esc(x.al.id)}" data-m="${esc(m)}" title="${esc(x.u ? 'Última observação: ' + fmtDate(x.u, {day:'numeric', month:'short'}) : 'Ainda sem observações')}">${esc(nome2(x.al.nome))}</button>`).join(' ')}</div>`).join('')}</div>`;
 }
 A['obs-hoje'] = el => { const t = turma(), a = UI.draft; if (!t || !a) return; sheetObs(a.data, a.materias); const O = UI.obs; O.m = el.dataset.m; O.modo = 'aluno'; O.aid = el.dataset.aid; obsRender(); };
+/* ---------- fecho em 3 passos (casos a rever) e juntar turmas com pré-visualização ---------- */
+
+/* Fecho: 1. O que falta · 2. Casos a rever · 3. Pauta, documentos e cópia */
+function casosRever(t, p) {
+  const v = avalOf(t.id, p), out = [];
+  alunosOf(t).forEach(al => {
+    const r = calc(t, p, al), m = [];
+    if (r.EST === 'Não apto') m.push('Não apto');
+    if (p > 1 && r.FIN != null) { const q = calc(t, p - 1, al).FIN; if (q != null && Math.abs(r.FIN - q) >= 4) m.push(`${r.FIN > q ? 'subiu' : 'desceu'} ${Math.abs(r.FIN - q)} valores (${q} → ${r.FIN})`); }
+    if (r.finAj || r.apfAj || Object.keys(r.mn || {}).some(k => mnNota((r.mn || {})[k]) != null)) m.push('nota alterada à mão');
+    const fr = Object.keys(r.lv || {}).filter(x => poucoSust(v, al.id, x)); if (fr.length) m.push('nível pouco sustentado: ' + fr.join(', '));
+    if (r.FIN1 != null && r.FIN != null) { const g = proxDegrau(t, r.FIN1); if (g && g.alvo - r.FIN1 <= 0.2) m.push(`a ${nf1(g.alvo - r.FIN1)} de ${g.txt}`); }
+    if (m.length) out.push({al, r, m});
+  });
+  return out;
+}
+function casosHtml(t, p) {
+  const xs = casosRever(t, p);
+  return `<div class="sec-h"><h2>2. Casos a rever</h2><span class="small muted">${xs.length ? xs.length + (xs.length === 1 ? ' aluno' : ' alunos') : ''}</span></div>` + (xs.length ? `<div class="list">${xs.map(x => `<div class="li"><span class="who col"><b>${esc(x.al.num ?? '')} · ${esc(x.al.nome)} · ${finDec(x.r)}</b><span class="small muted">${esc(x.m.join(' · '))}</span></span><button class="btn sm" data-a="porque" data-aid="${esc(x.al.id)}">Porquê esta nota?</button></div>`).join('')}</div>`
+    : '<div class="card"><p class="small muted" style="margin:0">Nenhum caso a rever: sem Não apto, sem mudanças grandes e sem notas alteradas à mão.</p></div>');
+}
+{ const _vf = vFecho; vFecho = function (t) {
+  let h = _vf.apply(this, arguments);
+  const i = h.indexOf('<div class="sec-h"><h2>Documentos do fecho</h2>');
+  if (i > 0) h = h.slice(0, i) + casosHtml(t, UI.p) + h.slice(i).replace('<h2>Documentos do fecho</h2>', '<h2>3. Pauta, documentos e cópia</h2>').replace('<div class="docs">', '<div class="docs"><button class="card doc" data-a="backup"><b>Guardar uma cópia agora</b></button>');
+  return h.replace('<div class="list fecho">', '<div class="sec-h"><h2>1. O que falta</h2></div><div class="list fecho">');
+}; }
+
+/* Juntar turmas: mostrar antes o que cada uma tem e o que fica; cópia antes; confirmar depois que nada se perdeu */
+function turmaConta(id) {
+  const t = S.turmas[id] || {}, vs = Object.values(S.aval).filter(v => v.turmaId === id);
+  return {nome:t.nome || '', alunos:(t.alunos || []).length, aulas:Object.values(S.aulas).filter(a => a.turmaId === id).length,
+    fit:vs.reduce((s, v) => s + syncFitAlunos(v), 0), niv:vs.reduce((s, v) => s + Object.values(v.af || {}).reduce((a, o) => a + Object.keys(o || {}).length, 0), 0)};
+}
+const tcTxt = c => `${c.alunos} alunos · ${c.aulas} aulas · ${c.fit} testes de aptidão física · ${c.niv} níveis`;
+A['sync-juntar-ver'] = el => {
+  const de = el.dataset.de, para = el.dataset.para; if (!S.turmas[de] || !S.turmas[para]) return;
+  const a = turmaConta(para), b = turmaConta(de);
+  openSheet('Juntar numa só', `<p>As duas turmas «${esc(a.nome)}» passam a ser uma só. Nada se apaga: o que só uma tem passa para a outra; no mesmo aluno e no mesmo campo fica o mais recente.</p>
+    <div class="card"><p class="small" style="margin:0"><b>Esta:</b> ${esc(tcTxt(a))}</p><p class="small" style="margin:4px 0 0"><b>A outra:</b> ${esc(tcTxt(b))}</p></div>
+    <p class="small muted">Antes de juntar fica uma cópia no aparelho; depois, o caderno confere que nenhum teste ou nível se perdeu.</p>`,
+    `<button class="btn" data-a="sh-close">Cancelar</button><button class="btn primary" data-a="sync-juntar-go" data-de="${esc(de)}" data-para="${esc(para)}">Juntar</button>`);
+};
+A['sync-juntar-go'] = async el => {
+  const de = el.dataset.de, para = el.dataset.para, t = S.turmas[para]; if (!t || !S.turmas[de]) return;
+  const a = turmaConta(para), b = turmaConta(de); await snapAntes('antes-de-juntar-turmas');
+  syncJuntarTurmas(de, para); closeSheet(); render();
+  const c = turmaConta(para);
+  if (c.fit < Math.max(a.fit, b.fit) || c.niv < Math.max(a.niv, b.niv)) { logErro(`juntar turmas: ${tcTxt(a)} + ${tcTxt(b)} → ${tcTxt(c)}`, 'juntar');
+    toast('Atenção: depois de juntar há menos testes ou níveis do que antes. Recupere o que falta da cópia «antes de juntar turmas» (Cópias neste aparelho).', 'bad'); return; }
+  toast(`Turma «${t.nome}» junta numa só: ${tcTxt(c)}. Nada se perdeu.`);
+};
 /* ---------- eficiência: menos trabalho repetido ao desenhar os ecrãs ---------- */
 // Medido num telemóvel lento simulado: no Início, as idades e o cálculo das notas (o mesmo aluno calculado várias vezes
 // no mesmo desenho) estavam entre o que mais pesava. (As datas ficaram mais leves em 01-utils.js.)
