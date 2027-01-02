@@ -63,7 +63,7 @@ function avisoVersao() {
   document.body.appendChild(d);
 }
 Object.assign(A, {
-  'upd-go': () => { try { Store.flush(); } catch (e) {} location.reload(); },
+  'upd-go': async () => { try { await Store.gravarTudo(); if (typeof FS !== 'undefined' && FS.on) await fsGuardar(true); if (typeof contasGuardar === 'function') contasGuardar(); if (typeof snapAntes === 'function') await snapAntes('antes-de-atualizar'); } catch (e) {} location.reload(); },
   'upd-x': () => { const d = $('#upd'); if (d) d.remove(); }
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

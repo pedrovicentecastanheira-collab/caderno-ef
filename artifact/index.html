@@ -1502,6 +1502,8 @@ table.fs-t td{text-align:center}
 .sec-erro{border-color:var(--bad)} .sec-erro p{margin:4px 0 0}
 #upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #upd span{flex:1;font-size:14px} #upd .icon-btn{color:var(--surface)}
+#pend-apag{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top,0px));z-index:71;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#pend-apag span{flex:1;font-size:14px}
 /* Modo simples e «Mais ferramentas» */
 .fr-sw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
 .fr-sw input,.fr-li input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--accent)}
@@ -6680,7 +6682,7 @@ document.addEventListener('input', e => { const el = e.target; if (el.dataset &&
 // última vez que se juntaram, fica o mais recente e regista-se um conflito para o professor confirmar.
 // Turmas, aulas, avaliações e definições juntam-se campo a campo; fotografias, documentos e histórico, registo a registo.
 const FS_KINDS = ['turmas', 'aulas', 'aval', 'cfg'], FS_SEP = '␟';
-const FS = {on:false, dev:null, meta:{}, tomb:{}, seen:{}, conf:[], js:{}, merging:false, t:null};
+const FS = {on:false, dev:null, meta:{}, tomb:{}, seen:{}, conf:[], pend:[], js:{}, merging:false, t:null};
 const fsKey = (k, id) => k + FS_SEP + id;
 // Folhas de um objeto: caminho → valor em texto (as listas contam como uma folha).
 function folhas(o, pre, out) {
@@ -6700,13 +6702,13 @@ function fsInit() {
 }
 async function fsLoad() {
   try { let x = null; if (Store.mode === 'idb') x = await idbReq(Store.tx().get('sync:meta')); else x = JSON.parse(localStorage.getItem('ef:syncmeta') || 'null');
-    if (x) Object.assign(FS, {meta:x.meta || {}, tomb:x.tomb || {}, seen:x.seen || {}, conf:x.conf || []}); } catch (e) {}
+    if (x) Object.assign(FS, {meta:x.meta || {}, tomb:x.tomb || {}, seen:x.seen || {}, conf:x.conf || [], pend:x.pend || []}); } catch (e) {}
 }
 function fsGuardar(ja) {
   clearTimeout(FS.t); const go = async () => {
     // compacta: as marcas com mais de 180 dias já foram juntadas por todos os aparelhos
     const lim = Date.now() - 180 * 864e5; Object.keys(FS.meta).forEach(p => { if (FS.meta[p] < lim) delete FS.meta[p]; }); Object.keys(FS.tomb).forEach(p => { if (FS.tomb[p] < lim) delete FS.tomb[p]; });
-    const x = {meta:FS.meta, tomb:FS.tomb, seen:FS.seen, conf:FS.conf.slice(-100)};
+    const x = {meta:FS.meta, tomb:FS.tomb, seen:FS.seen, conf:FS.conf.slice(-100), pend:FS.pend || []};
     try { if (Store.mode === 'idb') await idbReq(Store.tx(true).put(x, 'sync:meta')); else localStorage.setItem('ef:syncmeta', JSON.stringify(x)); } catch (e) {}
   };
   if (ja) return go(); FS.t = setTimeout(go, 800);
@@ -6775,7 +6777,9 @@ function fsMerge(d) {
       const novoAqui = (k2, o) => { const kk = fsKey(k2, o.id); return Object.entries(folhas(o, '', {})).some(([lp, v]) => v !== '""' && v !== 'null' && v !== '{}' && v !== '[]' && !((kk + FS_SEP + lp) in rmeta)); };
       if ((k === 'aval' || k === 'aulas') && novoAqui(k, L)) return;
       if (k === 'turmas' && [...Object.values(S.aval).filter(v => v.turmaId === id).map(v => ['aval', v]), ...Object.values(S.aulas).filter(a => a.turmaId === id).map(a => ['aulas', a])].some(([k2, o]) => novoAqui(k2, o))) return;
-      if (typeof lixoGuardar === 'function') { if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}}); else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L); }
+      // Nada se apaga sozinho: a eliminação fica à espera da decisão do professor (Apagar aqui / Manter).
+      if (!FS.apagarJa) { FS.pend = FS.pend || []; const j = FS.pend.findIndex(x => x.key === key); if (j < 0) FS.pend.push({key, ts, de:rdev, at:now}); else FS.pend[j].ts = Math.max(FS.pend[j].ts, ts); return; }
+      if (typeof lixoGuardar === 'function') { if (k === 'aval') lixoGuardar('aval', ((S.turmas[L.turmaId] || {}).nome || '') + ' · ' + perLabel(L.p || 1), L); else if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}}); else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L); }
       delete S[k][id]; Store.del(k, id); delete FS.js[key]; FS.tomb[key] = ts; mudou.add('x'); });
     mudou.forEach(x => { const [k, id] = x.split('\u0000'); if (!id || !S[k][id]) return; const o = S[k][id]; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o, true); });
   } finally { FS.merging = false; DEL_ORIGEM = null; }
@@ -7004,7 +7008,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = '99a7dc5b';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = 'b6eb265f';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -8425,7 +8429,7 @@ function vGoogleDrive() {
       <div class="btn-row gd-acts">${e === 'exp' ? '<button class="btn primary" data-a="gd-entrar">Voltar a ligar</button>' : `<button class="btn${e === 'erro' ? ' primary' : ''}" data-a="gd-agora"${e === 'busy' ? ' disabled' : ''}>${e === 'erro' ? 'Tentar de novo' : 'Guardar agora'}</button>`}
         ${navigator.share ? '<button class="btn" data-a="gd-outro">Ligar outro aparelho</button>' : ''}</div>
       <details class="desc gd-mais"${UI.gdMais ? ' open' : ''}><summary>Mais opções</summary><p class="hint">Pasta <b>Caderno EF</b> no seu Google Drive.</p>
-        <div class="btn-row"><button class="btn" data-a="gd-rec">Recuperar do Google Drive</button><button class="btn ghost" data-a="gd-sair">Desligar este aparelho</button></div></details>`;
+        <div class="btn-row"><button class="btn" data-a="gd-copias">Ver as cópias no Google Drive</button></div><div id="gd-copias"></div><div class="btn-row"><button class="btn" data-a="gd-rec">Recuperar do Google Drive</button><button class="btn ghost" data-a="gd-sair">Desligar este aparelho</button></div></details>`;
     return h;
   }
   h += `<div class="card gd-hero"><div class="gd-ic">${GD_IC.off}</div><div><b>Guarde o caderno no seu Google Drive</b>
@@ -11378,7 +11382,7 @@ const lixoItens = () => Object.values(S.docs).filter(x => x.tipo === 'lixo').sor
 function lixoGuardar(o, nome, dados) { const id = uid(); S.docs[id] = {id, tipo:'lixo', o, nome, dados:clone(dados), at:new Date().toISOString()}; Store.save('docs', S.docs[id]); }
 function lixoLimpar() { const lim = Date.now() - LIXO_DIAS * 864e5; lixoItens().filter(x => new Date(x.at).getTime() < lim).forEach(x => { delete S.docs[x.id]; Store.del('docs', x.id); }); }
 function vLixo() {
-  const xs = lixoItens(), tipo = {turma:'Turma', aluno:'Aluno', aula:'Aula'};
+  const xs = lixoItens(), tipo = {turma:'Turma', aluno:'Aluno', aula:'Aula', aval:'Avaliação'};
   return `<div class="sec-h"><h2>Apagados recentemente</h2></div><div class="card">${xs.length ? `<p class="small muted" style="margin:0 0 6px">Ficam aqui ${LIXO_DIAS} dias e depois desaparecem.</p><div class="list">${xs.map(x => `<div class="li"><span class="who col"><b>${esc(tipo[x.o] || '')} · ${esc(x.nome)}</b><span class="small muted">apagado a ${esc(fmtDate(x.at.slice(0, 10), {day:'numeric', month:'short'}))}</span></span><button class="btn sm" data-a="lixo-rep" data-id="${esc(x.id)}">Recuperar</button></div>`).join('')}</div>` : '<p class="small muted" style="margin:0">Nada apagado nos últimos 30 dias. Se apagar uma turma, um aluno ou uma aula por engano, pode recuperá-los aqui.</p>'}</div>`;
 }
 A['lixo-rep'] = el => { const x = S.docs[el.dataset.id]; if (!x) return; const D = x.dados;
@@ -11388,6 +11392,7 @@ A['lixo-rep'] = el => { const x = S.docs[el.dataset.id]; if (!x) return; const D
   else if (x.o === 'aluno') { const t = S.turmas[D.tid]; if (!t) { toast('A turma deste aluno já não existe.', 'bad'); return; }
     if (!(t.alunos || []).some(a => a.id === D.al.id)) { t.alunos = t.alunos || []; t.alunos.push(D.al); t.alunos.sort((a, b) => (+a.num || 999) - (+b.num || 999)); Store.save('turmas', t); }
     if (D.foto) { S.fotos[D.al.id] = D.foto; Store.save('fotos', D.foto); } }
+  else if (x.o === 'aval') { if (!S.turmas[D.turmaId]) { toast('A turma desta avaliação já não existe.', 'bad'); return; } if (S.aval[D.id]) { if (typeof snapJunta === 'function') { S.aval[D.id] = snapJunta(S.aval[D.id], D); } } else S.aval[D.id] = D; touchAval(S.aval[D.id]); }
   else if (x.o === 'aula') { if (!S.turmas[D.turmaId]) { toast('A turma desta aula já não existe.', 'bad'); return; } S.aulas[D.id] = D; Store.save('aulas', D); }
   delete S.docs[x.id]; Store.del('docs', x.id); render(); toast(x.nome + ' recuperado.'); };
 aoArrancar(lixoLimpar);
@@ -12172,6 +12177,116 @@ window.addEventListener('pagehide', () => { if (typeof S !== 'undefined' && S &&
   if (f.length) setTimeout(() => alarmePerda(f, 'depois de sincronizar com outro aparelho'), 300);
   contasGuardar(); return n; }; }
 { const _tm = typeof touchAval === 'function' ? touchAval : null; if (_tm) touchAval = function () { const r = _tm.apply(this, arguments); clearTimeout(contasGuardar.t); contasGuardar.t = setTimeout(contasGuardar, 2000); return r; }; }
+/* ---------- segurança máxima das avaliações: eliminações com decisão, cópias longas e cópias no Google Drive ---------- */
+// Pedido do professor: «não posso perder dados de avaliação». Regras:
+// - nada vindo de outro aparelho se apaga sozinho: fica à espera de «Apagar aqui» ou «Manter» (e o apagado vai para Apagados recentemente);
+// - cópias no aparelho: todos os dias dos últimos 30, uma por semana durante 6 meses, uma cópia a cada 30 minutos de trabalho
+//   (as últimas 24) e as cópias antes de ações (as últimas 25), sem que umas empurrem as outras para fora;
+// - antes de uma sincronização que apague ou reduza dados, fica uma cópia de como estava;
+// - no Google Drive, além do dia da semana, fica uma cópia por mês; e todas se podem juntar com «Recuperar o que falta».
+
+/* 1. eliminações vindas de outro aparelho: decide o professor */
+function pendRotulo(key) { const i = key.indexOf(FS_SEP), k = key.slice(0, i), id = key.slice(i + 1); return typeof apagRotulo === 'function' ? apagRotulo(k, id) : key; }
+function pendValidos() { if (typeof FS === 'undefined' || !FS.pend) return []; FS.pend = FS.pend.filter(x => { const i = x.key.indexOf(FS_SEP), k = x.key.slice(0, i), id = x.key.slice(i + 1); return S[k] && S[k][id]; }); return FS.pend; }
+function pendAviso() {
+  const n = pendValidos().length, el = $('#pend-apag');
+  if (!n) { if (el) el.remove(); return; }
+  const d = el || document.createElement('div'); d.id = 'pend-apag'; d.setAttribute('role', 'status');
+  d.innerHTML = `<span>Outro aparelho apagou ${n} ${n === 1 ? 'registo' : 'registos'}. Aqui ainda ${n === 1 ? 'está' : 'estão'} guardado${n === 1 ? '' : 's'}.</span><button class="btn primary sm" data-a="pend-ver">Decidir</button>`;
+  if (!el) document.body.appendChild(d);
+}
+function pendApagar(x) {
+  const i = x.key.indexOf(FS_SEP), k = x.key.slice(0, i), id = x.key.slice(i + 1), L = S[k] && S[k][id]; if (!L) return;
+  if (k === 'aval') lixoGuardar('aval', ((S.turmas[L.turmaId] || {}).nome || '') + ' · ' + perLabel(L.p || 1), L);
+  else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L);
+  else if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}});
+  DEL_ORIGEM = 'apagado no outro aparelho (' + String(x.de).slice(-6) + '), confirmado aqui';
+  try { FS.merging = true; delete S[k][id]; Store.del(k, id); delete FS.js[x.key]; FS.tomb[x.key] = x.ts; } finally { FS.merging = false; DEL_ORIGEM = null; }
+  if (k === 'turmas' && UI.turma === id) UI.turma = Object.keys(S.turmas)[0] || null;
+}
+function pendManter(x) {   // grava de novo: fica mais recente do que a eliminação e volta aos outros aparelhos
+  const i = x.key.indexOf(FS_SEP), k = x.key.slice(0, i), id = x.key.slice(i + 1), L = S[k] && S[k][id]; if (!L) return;
+  if (k === 'aval') touchAval(L); else Store.save(k, L);
+  const t = Math.max(Date.now(), x.ts + 1);   // mesmo com o relógio do outro aparelho adiantado, «Manter» fica mais recente
+  Object.keys(FS.meta).filter(p => p.startsWith(x.key + FS_SEP)).forEach(p => { if (FS.meta[p] <= x.ts) FS.meta[p] = t; });
+  FS.meta[x.key + FS_SEP + '_u'] = t;
+}
+function sheetPend() {
+  const xs = pendValidos();
+  if (!xs.length) { closeSheet(); toast('Não há eliminações à espera.'); return; }
+  openSheet('Eliminações de outro aparelho', `<p class="small">Estes registos foram apagados noutro aparelho. Neste continuam guardados até decidir. Se não tem a certeza, escolha <b>Manter</b>: volta a aparecer nos outros aparelhos.</p>
+    <div class="list">${xs.map((x, j) => `<div class="li"><span class="who col"><b>${esc(pendRotulo(x.key))}</b><span class="small muted">apagado a ${esc(fmtDate(new Date(x.ts).toISOString().slice(0, 10), {day:'numeric', month:'short'}))}</span></span>
+      <span class="btn-row"><button class="btn sm" data-a="pend-um" data-i="${j}" data-v="manter">Manter</button><button class="btn sm ghost" data-a="pend-um" data-i="${j}" data-v="apagar">Apagar aqui</button></span></div>`).join('')}</div>`,
+    `<button class="btn" data-a="pend-todos" data-v="apagar">Apagar todos aqui</button><button class="btn primary" data-a="pend-todos" data-v="manter">Manter todos</button>`);
+}
+async function pendFazer(xs, v) {
+  if (v === 'apagar') await snapAntes('antes-de-apagar');
+  xs.forEach(x => v === 'apagar' ? pendApagar(x) : pendManter(x));
+  FS.pend = (FS.pend || []).filter(x => !xs.includes(x)); await fsGuardar(true); render(); pendAviso();
+  if (pendValidos().length) sheetPend(); else closeSheet();
+  toast(v === 'apagar' ? 'Apagado (fica em Apagados recentemente durante 30 dias).' : 'Mantido: segue para os outros aparelhos na próxima sincronização.');
+}
+Object.assign(A, {
+  'pend-ver': () => sheetPend(),
+  'pend-um': el => { const x = pendValidos()[+el.dataset.i]; if (x) pendFazer([x], el.dataset.v); },
+  'pend-todos': el => { if (el.dataset.v === 'apagar' && !armed(el, 'Confirmar: apagar todos')) return; pendFazer(pendValidos().slice(), el.dataset.v); }
+});
+{ const _r = render; render = function () { const x = _r.apply(this, arguments); try { pendAviso(); } catch (e) {} return x; }; }
+
+/* 2. cópias no aparelho: guarda longa, sem que umas empurrem as outras */
+const SNAP_DIA = /^snap:\d{4}-\d{2}-\d{2}$/, SNAP_HORA = /^snap:\d{4}-\d{2}-\d{2}-às-/;
+const snapDados = () => { const d = JSON.parse(JSON.stringify(syncData())); d.fotos = {}; d.semFotos = true; return d; };   // as fotografias não entram (ocupam muito e não são avaliação)
+async function snapArrumar() {
+  const ks = await snapLista(), apagar = [], hoje = today();
+  const dias = ks.filter(k => SNAP_DIA.test(k)), horas = ks.filter(k => SNAP_HORA.test(k)), acoes = ks.filter(k => !SNAP_DIA.test(k) && !SNAP_HORA.test(k));
+  const semanas = new Set();
+  dias.forEach(k => { const d = k.slice(5), idade = diasAte(d) * -1;
+    if (idade <= 30) return; if (idade > 183) { apagar.push(k); return; }
+    const s = segunda(d); if (semanas.has(s)) apagar.push(k); else semanas.add(s); });
+  apagar.push(...horas.slice(24), ...acoes.slice(25));
+  for (const k of apagar) { try { await idbReq(Store.tx(true).delete(k)); } catch (e) {} }
+  return apagar.length;
+}
+snapFazer = async function () {
+  if (Store.mode !== 'idb' || !Object.keys(S.turmas || {}).length) return; const k = 'snap:' + today(), ks = await snapLista();
+  try { if (!ks.includes(k)) await idbReq(Store.tx(true).put(snapDados(), k)); await snapArrumar(); } catch (e) {}
+};
+snapAntes = async function (motivo) { if (Store.mode !== 'idb') return; try { await idbReq(Store.tx(true).put(snapDados(), 'snap:' + today() + '-' + motivo)); } catch (e) {} };
+// De 30 em 30 minutos de trabalho com alterações: uma cópia (as últimas 24).
+let SNAP_MUDOU = false;
+{ const _s = Store.save.bind(Store); Store.save = function (k) { if (['turmas', 'aulas', 'aval'].includes(k)) SNAP_MUDOU = true; return _s.apply(Store, arguments); }; }
+setInterval(async () => { if (!SNAP_MUDOU || Store.mode !== 'idb' || typeof S === 'undefined' || !S || !S.turmas) return; SNAP_MUDOU = false;
+  const h = new Date(), k = 'snap:' + today() + '-às-' + String(h.getHours()).padStart(2, '0') + 'h' + String(h.getMinutes()).padStart(2, '0');
+  try { await idbReq(Store.tx(true).put(snapDados(), k)); await snapArrumar(); } catch (e) {} }, 30 * 60000);
+// Voltar a um dia: as fotografias de agora ficam (a cópia não as tem).
+{ const _rg = A['restore-go']; A['restore-go'] = async function () { const d = A._pending; if (d && d.semFotos) d.fotos = Object.assign({}, S.fotos); return _rg.apply(this, arguments); }; }
+
+/* 3. antes de uma sincronização que apague ou reduza dados: cópia de como estava */
+{ const _sm = syncMerge; syncMerge = function (d) {
+  if (Store.mode !== 'idb') return _sm.apply(this, arguments);
+  let antes = null; try { antes = snapDados(); } catch (e) {}
+  const c0 = contasDe(), p0 = (FS.pend || []).length, n = _sm.apply(this, arguments);
+  if (antes && (contasFalta(c0, contasDe()).length || (FS.pend || []).length > p0)) {
+    const h = new Date(); idbReq(Store.tx(true).put(antes, 'snap:' + today() + '-antes-de-sincronizar-' + String(h.getHours()).padStart(2, '0') + 'h' + String(h.getMinutes()).padStart(2, '0'))).catch(() => {}); }
+  return n; }; }
+
+/* 4. Google Drive: cópia por mês e «Recuperar o que falta» de qualquer cópia */
+{ const _ge = gdEnviar; gdEnviar = async function (nome, txt) { const r = await _ge.apply(this, arguments);
+  if (nome === 'caderno-ef.json') { try { await _ge('caderno-ef-mes-' + today().slice(0, 7) + '.json', txt); } catch (e) {} } return r; }; }
+async function gdCopias() {
+  const box = $('#gd-copias'); if (!box) return; box.innerHTML = '<p class="small muted">A procurar as cópias no Google Drive…</p>';
+  try { const pasta = await gdPasta(), L = await gdApi('GET', GD_API + 'files?' + new URLSearchParams({q:`'${pasta}' in parents and trashed=false and name contains 'caderno-ef'`, fields:'files(id,name,modifiedTime)', pageSize:'100'}));
+    const fs = (L.files || []).filter(f => /^caderno-ef.*\.json$/.test(f.name)).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+    box.innerHTML = fs.length ? `<p class="small" style="margin:0 0 6px"><b>Recuperar o que falta</b> junta ao caderno o que a cópia tem e aqui falta, sem apagar nada.</p><div class="list">${fs.map(f => `<div class="li"><span class="who col"><b>${esc(f.name.replace(/^caderno-ef-?/, '').replace('.json', '').replace('mes-', 'mês ') || 'a mais recente')}</b><span class="small muted">${esc(fmtDate(f.modifiedTime.slice(0, 10), {day:'numeric', month:'short', year:'numeric'}) + ' ' + new Date(f.modifiedTime).toTimeString().slice(0, 5))}</span></span><button class="btn sm" data-a="gd-junta" data-id="${esc(f.id)}">Recuperar o que falta</button></div>`).join('')}</div>` : '<p class="small muted">Ainda não há cópias no Google Drive.</p>';
+  } catch (e) { box.innerHTML = `<p class="small bad">${esc(e && e.gd ? gdMotivo(e) : 'Não foi possível ver as cópias do Google Drive.')}</p>`; }
+}
+Object.assign(A, {
+  'gd-copias': () => gdCopias(),
+  'gd-junta': async el => { if (!armed(el, 'Confirmar')) return;
+    try { const d = await gdLer(el.dataset.id); if (!d || d.app !== 'Caderno EF') throw new Error('ficheiro'); await snapAntes('antes-de-recuperar'); const n = snapRecuperar(d); render();
+      const ok = await syncConfirmar(d); toast(n ? `Recuperei ${n} ${n === 1 ? 'registo' : 'registos'} da cópia do Google Drive.` + (ok ? '' : ' Não consegui confirmar a gravação: não feche a app.') : 'Esta cópia não tem nada que falte no caderno.', ok ? '' : 'bad'); }
+    catch (e) { toast('Não foi possível ler essa cópia do Google Drive.', 'bad'); } }
+});
 /* ---------- estabilidade: dados protegidos nas atualizações, ecrãs que não se apagam e avisos de versão nova ---------- */
 // Este módulo fica em último lugar de propósito: protege as versões finais das funções, já com todas as alterações.
 
@@ -12237,7 +12352,7 @@ function avisoVersao() {
   document.body.appendChild(d);
 }
 Object.assign(A, {
-  'upd-go': () => { try { Store.flush(); } catch (e) {} location.reload(); },
+  'upd-go': async () => { try { await Store.gravarTudo(); if (typeof FS !== 'undefined' && FS.on) await fsGuardar(true); if (typeof contasGuardar === 'function') contasGuardar(); if (typeof snapAntes === 'function') await snapAntes('antes-de-atualizar'); } catch (e) {} location.reload(); },
   'upd-x': () => { const d = $('#upd'); if (d) d.remove(); }
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

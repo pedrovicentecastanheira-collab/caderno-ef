@@ -441,11 +441,13 @@ test('sincronizar: os testes de aptidão física de um aparelho não se perdem q
     const d = JSON.parse(JSON.stringify(syncData())); d.dev = 'outro2'; d.at = fut; d.turmas = {}; d.aval = {}; d.aulas = {}; d.meta = {};
     d.tomb = {[fsKey('turmas', t.id)]:fut, [fsKey('aval', v.id)]:fut};
     syncMerge(d); const fica = !!S.turmas[t.id] && !!S.aval[v.id];
-    // uma aula que o outro aparelho conhecia toda: apaga-se, mas fica em «Apagados recentemente»
+    // uma aula que o outro aparelho conhecia toda: não se apaga sozinha; fica à espera e, se o professor confirmar, vai para «Apagados recentemente»
     const d2 = JSON.parse(JSON.stringify(syncData())); d2.dev = 'outro3'; d2.at = fut; d2.turmas = {}; d2.aval = {}; d2.aulas = {};
     d2.meta = Object.fromEntries(Object.keys(folhas(a, '', {})).map(lp => [fsKey('aulas', a.id) + FS_SEP + lp, 1])); d2.tomb = {[fsKey('aulas', a.id)]:fut};
-    syncMerge(d2); return [fica, !S.aulas[a.id], lixoItens().some(x => x.o === 'aula' && x.dados.id === a.id)]; });
-  expect(r4).toEqual([true, true, true]);
+    syncMerge(d2); const espera = !!S.aulas[a.id] && pendValidos().some(x => x.key === fsKey('aulas', a.id));
+    pendApagar(pendValidos().find(x => x.key === fsKey('aulas', a.id)));
+    return [fica, espera, !S.aulas[a.id], lixoItens().some(x => x.o === 'aula' && x.dados.id === a.id)]; });
+  expect(r4).toEqual([true, true, true, true]);
 });
 
 test('sincronizar: depois de receber mostra o que veio, avisa das turmas em duplicado e junta-as numa só', async ({page}) => {
@@ -687,7 +689,7 @@ test('Google Drive: ligar (início de sessão simulado), guardar sozinho, juntar
   expect(pedidoAuth.client_id).toBe('245364390757-rj18q2lt2bcjlhht1e4spilpsk74sn5f.apps.googleusercontent.com');
   expect(pedidoAuth.response_type).toBe('token');
   expect(pedidoAuth.scope).toContain('drive.file');
-  await expect.poll(() => Object.values(F).filter(f => f.content).length, {timeout: 15000}).toBe(3);   // aparelho, mais recente e cópia do dia
+  await expect.poll(() => Object.values(F).filter(f => f.content).length, {timeout: 15000}).toBe(4);   // aparelho, mais recente, cópia do dia e cópia do mês
   const nomes = Object.values(F).map(f => f.name);
   expect(nomes.some(x => /^dev-.+\.json$/.test(x))).toBe(true);
   expect(nomes).toContain('caderno-ef.json'); expect(nomes.some(x => /^caderno-ef-[^.]+\.json$/.test(x))).toBe(true);
@@ -752,7 +754,7 @@ test('robustez: mais de 1000 registos na conta, nomes com aspas, evidências lim
   expect(r).toEqual([true, 6]);
 });
 
-test('dois aparelhos: alterações em alunos diferentes juntam-se, eliminações passam, conflitos ficam registados', async ({browser}) => {
+test('dois aparelhos: alterações em alunos diferentes juntam-se, eliminações esperam decisão, conflitos ficam registados', async ({browser}) => {
   const abrir = async () => { const ctx = await browser.newContext(); const p = await ctx.newPage(); const er = []; p.on('pageerror', e => er.push(e.message));
     await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort()); await p.goto('/'); await p.waitForFunction(() => typeof CFG !== 'undefined' && CFG && typeof FS !== 'undefined' && FS.dev); return {ctx, p, er}; };
   const A1 = await abrir(), B1 = await abrir();
@@ -769,6 +771,10 @@ test('dois aparelhos: alterações em alunos diferentes juntam-se, eliminações
   await A1.p.evaluate(d => syncMerge(JSON.parse(d)), dB); await B1.p.evaluate(d => syncMerge(JSON.parse(d)), dA);
   const ver = p => p.evaluate(([apagada, outra]) => { const t = turma(), v = avalOf(t.id, 1); return [v.af[t.alunos[0].id].Voleibol, v.af[t.alunos[1].id].Voleibol, !!S.aulas[apagada], S.aulas[outra].sumario]; }, [apagada, outra]);
   expect(await ver(A1.p)).toEqual(['A', 'NI', false, 'Mudado no aparelho B']);
+  // em B a eliminação não acontece sozinha: fica à espera da decisão do professor; ao confirmar, apaga
+  expect(await ver(B1.p)).toEqual(['A', 'NI', true, 'Mudado no aparelho B']);
+  expect(await B1.p.evaluate(id => pendValidos().some(x => x.key === fsKey('aulas', id)), apagada)).toBe(true);
+  await B1.p.evaluate(async id => { await pendFazer(pendValidos().filter(x => x.key === fsKey('aulas', id)), 'apagar'); }, apagada);
   expect(await ver(B1.p)).toEqual(['A', 'NI', false, 'Mudado no aparelho B']);
   // conflito: o mesmo campo muda nos dois; fica o mais recente e regista-se o conflito
   await nivel(A1.p, 2, 'E'); await A1.p.waitForTimeout(20); await nivel(B1.p, 2, 'PI');
