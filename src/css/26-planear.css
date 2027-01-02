@@ -67,3 +67,4 @@ details.cons>summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;ma
 .lemb-h{font-family:var(--f-display);font-weight:700;width:46px;color:var(--accent)}
 .li.lemb .who{display:flex;flex-direction:column;flex:1;min-width:0}
 .note.ok{background:var(--ok-soft);color:var(--ok)}
+.note.bad{background:var(--bad-soft,#fde8e8);color:var(--bad,#b42318)}

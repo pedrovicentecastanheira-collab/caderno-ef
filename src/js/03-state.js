@@ -104,6 +104,9 @@ function calc(t, p, al) {
   const AV = Object.keys(AVW).every(k => ix[k] != null) ? Object.keys(AVW).reduce((s, k) => s + AVW[k] * AVS[ix[k]], 0) : null;
   return notaFinal({AF, APF, CON, AV, zones, ix, c, lv, age, afOn, apfOn}, R);
 }
+// Nota de 0 a 20 de uma matéria (a que entra na média), para mostrar entre parênteses junto ao nível.
+function notaMatDe(t, p, al, m) { try { const n = (calc(t, p, al).notaM || {})[m]; return n == null ? null : n; } catch (e) { return null; } }
+const n20 = n => n == null ? '' : ` (${String(Math.round(n * 10) / 10).replace('.', ',')})`;
 // Média final em décimas (ecrãs do professor); a pauta e os documentos usam a nota inteira r.FIN.
 const finDec = r => r.FIN == null ? '—' : (r.FIN1 ?? r.FIN).toFixed(1).replace('.', ',');
 // A regra da nota final (um só sítio): média ponderada pelo regime; um domínio abaixo de 10 dá Não apto e no máximo 9.

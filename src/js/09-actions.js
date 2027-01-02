@@ -86,7 +86,7 @@ const A = {
     if (on) v.af[aid][UI.mat] = l; else delete v.af[aid][UI.mat];
     touchAval(v);
     el.parentNode.querySelectorAll('button').forEach(b => { const s = on && b === el; b.classList.toggle('on', s); b.setAttribute('aria-pressed', s); });
-    const hEl = document.getElementById('lvh-' + aid); if (hEl) hEl.textContent = on ? LVN[l] : '';
+    const hEl = document.getElementById('lvh-' + aid); if (hEl) { const al = t.alunos.find(x => x.id === aid); hEl.textContent = on ? LVN[l] + (al ? n20(notaMatDe(t, UI.p, al, UI.mat)) : '') : ''; }
     const sEl = document.getElementById('lvs-' + aid); if (sEl) { const sm = on ? lvSummary(t.ciclo, UI.mat, l, tksOf(v, aid, UI.mat)) : ''; sEl.innerHTML = sm; sEl.hidden = !sm; }
   },
   'fit-sel': el => { UI.fit = el.dataset.k; render(); },
@@ -105,11 +105,12 @@ const A = {
   'restore': () => $('#file-import').click(),
   'restore-go': async () => {
     const d = A._pending; if (!d) return; closeSheet(); migrate(d);
-    for (const k of ['turmas','aulas','aval','fotos','docs','hist']) for (const id of Object.keys(S[k])) await Store.del(k, id);
+    DEL_ORIGEM = 'repor uma cópia (substituir tudo)'; try { for (const k of ['turmas','aulas','aval','fotos','docs','hist']) for (const id of Object.keys(S[k])) await Store.del(k, id); } finally { DEL_ORIGEM = null; }
     S = {cfg: d.cfg || {}, turmas: d.turmas || {}, aulas: d.aulas || {}, aval: d.aval || {}, fotos: d.fotos || {}, docs: d.docs || {}, hist: d.hist || {}};
     if (!S.cfg.geral) S.cfg.geral = defaultCfg(); CFG = S.cfg.geral; Object.keys(SHADOW).forEach(k => delete SHADOW[k]); Object.values(S.aval).forEach(v => SHADOW[v.id] = clone(v));
     for (const k of KINDS) Object.values(S[k]).forEach(o => Store.save(k, o));
     UI.turma = Object.keys(S.turmas)[0] || null; render(); toast('Cópia importada.');
+    if (typeof syncConfirmar === 'function') syncConfirmar(d).then(ok => { if (!ok) toast('Não consegui confirmar que a cópia ficou gravada neste aparelho. Não feche a app e importe de novo.', 'bad'); });
   },
   'xlsx': () => exportXlsx(),
   'avmode': el => { UI.avMode = el.dataset.k; SEL = null; render(); },

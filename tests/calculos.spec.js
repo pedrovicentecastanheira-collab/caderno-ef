@@ -342,3 +342,22 @@ test('média final em décimas nos ecrãs do professor; a nota oficial continua 
     return [x.FIN, finDec(x), y.FIN, finDec(y), finDec({FIN:null})]; });
   expect(r).toEqual([13, '13,5', 9, '9,0', '—']);   // 13,48: oficialmente 13, mas perto do 14
 });
+
+test('nível com a nota de 0 a 20 entre parênteses; alarme de perda e registo de eliminações', async ({page}) => {
+  const r = await page.evaluate(async () => {
+    const t = {id:'tq', nome:'8.º Q', ciclo:'3', ano:8, alunos:[{id:'q1', nome:'Ana', sexo:'F', i31:13, num:1}]}; S.turmas.tq = t; Store.save('turmas', t);
+    const v = avalOf('tq', 1); v.materias = ['Voleibol']; v.fit = {q1:{vaivem:30}}; v.af = {q1:{Voleibol:'E'}}; touchAval(v);
+    const nota = n20(notaMatDe(t, 1, t.alunos[0], 'Voleibol'));
+    const a = contasDe(); const b = clone(a); b.por.tq.fit = 0; const falta = contasFalta(a, b);
+    DEL_ORIGEM = 'teste'; Store.del('aulas', 'nada'); DEL_ORIGEM = null; delete S.turmas.tq; Store.del('turmas', 'tq');
+    const L = JSON.parse(localStorage.getItem('ef:apagados') || '[]');
+    return [nota, falta, L.slice(-2).map(x => x.de)];
+  });
+  expect(r).toEqual([' (15)', ['1 teste de aptidão física do 8.º Q'], ['teste', 'neste aparelho']]);
+});
+
+test('receber de outro aparelho: grava já e confirma que ficou guardado', async ({page}) => {
+  const txt = JSON.stringify({app:'Caderno EF', versao:1, sync:true, sync2:true, dev:'outro', at:Date.now(), cfg:{}, turmas:{tr:{id:'tr', nome:'9.º R', ciclo:'3', ano:9, alunos:[]}}, aulas:{}, aval:{}, fotos:{}, docs:{}, hist:{}, meta:{}, tomb:{}});
+  await page.evaluate(async txt => { await syncReceber(new File([txt], 'c.json', {type:'application/json'})); }, txt);
+  await expect(page.locator('#sync-grav')).toContainText('Tudo gravado neste aparelho');
+});

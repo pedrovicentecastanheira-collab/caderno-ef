@@ -293,6 +293,7 @@ table.gt2{border-collapse:separate;border-spacing:0;font-size:14px;width:max-con
 @media (min-width:900px){ .gt-lay span{display:inline} }
 .gt-f{min-height:36px;padding:6px 12px}
 .gt-f.on{border-color:var(--accent);color:var(--accent)}
+.lv20{font-size:.78em;font-weight:500;opacity:.8;margin-left:2px;white-space:nowrap}
 /* one column at a time (phone) */
 .gcnav{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center}
 .gcnav select{font-weight:600}
@@ -618,6 +619,7 @@ details.cons>summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;ma
 .lemb-h{font-family:var(--f-display);font-weight:700;width:46px;color:var(--accent)}
 .li.lemb .who{display:flex;flex-direction:column;flex:1;min-width:0}
 .note.ok{background:var(--ok-soft);color:var(--ok)}
+.note.bad{background:var(--bad-soft,#fde8e8);color:var(--bad,#b42318)}
 /* avaliação formativa, desafios, modo aluno e restantes ferramentas pedagógicas */
 .evd{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
 .evd i{width:9px;height:9px;border-radius:50%;background:var(--bad)}
@@ -1877,6 +1879,8 @@ function toast(msg, kind) { const t = $('#toast'); t.textContent = msg; t.classN
 
 // Corre fn quando a app acabou de arrancar (dados lidos e primeiro ecrã desenhado), ou já, se isso já aconteceu.
 let EF_PRONTO = false;
+// Quem está a apagar registos neste momento (para o registo de eliminações no Diagnóstico); null = o professor, neste aparelho.
+let DEL_ORIGEM = null;
 function aoArrancar(fn) { const corre = () => { try { fn(); } catch (e) { console.error(e); } }; if (EF_PRONTO) corre(); else document.addEventListener('ef-pronto', corre, {once:true}); }
 /* ---------- storage ---------- */
 // Três modos: 'cloud' (conta Claude, sincroniza entre aparelhos), 'idb' (IndexedDB neste aparelho, centenas de MB)
@@ -1943,6 +1947,8 @@ const Store = {
   },
   del(k, id) { if (k === 'aulas') AULAS_V++; const key = k + ':' + id; clearTimeout(this.t[key]); delete this.pend[key]; return this._write(k, id, null); },
   flush() { Object.keys(this.pend).forEach(key => { clearTimeout(this.t[key]); const fn = this.pend[key]; fn && fn(); }); },
+  // Grava já o que está à espera e só termina quando tudo estiver escrito.
+  async gravarTudo() { this.flush(); await Promise.all(Object.values(this.q)); },
   get local() { return this.mode === 'idb' || this.mode === 'local'; },
   _write(k, id, get) {
     const key = k + ':' + id; const prev = this.q[key] || Promise.resolve();
@@ -1965,6 +1971,7 @@ const Store = {
   }
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Store.flush(); });
+window.addEventListener('pagehide', () => Store.flush());
 /* ---------- versão dos dados e migrações ---------- */
 // Cada mudança na estrutura dos dados tem um número e um passo de conversão: cópias antigas abrem sempre bem.
 const SCHEMA = 4;
@@ -2113,6 +2120,9 @@ function calc(t, p, al) {
   const AV = Object.keys(AVW).every(k => ix[k] != null) ? Object.keys(AVW).reduce((s, k) => s + AVW[k] * AVS[ix[k]], 0) : null;
   return notaFinal({AF, APF, CON, AV, zones, ix, c, lv, age, afOn, apfOn}, R);
 }
+// Nota de 0 a 20 de uma matéria (a que entra na média), para mostrar entre parênteses junto ao nível.
+function notaMatDe(t, p, al, m) { try { const n = (calc(t, p, al).notaM || {})[m]; return n == null ? null : n; } catch (e) { return null; } }
+const n20 = n => n == null ? '' : ` (${String(Math.round(n * 10) / 10).replace('.', ',')})`;
 // Média final em décimas (ecrãs do professor); a pauta e os documentos usam a nota inteira r.FIN.
 const finDec = r => r.FIN == null ? '—' : (r.FIN1 ?? r.FIN).toFixed(1).replace('.', ',');
 // A regra da nota final (um só sítio): média ponderada pelo regime; um domínio abaixo de 10 dá Não apto e no máximo 9.
@@ -2311,7 +2321,7 @@ function vAvaliar(t) {
     h += '<div class="list">';
     als.forEach(al => {
       const off = (REG[regAt(al)] || REG.Normal).af === 0; const cur = ((v.af || {})[al.id] || {})[UI.mat];
-      h += `<div class="ev ${off ? 'off' : ''}"><div class="ev-h"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="hint" id="lvh-${esc(al.id)}">${off ? 'Dispensa total' : cur ? esc(LVN[cur]) : ''}</span></div>` +
+      h += `<div class="ev ${off ? 'off' : ''}"><div class="ev-h"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nm">${esc(al.nome)}</span><span class="hint" id="lvh-${esc(al.id)}">${off ? 'Dispensa total' : cur ? esc(LVN[cur] + n20(notaMatDe(t, UI.p, al, UI.mat))) : ''}</span></div>` +
         (off ? '' : `<div class="lvls" role="group" aria-label="Nível de ${esc(al.nome)}">${LV.map(l => `<button class="lv ${l} ${cur === l ? 'on' : ''}" data-a="lv" data-aid="${esc(al.id)}" data-l="${l}" aria-pressed="${cur === l}">${l}</button>`).join('')}</div><div class="dom" id="lvs-${esc(al.id)}"${cur ? '' : ' hidden'}>${cur ? lvSummary(t.ciclo, UI.mat, cur, tksOf(v, al.id, UI.mat)) : ''}</div>`) + '</div>';
     });
     return h + '</div></div>';
@@ -2568,7 +2578,7 @@ function gShow(c, col, al) {
     return {txt:f1(n), cls:'calc' + (n != null && n < 10 ? ' low' : '')};
   }
   if (col.k.startsWith('m:')) { const d = lvOf(c.v, al.id, col.m); return d ? {txt:d.l, cls:GLV[d.l] + (isMan(c.v, al.id, col.m) ? ' man' : ''), auto:d.auto} : {txt:'', cls:''}; }
-  if (col.type === 'lvl') return x ? {txt:x, cls:GLV[x]} : {txt:'', cls:''};
+  if (col.type === 'lvl') return x ? {txt:x, cls:GLV[x], n:col.m && !col.ind ? (gCalc(c, al).notaM || {})[col.m] : null} : {txt:'', cls:''};
   if (col.f) {
     const age = idadeDe(al), z = col.side ? (x != null && hasAuto(col.f, al, age) ? autoZone(col.f, al, age, x) : null) : zoneOf(col.f, al, age, c.v), zc = z != null ? 'z' + z : '';
     if (x == null && fitTrans(c.v)) { const po = ((avalOf(c.t.id, c.p - 1).fit || {})[al.id]) || {}, px = col.side ? fitLado(po, col.f, col.side) : po[col.f.k];
@@ -2675,7 +2685,7 @@ function vTabela(c, cols, als) {
     <tr class="cols">${cols.map(col => `<th class="gk-${col.g}${col.sub ? ' sub' : ''}${UI.sort && UI.sort.k === col.k ? ' srt' : ''}" data-a="col-menu" data-k="${esc(col.k)}" title="${esc(col.title)}">${col.sub ? '↳ ' : ''}${esc(col.label)}${col.unit ? `<small>${esc(col.unit)}</small>` : ''}</th>`).join('')}</tr></thead><tbody>`;
   als.forEach(al => {
     h += `<tr class="${SEL && SEL.aid === al.id ? 'rsel' : ''}"><th class="rh" data-a="aluno-edit" data-id="${esc(al.id)}" title="${esc(al.nome)}"><span class="rhi"><span class="n">${esc(al.num ?? '')}</span>${avatar(al, 'sm')}<span class="nmx">${esc(al.nome)}</span></span></th>` +
-      cols.map(col => { const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k; return `<td class="c ${s.cls}${s.auto ? ' auto' : ''}${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${esc(s.txt)}</td>`; }).join('') + '</tr>';
+      cols.map(col => { const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k; return `<td class="c ${s.cls}${s.auto ? ' auto' : ''}${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${esc(s.txt)}${s.n != null ? `<small class="lv20">${n20(s.n)}</small>` : ''}</td>`; }).join('') + '</tr>';
   });
   h += `</tbody><tfoot><tr><th>Avaliados</th>${cols.map(col => {
     if (col.k === 't:FIN') { const n = als.filter(al => gCalc(c, al).EST === 'Apto').length; return `<td title="Aptos">${n} aptos</td>`; }
@@ -2693,7 +2703,7 @@ function vColuna(c, cols, als) {
   h += `<div class="vt"><span class="hint">Deslize na lista para mudar de coluna.</span><button class="link" data-a="col-menu" data-k="${esc(col.k)}">Preencher, ordenar…</button></div>`;
   h += `<div class="gcl" id="gcl">${als.map(al => {
     const s = gShow(c, col, al), on = SEL && SEL.aid === al.id && SEL.k === col.k, r = gCalc(c, al);
-    return `<button class="gcr${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${avatar(al)}<span class="who"><span class="nm">${esc(al.num ?? '')} · ${esc(al.nome)}</span><span class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}</span></span><span class="c ${s.cls}${s.auto ? ' auto' : ''}">${esc(s.txt) || '·'}</span></button>`;
+    return `<button class="gcr${on ? ' sel' : ''}${isFlash(al, col) ? ' flash' : ''}" data-a="cell" data-aid="${esc(al.id)}" data-k="${esc(col.k)}">${avatar(al)}<span class="who"><span class="nm">${esc(al.num ?? '')} · ${esc(al.nome)}</span><span class="meta">Final ${r.FIN ?? '—'} · ${esc(r.EST)}</span></span><span class="c ${s.cls}${s.auto ? ' auto' : ''}">${esc(s.txt) || '·'}${s.n != null ? `<small class="lv20">${n20(s.n)}</small>` : ''}</span></button>`;
   }).join('')}</div>`;
   return h;
 }
@@ -3024,7 +3034,7 @@ const A = {
     if (on) v.af[aid][UI.mat] = l; else delete v.af[aid][UI.mat];
     touchAval(v);
     el.parentNode.querySelectorAll('button').forEach(b => { const s = on && b === el; b.classList.toggle('on', s); b.setAttribute('aria-pressed', s); });
-    const hEl = document.getElementById('lvh-' + aid); if (hEl) hEl.textContent = on ? LVN[l] : '';
+    const hEl = document.getElementById('lvh-' + aid); if (hEl) { const al = t.alunos.find(x => x.id === aid); hEl.textContent = on ? LVN[l] + (al ? n20(notaMatDe(t, UI.p, al, UI.mat)) : '') : ''; }
     const sEl = document.getElementById('lvs-' + aid); if (sEl) { const sm = on ? lvSummary(t.ciclo, UI.mat, l, tksOf(v, aid, UI.mat)) : ''; sEl.innerHTML = sm; sEl.hidden = !sm; }
   },
   'fit-sel': el => { UI.fit = el.dataset.k; render(); },
@@ -3043,11 +3053,12 @@ const A = {
   'restore': () => $('#file-import').click(),
   'restore-go': async () => {
     const d = A._pending; if (!d) return; closeSheet(); migrate(d);
-    for (const k of ['turmas','aulas','aval','fotos','docs','hist']) for (const id of Object.keys(S[k])) await Store.del(k, id);
+    DEL_ORIGEM = 'repor uma cópia (substituir tudo)'; try { for (const k of ['turmas','aulas','aval','fotos','docs','hist']) for (const id of Object.keys(S[k])) await Store.del(k, id); } finally { DEL_ORIGEM = null; }
     S = {cfg: d.cfg || {}, turmas: d.turmas || {}, aulas: d.aulas || {}, aval: d.aval || {}, fotos: d.fotos || {}, docs: d.docs || {}, hist: d.hist || {}};
     if (!S.cfg.geral) S.cfg.geral = defaultCfg(); CFG = S.cfg.geral; Object.keys(SHADOW).forEach(k => delete SHADOW[k]); Object.values(S.aval).forEach(v => SHADOW[v.id] = clone(v));
     for (const k of KINDS) Object.values(S[k]).forEach(o => Store.save(k, o));
     UI.turma = Object.keys(S.turmas)[0] || null; render(); toast('Cópia importada.');
+    if (typeof syncConfirmar === 'function') syncConfirmar(d).then(ok => { if (!ok) toast('Não consegui confirmar que a cópia ficou gravada neste aparelho. Não feche a app e importe de novo.', 'bad'); });
   },
   'xlsx': () => exportXlsx(),
   'avmode': el => { UI.avMode = el.dataset.k; SEL = null; render(); },
@@ -4441,7 +4452,7 @@ function vAlunoPage(t, al, split) {
         <p class="small" style="margin:6px 0 0"><b>Papéis no ${perLabel(p, true)}:</b> ${Object.keys(pp).length ? esc(papeisTxt(pp)) : '<span class="muted">nenhum registado</span>'}</p></div>`; }
   } else if (tab === 'comp') {
     const ms = [...new Set([...Object.keys(r.lv), ...matsOf(t, p)])];
-    h += ms.length ? ms.map(m => { const l = r.lv[m], sm = l ? lvSummary(t.ciclo, m, l, tksOf(v, al.id, m)) : ''; return `<div class="card acomp"><div class="ac-h">${subIcon(m, anoOf(t))}<b>${esc(m)}</b>${l ? `<span class="lvpill ${GLV[l]}">${l}</span><span class="muted small">${esc(LVN[l])}</span>` : '<span class="muted small">sem nível</span>'}<span class="sp"></span><button class="link" data-a="ap-comp" data-m="${esc(m)}">Assinalar competências</button></div>${desafioHtml(t, p, al, m, true)}${sm ? `<div class="dom" style="max-height:none">${sm}</div>` : ''}${evList(t, v, al, m)}${typeof autoCompHtml === 'function' ? autoCompHtml(t, p, al, m) : ''}</div>`; }).join('') : emptyCard('Sem matérias neste período', 'As matérias aparecem quando são registadas nas aulas ou avaliadas.');
+    h += ms.length ? ms.map(m => { const l = r.lv[m], sm = l ? lvSummary(t.ciclo, m, l, tksOf(v, al.id, m)) : ''; return `<div class="card acomp"><div class="ac-h">${subIcon(m, anoOf(t))}<b>${esc(m)}</b>${l ? `<span class="lvpill ${GLV[l]}">${l}</span><span class="muted small">${esc(LVN[l] + n20((r.notaM || {})[m]))}</span>` : '<span class="muted small">sem nível</span>'}<span class="sp"></span><button class="link" data-a="ap-comp" data-m="${esc(m)}">Assinalar competências</button></div>${desafioHtml(t, p, al, m, true)}${sm ? `<div class="dom" style="max-height:none">${sm}</div>` : ''}${evList(t, v, al, m)}${typeof autoCompHtml === 'function' ? autoCompHtml(t, p, al, m) : ''}</div>`; }).join('') : emptyCard('Sem matérias neste período', 'As matérias aparecem quando são registadas nas aulas ou avaliadas.');
   } else if (tab === 'fit') {
     const fv = (v.fit || {})[al.id] || {};
     h += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th class="l">Teste</th><th>Resultado</th><th>Zona</th><th>Zona Saudável</th></tr></thead><tbody>${FIT.map(f => { const z = r.zones[f.k], ref = f.bool ? null : fitRef(f.k, al.sexo, r.age), x = fv[f.k]; return `<tr><td class="l">${esc(f.n)}</td><td>${esc(fitTxt(f, fv))}</td><td>${z != null ? `<span class="zone z${z}">${esc(ZN[z])}</span>` : '—'}</td><td>${ref ? (f.dir > 0 ? '≥ ' : '≤ ') + String(ref.zs).replace('.', ',') : f.bool ? 'Sim' : '—'}</td></tr>`; }).join('')}</tbody></table></div>${!al.sexo || !temIdade(al) ? '<p class="hint">Indique o sexo e a data de nascimento (Editar dados) para calcular as zonas.</p>' : ''}</div>`;
@@ -6130,6 +6141,7 @@ async function syncReceber(file) {
   const d = await lerCopia(file); if (!d) return;
   const antes = new Set(Object.keys(S.turmas));
   const n = syncMerge(d); syncAgora(); render(); syncResumo(d, n, antes);
+  if (typeof syncConfirmar === 'function') await syncConfirmar(d);
 }
 // Nome do ficheiro a enviar: com a hora, para se saber qual é o mais recente quando há vários no mesmo dia.
 const syncNome = () => { const x = new Date(), h = String(x.getHours()).padStart(2, '0') + 'h' + String(x.getMinutes()).padStart(2, '0'); return `caderno-ef-sincronizar-${today()}-${h}.json`; };
@@ -6151,7 +6163,8 @@ function syncResumo(d, n, antes) {
     ${linhas.length ? `<div class="tbl-wrap"><table class="pd-t"><thead><tr><th scope="col" class="l">Turma</th><th scope="col">Alunos com testes de aptidão física no ficheiro</th><th scope="col">Neste aparelho agora</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>` : ''}
     ${nFalta ? `<div class="note warn"><b>${falta ? 'Há testes no ficheiro que não ficaram neste aparelho.' : `Há dados no ficheiro que não ficaram neste aparelho (${nFalta} ${nFalta === 1 ? 'registo' : 'registos'}: níveis, aulas, testes…).`}</b> Este aparelho tem registado que os apagou depois (pode ter sido uma sincronização antiga com erro). Se os quer aqui, traga-os: o que já existe neste aparelho não muda.<div class="btn-row" style="margin-top:6px"><button class="btn primary" data-a="sync-falta">Trazer do ficheiro o que falta aqui</button></div></div>` : ''}
     <p class="hint">Se um número estiver a 0 no ficheiro, os testes não vinham nele: no outro aparelho, envie de novo e escolha aqui esse ficheiro.</p>`;
-  openSheet('Recebido de outro aparelho', body, '<button class="btn primary" data-a="sh-close">Concluído</button>');
+  const grav = `<div id="sync-grav" class="note" role="status">A gravar neste aparelho…</div>` + (typeof avisoSitio === 'function' ? avisoSitio() : '');
+  openSheet('Recebido de outro aparelho', grav + body, '<button class="btn primary" data-a="sh-close">Concluído</button>');
 }
 // Traz do ficheiro recebido tudo o que falta neste aparelho (turmas, aulas e avaliações), mesmo que aqui esteja
 // registado como apagado; o que já existe aqui fica como está. Fica com a hora de agora, para seguir para os outros aparelhos.
@@ -6689,14 +6702,18 @@ async function fsLoad() {
   try { let x = null; if (Store.mode === 'idb') x = await idbReq(Store.tx().get('sync:meta')); else x = JSON.parse(localStorage.getItem('ef:syncmeta') || 'null');
     if (x) Object.assign(FS, {meta:x.meta || {}, tomb:x.tomb || {}, seen:x.seen || {}, conf:x.conf || []}); } catch (e) {}
 }
-function fsGuardar() {
-  clearTimeout(FS.t); FS.t = setTimeout(async () => {
+function fsGuardar(ja) {
+  clearTimeout(FS.t); const go = async () => {
     // compacta: as marcas com mais de 180 dias já foram juntadas por todos os aparelhos
     const lim = Date.now() - 180 * 864e5; Object.keys(FS.meta).forEach(p => { if (FS.meta[p] < lim) delete FS.meta[p]; }); Object.keys(FS.tomb).forEach(p => { if (FS.tomb[p] < lim) delete FS.tomb[p]; });
     const x = {meta:FS.meta, tomb:FS.tomb, seen:FS.seen, conf:FS.conf.slice(-100)};
     try { if (Store.mode === 'idb') await idbReq(Store.tx(true).put(x, 'sync:meta')); else localStorage.setItem('ef:syncmeta', JSON.stringify(x)); } catch (e) {}
-  }, 800);
+  };
+  if (ja) return go(); FS.t = setTimeout(go, 800);
 }
+// Ao sair da app, o registo da sincronização grava-se logo, como os dados, para não ficar desencontrado deles.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && FS.on) fsGuardar(true); });
+window.addEventListener('pagehide', () => { if (FS.on) fsGuardar(true); });
 // Regista a hora de cada campo que mudou desde a última gravação deste registo.
 function fsMarcar(k, obj) {
   if (!FS.on || !obj || !obj.id) return; const key = fsKey(k, obj.id);
@@ -6717,7 +6734,7 @@ function fsMerge(d) {
   migrate(d); const rdev = d.dev || '?', seen = FS.seen[rdev] || 0, rmeta = d.meta || {}, rtomb = d.tomb || {}, mudou = new Set(), now = Date.now();
   const porReg = {}; Object.keys(rmeta).forEach(p => { const i = p.indexOf(FS_SEP, p.indexOf(FS_SEP) + 1), key = i < 0 ? p : p.slice(0, i); (porReg[key] = porReg[key] || []).push(p); });
   const maxMeta = (M, key) => Object.keys(M).filter(p => p === key || p.startsWith(key + FS_SEP)).reduce((m, p) => Math.max(m, M[p]), 0);
-  FS.merging = true;
+  FS.merging = true; DEL_ORIGEM = 'sincronização com outro aparelho (' + String(rdev).slice(-6) + ')';
   try {
     for (const k of ['turmas', 'aulas', 'aval', 'fotos', 'docs', 'hist', 'cfg']) {
       Object.values(d[k] || {}).forEach(R => {
@@ -6761,7 +6778,7 @@ function fsMerge(d) {
       if (typeof lixoGuardar === 'function') { if (k === 'turmas') lixoGuardar('turma', L.nome, {turma:L, aulas:Object.values(S.aulas).filter(a => a.turmaId === id), aval:Object.values(S.aval).filter(v => v.turmaId === id), fotos:{}}); else if (k === 'aulas') lixoGuardar('aula', (S.turmas[L.turmaId] || {}).nome || '', L); }
       delete S[k][id]; Store.del(k, id); delete FS.js[key]; FS.tomb[key] = ts; mudou.add('x'); });
     mudou.forEach(x => { const [k, id] = x.split('\u0000'); if (!id || !S[k][id]) return; const o = S[k][id]; if (k === 'aval') SHADOW[o.id] = clone(o); Store.save(k, o, true); });
-  } finally { FS.merging = false; }
+  } finally { FS.merging = false; DEL_ORIGEM = null; }
   if (d.cfg && d.cfg.geral) { CFG = S.cfg.geral; CFG.fit = Object.assign(clone(FITREF), CFG.fit || {}); while (CFG.per.length < 3) CFG.per.push({ini:'', fim:''}); }
   if (d.at) FS.seen[rdev] = Math.max(FS.seen[rdev] || 0, d.at);
   if (!S.turmas[UI.turma]) UI.turma = Object.keys(S.turmas)[0] || null;
@@ -6987,7 +7004,7 @@ aoArrancar(cifraChave);
 /* ---------- integridade, recuperação e diagnóstico ---------- */
 // Verificação ao abrir (registos órfãos, datas inválidas, registos perto do limite de tamanho) com arrumação segura;
 // validação das cópias antes de as aplicar; reposição de uma só turma; registo de erros e relatório sem dados pessoais.
-const VERSAO_APP = 'aafde892';   // trocado pelo build (resumo do código-fonte)
+const VERSAO_APP = '99a7dc5b';   // trocado pelo build (resumo do código-fonte)
 
 /* registo de erros (sem dados dos alunos: só a mensagem e o sítio) */
 const ERRLOG = [];
@@ -8321,7 +8338,7 @@ function gdMotivo(e) {
 async function gdRecuperar() {
   try { const id = await gdIdDe('caderno-ef.json', false); if (!id) { toast('Ainda não há nenhuma cópia no Google Drive.', 'bad'); return; }
     const d = await gdLer(id); if (!d || d.app !== 'Caderno EF') throw new Error('ficheiro');
-    const n = syncMerge(d) + await gdPuxar(); render(); toast(n ? `Recuperado do Google Drive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Este aparelho já tinha tudo o que está no Google Drive.'); }
+    const n = syncMerge(d) + await gdPuxar(); render(); if (typeof syncConfirmar === 'function') syncConfirmar(d).then(ok => { if (!ok) toast('Não consegui confirmar que ficou tudo gravado neste aparelho. Não feche a app e recupere de novo.', 'bad'); }); toast(n ? `Recuperado do Google Drive: ${n} ${n === 1 ? 'registo atualizado' : 'registos atualizados'}.` : 'Este aparelho já tinha tudo o que está no Google Drive.'); }
   catch (e) { toast(e && e.gd ? gdMotivo(e) : GD.a ? 'A ligação expirou: volte a ligar o Google Drive.' : 'Não foi possível ler a cópia do Google Drive.', 'bad'); }
 }
 // Guarda sozinho 2 minutos depois da última alteração e ao sair; junta os outros aparelhos ao voltar à app e de 5 em 5 minutos.
@@ -12053,6 +12070,108 @@ Object.assign(A, {
   if (!CALCM || !t || !al) return _c.apply(this, arguments);
   const k = t.id + '|' + p + '|' + al.id; let r = CALCM.get(k); if (!r) { r = _c.apply(this, arguments); CALCM.set(k, r); } return r;
 }; }
+/* ---------- guarda dos dados: confirmar gravação, registo de eliminações e alarme de perda ---------- */
+// Nasceu de «recebi os dados, saí da app e ao voltar tinham desaparecido». Quatro proteções:
+// 1. depois de receber ou repor uma cópia, grava já e confirma, lendo do aparelho, que ficou tudo guardado;
+// 2. avisa quando este navegador não guarda (modo privado, navegador dentro de outra app, Safari vs ecrã principal);
+// 3. cada registo apagado fica anotado (o quê, quando e porquê) em Diagnóstico, para se saber sempre a causa;
+// 4. guarda a contagem de turmas, testes de aptidão física, níveis e aulas; se ao abrir ou depois de sincronizar
+//    houver menos do que antes, avisa logo e leva às cópias diárias para recuperar o que falta.
+
+/* 1. confirmar a gravação */
+// d: a cópia recebida (confirma os registos dela); sem d, confirma todos.
+async function syncConfirmar(d) {
+  let ok = false;
+  try { await Store.gravarTudo(); if (typeof FS !== 'undefined' && FS.on) await fsGuardar(true);
+    if (Store.mode === 'idb') { const ks = new Set(await idbReq(Store.tx().getAllKeys())); ok = ['turmas', 'aulas', 'aval'].every(k => Object.keys(d ? d[k] || {} : S[k]).filter(id => S[k][id]).every(id => ks.has(k + ':' + id))); }
+    else ok = Store.mode !== 'memory';
+  } catch (e) { ok = false; }
+  contasGuardar();
+  const e = $('#sync-grav'); if (e) { e.className = 'note ' + (ok ? 'ok' : 'bad'); e.textContent = ok ? 'Tudo gravado neste aparelho: pode fechar a app.' : 'Não consegui confirmar que ficou tudo gravado neste aparelho. Não feche a app e receba o ficheiro outra vez.'; }
+  if (!ok) logErro('gravação não confirmada depois de receber', 'guarda');
+  return ok;
+}
+
+/* 2. onde está a app aberta */
+const emApp = () => navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const emOutraApp = () => /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\/|; wv\)/.test(navigator.userAgent);
+function avisoSitio() {
+  if (Store.mode === 'memory') return `<div class="note bad">Este navegador não deixa o caderno guardar nada: ao fechar, perde-se tudo. Abra o caderno no navegador normal (Chrome ou Safari), fora do modo privado.</div>`;
+  if (emOutraApp()) return `<div class="note warn">O caderno está aberto dentro de outra app (WhatsApp, Instagram…). Aqui os dados ficam separados do caderno que usa normalmente. Abra o caderno pelo ícone do ecrã principal e receba lá o ficheiro.</div>`;
+  if (typeof ehIOS === 'function' && ehIOS() && !emApp()) return `<div class="note warn">Abriu o caderno no Safari. No iPhone e no iPad, o caderno do ecrã principal tem os dados separados do Safari: se usa o ícone do ecrã principal, abra-o e receba lá o ficheiro.</div>`;
+  return '';
+}
+aoArrancar(() => { if (Store.mode === 'memory') setTimeout(() => toast('Atenção: este navegador não guarda os dados do caderno. Ao fechar, perde-se tudo.', 'bad'), 1200); });
+
+/* 3. registo das eliminações */
+const APAG_K = 'ef:apagados';
+function apagRotulo(k, id) {
+  const o = (S[k] || {})[id]; if (!o) return id;
+  if (k === 'turmas') return 'Turma ' + (o.nome || '');
+  if (k === 'aval') return 'Avaliação · ' + ((S.turmas[o.turmaId] || {}).nome || '?') + ' · ' + perLabel(o.p || 1);
+  if (k === 'aulas') return 'Aula · ' + ((S.turmas[o.turmaId] || {}).nome || '?') + ' · ' + (o.data ? fmtDate(o.data, {day:'numeric', month:'short'}) : '');
+  return k;
+}
+{ const _del = Store.del.bind(Store); Store.del = function (k, id) {
+  if (['turmas', 'aulas', 'aval'].includes(k)) try {
+    const L = JSON.parse(localStorage.getItem(APAG_K) || '[]'); L.push({at:new Date().toISOString(), o:apagRotulo(k, id), de:DEL_ORIGEM || 'neste aparelho'});
+    localStorage.setItem(APAG_K, JSON.stringify(L.slice(-150)));
+  } catch (e) {}
+  return _del(k, id); }; }
+function vApagados() {
+  let L = []; try { L = JSON.parse(localStorage.getItem(APAG_K) || '[]'); } catch (e) {}
+  if (!L.length) return '';
+  return `<div class="sec-h"><h2>Registos apagados (${L.length})</h2></div><div class="card"><p class="hint" style="margin:0 0 6px">O que foi apagado, quando e porquê. Se algo desapareceu sem querer, recupere em Cópias e dados › Cópias neste aparelho.</p>
+    <div class="tbl-wrap"><table class="small"><thead><tr><th class="l">Quando</th><th class="l">O quê</th><th class="l">Porquê</th></tr></thead><tbody>${L.slice(-40).reverse().map(x => `<tr><td class="l">${esc(fmtDate(x.at.slice(0, 10), {day:'numeric', month:'short'}) + ' ' + new Date(x.at).toTimeString().slice(0, 5))}</td><td class="l">${esc(x.o)}</td><td class="l">${esc(x.de)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+{ const _vd = vDiagnostico; vDiagnostico = function () { return _vd.apply(this, arguments) + vApagados(); }; }
+
+/* 4. alarme de perda */
+function contasDe() {
+  const c = {turmas:0, fit:0, niv:0, aulas:0, por:{}};
+  Object.values(S.turmas).forEach(t => { if (t.arquivada) return; c.turmas++; c.por[t.id] = {nome:t.nome, fit:0, niv:0}; });
+  Object.values(S.aval).forEach(v => { const x = c.por[v.turmaId]; if (!x) return;
+    const f = Object.values(v.fit || {}).filter(o => o && Object.values(o).some(y => y !== '' && y != null)).length, n = Object.values(v.af || {}).reduce((s, o) => s + Object.keys(o || {}).length, 0);
+    x.fit += f; x.niv += n; c.fit += f; c.niv += n; });
+  c.aulas = Object.keys(S.aulas).length; return c;
+}
+function contasGuardar() { if (Store.mode === 'cloud') return; try { localStorage.setItem('ef:contas', JSON.stringify(contasDe())); } catch (e) {} }
+function contasFalta(a, b) {   // o que havia em a e não há em b
+  const out = [];
+  if (b.turmas < a.turmas) out.push(`${a.turmas - b.turmas} ${a.turmas - b.turmas === 1 ? 'turma' : 'turmas'}`);
+  Object.entries(a.por || {}).forEach(([id, x]) => { const y = (b.por || {})[id]; if (!y) return;
+    if (y.fit < x.fit) out.push(`${x.fit - y.fit} ${x.fit - y.fit === 1 ? 'teste' : 'testes'} de aptidão física do ${x.nome}`);
+    if (y.niv < x.niv - 2) out.push(`${x.niv - y.niv} níveis do ${x.nome}`); });
+  if (b.aulas < a.aulas - 2) out.push(`${a.aulas - b.aulas} aulas`);
+  return out;
+}
+function alarmePerda(falta, quando) {
+  if (!falta.length) return;
+  logErro('faltam ' + falta.join(', ') + ' ' + quando, 'guarda');
+  openSheet('Faltam dados', `<div class="form"><p><b>${esc(quando[0].toUpperCase() + quando.slice(1))}, faltam:</b></p><ul>${falta.slice(0, 8).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p class="small">Pode ter sido uma eliminação sua ou de outro aparelho (veja Diagnóstico › Registos apagados). Se não foi de propósito, recupere o que falta de uma cópia diária: escolha a cópia de um dia em que estava tudo e toque em «Recuperar o que falta». Nada do que tem agora se perde.</p></div>`,
+    `<button class="btn" data-a="sh-close">Foi de propósito</button><button class="btn primary" data-a="perda-rec">Recuperar o que falta</button>`);
+}
+A['perda-rec'] = () => { closeSheet(); UI.tab = 'defs'; UI.dsec = 'copias'; render(); setTimeout(() => { if (A['snap-ver']) A['snap-ver'](); const b = $('#snap-box'); if (b) b.scrollIntoView({block:'center'}); }, 100); };
+// Ao abrir: compara com o que havia ao sair.
+aoArrancar(() => { if (Store.mode === 'cloud') return;
+  let a = null; try { a = JSON.parse(localStorage.getItem('ef:contas') || 'null'); } catch (e) {}
+  const b = contasDe();
+  if (a && a.turmas && !b.turmas) { logErro('ao abrir não havia dados; na última vez havia ' + a.turmas + ' turmas', 'guarda');
+    setTimeout(() => openSheet('O caderno abriu vazio', `<div class="form"><p>Da última vez havia ${a.turmas} turmas neste navegador, mas agora os dados não estão cá.</p>
+      <p class="small">Acontece quando o sistema apaga os dados do navegador (falta de espaço, limpeza do histórico) ou quando o caderno está aberto noutro sítio (outro navegador, o Safari em vez do ícone do ecrã principal). Recupere do Google Drive ou de um ficheiro de cópia.</p></div>`,
+      `<button class="btn" data-a="sh-close">Fechar</button><button class="btn primary" data-a="dsec-go" data-k="sync">Recuperar</button>`), 1500); return; }
+  if (a) { const f = contasFalta(a, b); if (f.length) setTimeout(() => alarmePerda(f, 'desde a última vez que usou o caderno'), 1500); }
+  contasGuardar();
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && typeof S !== 'undefined' && S && S.turmas) contasGuardar(); });
+window.addEventListener('pagehide', () => { if (typeof S !== 'undefined' && S && S.turmas) contasGuardar(); });
+// Depois de juntar outro aparelho: compara antes e depois.
+{ const _sm = syncMerge; syncMerge = function (d) {
+  const a = contasDe(), n = _sm.apply(this, arguments), f = contasFalta(a, contasDe());
+  if (f.length) setTimeout(() => alarmePerda(f, 'depois de sincronizar com outro aparelho'), 300);
+  contasGuardar(); return n; }; }
+{ const _tm = typeof touchAval === 'function' ? touchAval : null; if (_tm) touchAval = function () { const r = _tm.apply(this, arguments); clearTimeout(contasGuardar.t); contasGuardar.t = setTimeout(contasGuardar, 2000); return r; }; }
 /* ---------- estabilidade: dados protegidos nas atualizações, ecrãs que não se apagam e avisos de versão nova ---------- */
 // Este módulo fica em último lugar de propósito: protege as versões finais das funções, já com todas as alterações.
 
