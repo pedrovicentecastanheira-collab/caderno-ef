@@ -104,13 +104,16 @@ function calc(t, p, al) {
   const AV = Object.keys(AVW).every(k => ix[k] != null) ? Object.keys(AVW).reduce((s, k) => s + AVW[k] * AVS[ix[k]], 0) : null;
   return notaFinal({AF, APF, CON, AV, zones, ix, c, lv, age, afOn, apfOn}, R);
 }
+// Média final em décimas (ecrãs do professor); a pauta e os documentos usam a nota inteira r.FIN.
+const finDec = r => r.FIN == null ? '—' : (r.FIN1 ?? r.FIN).toFixed(1).replace('.', ',');
 // A regra da nota final (um só sítio): média ponderada pelo regime; um domínio abaixo de 10 dá Não apto e no máximo 9.
 function notaFinal(r, R) {
-  const {AF, APF, CON, AV, afOn, apfOn} = r; r.FIN = null; r.EST = 'Incompleto';
+  const {AF, APF, CON, AV, afOn, apfOn} = r; r.FIN = null; r.FIN1 = null; r.EST = 'Incompleto';
   if ((!afOn || AF != null) && (!apfOn || APF != null) && CON != null && AV != null) {
     const raw = (afOn ? AF * R.af : 0) + (apfOn ? APF * R.apf : 0) + CON * R.con + AV * R.av;
     const fail = (afOn && AF < 10) || (apfOn && APF < 10) || CON < 10 || AV < 10;
     r.FIN = fail ? Math.min(Math.round(raw), 9) : Math.round(raw); r.EST = fail ? 'Não apto' : 'Apto';
+    r.FIN1 = Math.round((fail ? Math.min(raw, 9) : raw) * 10) / 10;   // a média em décimas, para o professor ver como o aluno está (a nota oficial é r.FIN)
   }
   r.missing = [afOn && AF == null && 'AF', apfOn && APF == null && 'Apt. Física', CON == null && 'Conhecimentos', AV == null && 'Atitudes'].filter(Boolean);
   return r;
